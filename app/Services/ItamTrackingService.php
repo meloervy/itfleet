@@ -6,46 +6,69 @@ use App\Models\Device;
 use App\Models\MaintenanceLog;
 use App\Models\SoftwareLicense;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class ItamTrackingService
 {
+    public const CACHE_KEYS = [
+        'itfleet:nav_counts',
+        'itfleet:itam:financial_summary',
+        'itfleet:itam:warranty_alerts',
+        'itfleet:itam:maintenance_summary',
+        'itfleet:itam:category_breakdown',
+        'itfleet:itam:software_license_summary',
+        'itfleet:itam:fleet_risk_score',
+    ];
+
+    /**
+     * Flush cached ITAM summary and navigation counter entries.
+     */
+    public static function flushCache(): void
+    {
+        foreach (self::CACHE_KEYS as $key) {
+            Cache::forget($key);
+        }
+    }
+
     /**
      * Calculate financial health, initial investment, and depreciated book value.
      */
     public function getFinancialSummary(): array
     {
-        $defaultCost = (float) config('itam.default_purchase_cost', 65000.00);
+        return Cache::remember('itfleet:itam:financial_summary', 60, function (): array {
+            $defaultCost = (float) config('itam.default_purchase_cost', 65000.00);
 
-        $totalAcquisitionCost = (float) Device::query()
-            ->selectRaw('COALESCE(SUM(COALESCE(purchase_cost, ?)), 0) as total_cost', [$defaultCost])
-            ->value('total_cost');
+            $totalAcquisitionCost = (float) Device::query()
+                ->selectRaw('COALESCE(SUM(COALESCE(purchase_cost, ?)), 0) as total_cost', [$defaultCost])
+                ->value('total_cost');
 
-        $stageCounts = Device::query()
-            ->selectRaw('lifecycle_stage, COUNT(*) as total')
-            ->groupBy('lifecycle_stage')
-            ->pluck('total', 'lifecycle_stage');
+            $stageCounts = Device::query()
+                ->selectRaw('lifecycle_stage, COUNT(*) as total')
+                ->groupBy('lifecycle_stage')
+                ->pluck('total', 'lifecycle_stage');
 
-        $currentBookValue = Device::query()
-            ->select(['id', 'device_type', 'purchase_cost', 'purchase_date', 'year_acquired', 'depreciation_rate_percent'])
-            ->get()
-            ->sum(fn ($d) => $d->current_book_value);
+            $currentBookValue = Device::query()
+                ->select(['id', 'device_type', 'purchase_cost', 'purchase_date', 'year_acquired', 'depreciation_rate_percent'])
+                ->get()
+                ->sum(fn ($d) => $d->current_book_value);
 
-        $totalDepreciation = max(0, $totalAcquisitionCost - $currentBookValue);
+            $totalDepreciation = max(0, $totalAcquisitionCost - $currentBookValue);
 
-        $stageBreakdown = [
-            'acquisition' => (int) ($stageCounts['acquisition'] ?? 0),
-            'deployment' => (int) ($stageCounts['deployment'] ?? 0),
-            'reclaimed' => (int) ($stageCounts['reclaimed'] ?? 0),
-            'maintenance' => (int) ($stageCounts['maintenance'] ?? 0),
-            'retirement' => (int) ($stageCounts['retirement'] ?? 0),
-        ];
+            $stageBreakdown = [
+                'acquisition' => (int) ($stageCounts['acquisition'] ?? 0),
+                'deployment' => (int) ($stageCounts['deployment'] ?? 0),
+                'reclaimed' => (int) ($stageCounts['reclaimed'] ?? 0),
+                'maintenance' => (int) ($stageCounts['maintenance'] ?? 0),
+                'retirement' => (int) ($stageCounts['retirement'] ?? 0),
+            ];
 
-        return [
-            'total_acquisition_cost' => round($totalAcquisitionCost, 2),
-            'current_book_value' => round($currentBookValue, 2),
-            'total_depreciation' => round($totalDepreciation, 2),
-            'stage_breakdown' => $stageBreakdown,
-        ];
+            return [
+                'total_acquisition_cost' => round($totalAcquisitionCost, 2),
+                'current_book_value' => round($currentBookValue, 2),
+                'total_depreciation' => round($totalDepreciation, 2),
+                'stage_breakdown' => $stageBreakdown,
+            ];
+        });
     }
 
     /**
@@ -53,31 +76,50 @@ class ItamTrackingService
      */
     public function getWarrantyAlerts(): array
     {
-        $warningDays = (int) config('itam.warranty_warning_days', 60);
-        $devices = Device::whereNotNull('warranty_expiry')
-            ->where('status', '!=', 'retired')
-            ->get();
+        return Cache::remember('itfleet:itam:warranty_alerts', 60, function (): array {
+            $warningDays = (int) config('itam.warranty_warning_days', 60);
+            $devices = Device::whereNotNull('warranty_expiry')
+                ->where('status', '!=', 'retired')
+                ->get();
 
-        $expiringSoon = [];
-        $expired = [];
+            $expiringSoon = [];
+            $expired = [];
 
-        $now = Carbon::now();
+            $now = Carbon::now();
 
-        foreach ($devices as $device) {
-            $expiry = Carbon::parse($device->warranty_expiry)->endOfDay();
-            if ($expiry->isPast()) {
-                $expired[] = $device;
-            } elseif ($now->diffInDays($expiry, false) <= $warningDays) {
-                $expiringSoon[] = $device;
+            foreach ($devices as $device) {
+                $expiry = Carbon::parse($device->warranty_expiry)->endOfDay();
+                if ($expiry->isPast()) {
+                    $expired[] = $device;
+                } elseif ($now->diffInDays($expiry, false) <= $warningDays) {
+                    $expiringSoon[] = $device;
+                }
             }
-        }
 
-        return [
-            'expiring_soon_count' => count($expiringSoon),
-            'expired_count' => count($expired),
-            'expiring_soon_devices' => array_slice($expiringSoon, 0, 5),
-            'expired_devices' => array_slice($expired, 0, 5),
-        ];
+            $eolDevices = Device::whereNotNull('eol_date')
+                ->where('status', '!=', 'retired')
+                ->get();
+
+            $eolExpiringSoon = 0;
+            $eolExpired = 0;
+
+            foreach ($eolDevices as $device) {
+                if ($device->eol_status === 'expired') {
+                    $eolExpired++;
+                } elseif ($device->eol_status === 'expiring_soon') {
+                    $eolExpiringSoon++;
+                }
+            }
+
+            return [
+                'expiring_soon_count' => count($expiringSoon),
+                'expired_count' => count($expired),
+                'expiring_soon_devices' => array_slice($expiringSoon, 0, 5),
+                'expired_devices' => array_slice($expired, 0, 5),
+                'eol_expiring_soon_count' => $eolExpiringSoon,
+                'eol_expired_count' => $eolExpired,
+            ];
+        });
     }
 
     /**
@@ -85,19 +127,21 @@ class ItamTrackingService
      */
     public function getMaintenanceSummary(): array
     {
-        $totalSpend = MaintenanceLog::where('status', 'completed')->sum('cost');
-        $activeCount = MaintenanceLog::whereIn('status', ['scheduled', 'in_progress'])->count();
+        return Cache::remember('itfleet:itam:maintenance_summary', 60, function (): array {
+            $totalSpend = MaintenanceLog::where('status', 'completed')->sum('cost');
+            $activeCount = MaintenanceLog::whereIn('status', ['scheduled', 'in_progress'])->count();
 
-        $recentLogs = MaintenanceLog::with('device')
-            ->latest('started_at')
-            ->take(5)
-            ->get();
+            $recentLogs = MaintenanceLog::with('device')
+                ->latest('started_at')
+                ->take(5)
+                ->get();
 
-        return [
-            'total_maintenance_spend' => round($totalSpend, 2),
-            'active_maintenance_count' => $activeCount,
-            'recent_logs' => $recentLogs,
-        ];
+            return [
+                'total_maintenance_spend' => round($totalSpend, 2),
+                'active_maintenance_count' => $activeCount,
+                'recent_logs' => $recentLogs,
+            ];
+        });
     }
 
     /**
@@ -124,19 +168,21 @@ class ItamTrackingService
      */
     public function getCategoryBreakdown(): array
     {
-        $counts = Device::query()
-            ->where('status', '!=', 'retired')
-            ->selectRaw('device_type, COUNT(*) as total')
-            ->groupBy('device_type')
-            ->pluck('total', 'device_type');
+        return Cache::remember('itfleet:itam:category_breakdown', 60, function (): array {
+            $counts = Device::query()
+                ->where('status', '!=', 'retired')
+                ->selectRaw('device_type, COUNT(*) as total')
+                ->groupBy('device_type')
+                ->pluck('total', 'device_type');
 
-        return [
-            'laptop' => (int) ($counts['laptop'] ?? 0),
-            'desktop' => (int) ($counts['desktop'] ?? 0),
-            'monitor' => (int) ($counts['monitor'] ?? 0),
-            'mobile' => (int) ($counts['mobile'] ?? 0),
-            'peripheral' => (int) ($counts['peripheral'] ?? 0),
-        ];
+            return [
+                'laptop' => (int) ($counts['laptop'] ?? 0),
+                'desktop' => (int) ($counts['desktop'] ?? 0),
+                'monitor' => (int) ($counts['monitor'] ?? 0),
+                'mobile' => (int) ($counts['mobile'] ?? 0),
+                'peripheral' => (int) ($counts['peripheral'] ?? 0),
+            ];
+        });
     }
 
     /**
@@ -146,29 +192,31 @@ class ItamTrackingService
      */
     public function getSoftwareLicenseSummary(): array
     {
-        $licenses = SoftwareLicense::withCount('activeAssignments')->get();
+        return Cache::remember('itfleet:itam:software_license_summary', 60, function (): array {
+            $licenses = SoftwareLicense::withCount('activeAssignments')->get();
 
-        $totalLicenses = $licenses->count();
-        $activeLicenses = $licenses->where('status', 'active');
-        $totalSeats = (int) $activeLicenses->sum('total_seats');
-        $assignedSeats = (int) $activeLicenses->sum('active_assignments_count');
-        $availableSeats = max(0, $totalSeats - $assignedSeats);
-        $utilizationPct = $totalSeats > 0 ? round(($assignedSeats / $totalSeats) * 100, 1) : 0.0;
-        $annualSpend = round((float) $activeLicenses->sum(fn (SoftwareLicense $l) => $l->annualized_cost), 2);
-        $expiringSoonCount = $activeLicenses->filter(fn (SoftwareLicense $l) => $l->renewal_status === 'expiring_soon')->count();
-        $expiredCount = $activeLicenses->filter(fn (SoftwareLicense $l) => $l->renewal_status === 'expired')->count();
+            $totalLicenses = $licenses->count();
+            $activeLicenses = $licenses->where('status', 'active');
+            $totalSeats = (int) $activeLicenses->sum('total_seats');
+            $assignedSeats = (int) $activeLicenses->sum('active_assignments_count');
+            $availableSeats = max(0, $totalSeats - $assignedSeats);
+            $utilizationPct = $totalSeats > 0 ? round(($assignedSeats / $totalSeats) * 100, 1) : 0.0;
+            $annualSpend = round((float) $activeLicenses->sum(fn (SoftwareLicense $l) => $l->annualized_cost), 2);
+            $expiringSoonCount = $activeLicenses->filter(fn (SoftwareLicense $l) => $l->renewal_status === 'expiring_soon')->count();
+            $expiredCount = $activeLicenses->filter(fn (SoftwareLicense $l) => $l->renewal_status === 'expired')->count();
 
-        return [
-            'total_licenses' => $totalLicenses,
-            'active_licenses' => $activeLicenses->count(),
-            'total_seats' => $totalSeats,
-            'assigned_seats' => $assignedSeats,
-            'available_seats' => $availableSeats,
-            'seat_utilization_pct' => $utilizationPct,
-            'annual_software_spend' => $annualSpend,
-            'expiring_soon_count' => $expiringSoonCount,
-            'expired_count' => $expiredCount,
-        ];
+            return [
+                'total_licenses' => $totalLicenses,
+                'active_licenses' => $activeLicenses->count(),
+                'total_seats' => $totalSeats,
+                'assigned_seats' => $assignedSeats,
+                'available_seats' => $availableSeats,
+                'seat_utilization_pct' => $utilizationPct,
+                'annual_software_spend' => $annualSpend,
+                'expiring_soon_count' => $expiringSoonCount,
+                'expired_count' => $expiredCount,
+            ];
+        });
     }
 
     /**
@@ -195,83 +243,85 @@ class ItamTrackingService
      */
     public function getFleetRiskScore(): array
     {
-        $activeDevices = Device::where('status', '!=', 'retired')->get();
-        $totalActive = $activeDevices->count();
+        return Cache::remember('itfleet:itam:fleet_risk_score', 60, function (): array {
+            $activeDevices = Device::where('status', '!=', 'retired')->get();
+            $totalActive = $activeDevices->count();
 
-        if ($totalActive === 0) {
+            if ($totalActive === 0) {
+                return [
+                    'risk_score' => 0,
+                    'risk_tier' => 'Low Risk',
+                    'status_label' => 'Healthy Fleet',
+                    'factors' => [
+                        'warranty_risk_pct' => 0.0,
+                        'aging_risk_pct' => 0.0,
+                        'condition_risk_pct' => 0.0,
+                    ],
+                    'counts' => [
+                        'total_active' => 0,
+                        'warranty_at_risk' => 0,
+                        'aging_at_risk' => 0,
+                        'condition_at_risk' => 0,
+                    ],
+                    'key_alerts' => ['No active fleet hardware records.'],
+                ];
+            }
+
+            $warrantyAtRisk = $activeDevices->filter(fn ($d) => $d->isWarrantyAtRisk())->count();
+            $agingAtRisk = $activeDevices->filter(fn ($d) => $d->isAging())->count();
+            $conditionAtRisk = $activeDevices->filter(fn ($d) => $d->hasConditionRisk())->count();
+
+            $warrantyRiskPct = round(($warrantyAtRisk / $totalActive) * 100, 1);
+            $agingRiskPct = round(($agingAtRisk / $totalActive) * 100, 1);
+            $conditionRiskPct = round(($conditionAtRisk / $totalActive) * 100, 1);
+
+            // Weighted operational risk index: Warranty (35%) + Aging (35%) + Physical Condition (30%)
+            $compositeScore = (int) round(($warrantyRiskPct * 0.35) + ($agingRiskPct * 0.35) + ($conditionRiskPct * 0.30));
+            $compositeScore = max(0, min(100, $compositeScore));
+
+            $riskTier = match (true) {
+                $compositeScore <= 25 => 'Low Risk',
+                $compositeScore <= 55 => 'Moderate Risk',
+                default => 'Elevated Risk',
+            };
+
+            $statusLabel = match (true) {
+                $compositeScore <= 25 => 'Fleet Stable & Covered',
+                $compositeScore <= 55 => 'Attention Needed',
+                default => 'Urgent Lifecycle Refresh Required',
+            };
+
+            $alerts = [];
+            if ($warrantyAtRisk > 0) {
+                $alerts[] = "{$warrantyAtRisk} devices (".round($warrantyRiskPct).'%) have expired or expiring warranties';
+            }
+            if ($agingAtRisk > 0) {
+                $alerts[] = "{$agingAtRisk} devices (".round($agingRiskPct).'%) are ≥ 3 years old in service';
+            }
+            if ($conditionAtRisk > 0) {
+                $alerts[] = "{$conditionAtRisk} devices (".round($conditionRiskPct).'%) require maintenance or have degraded condition';
+            }
+            if (empty($alerts)) {
+                $alerts[] = 'All active units are within warranty, modern, and in prime condition.';
+            }
+
             return [
-                'risk_score' => 0,
-                'risk_tier' => 'Low Risk',
-                'status_label' => 'Healthy Fleet',
+                'risk_score' => $compositeScore,
+                'risk_tier' => $riskTier,
+                'status_label' => $statusLabel,
                 'factors' => [
-                    'warranty_risk_pct' => 0.0,
-                    'aging_risk_pct' => 0.0,
-                    'condition_risk_pct' => 0.0,
+                    'warranty_risk_pct' => $warrantyRiskPct,
+                    'aging_risk_pct' => $agingRiskPct,
+                    'condition_risk_pct' => $conditionRiskPct,
                 ],
                 'counts' => [
-                    'total_active' => 0,
-                    'warranty_at_risk' => 0,
-                    'aging_at_risk' => 0,
-                    'condition_at_risk' => 0,
+                    'total_active' => $totalActive,
+                    'warranty_at_risk' => $warrantyAtRisk,
+                    'aging_at_risk' => $agingAtRisk,
+                    'condition_at_risk' => $conditionAtRisk,
                 ],
-                'key_alerts' => ['No active fleet hardware records.'],
+                'key_alerts' => $alerts,
             ];
-        }
-
-        $warrantyAtRisk = $activeDevices->filter(fn ($d) => $d->isWarrantyAtRisk())->count();
-        $agingAtRisk = $activeDevices->filter(fn ($d) => $d->isAging())->count();
-        $conditionAtRisk = $activeDevices->filter(fn ($d) => $d->hasConditionRisk())->count();
-
-        $warrantyRiskPct = round(($warrantyAtRisk / $totalActive) * 100, 1);
-        $agingRiskPct = round(($agingAtRisk / $totalActive) * 100, 1);
-        $conditionRiskPct = round(($conditionAtRisk / $totalActive) * 100, 1);
-
-        // Weighted operational risk index: Warranty (35%) + Aging (35%) + Physical Condition (30%)
-        $compositeScore = (int) round(($warrantyRiskPct * 0.35) + ($agingRiskPct * 0.35) + ($conditionRiskPct * 0.30));
-        $compositeScore = max(0, min(100, $compositeScore));
-
-        $riskTier = match (true) {
-            $compositeScore <= 25 => 'Low Risk',
-            $compositeScore <= 55 => 'Moderate Risk',
-            default => 'Elevated Risk',
-        };
-
-        $statusLabel = match (true) {
-            $compositeScore <= 25 => 'Fleet Stable & Covered',
-            $compositeScore <= 55 => 'Attention Needed',
-            default => 'Urgent Lifecycle Refresh Required',
-        };
-
-        $alerts = [];
-        if ($warrantyAtRisk > 0) {
-            $alerts[] = "{$warrantyAtRisk} devices (".round($warrantyRiskPct).'%) have expired or expiring warranties';
-        }
-        if ($agingAtRisk > 0) {
-            $alerts[] = "{$agingAtRisk} devices (".round($agingRiskPct).'%) are ≥ 3 years old in service';
-        }
-        if ($conditionAtRisk > 0) {
-            $alerts[] = "{$conditionAtRisk} devices (".round($conditionRiskPct).'%) require maintenance or have degraded condition';
-        }
-        if (empty($alerts)) {
-            $alerts[] = 'All active units are within warranty, modern, and in prime condition.';
-        }
-
-        return [
-            'risk_score' => $compositeScore,
-            'risk_tier' => $riskTier,
-            'status_label' => $statusLabel,
-            'factors' => [
-                'warranty_risk_pct' => $warrantyRiskPct,
-                'aging_risk_pct' => $agingRiskPct,
-                'condition_risk_pct' => $conditionRiskPct,
-            ],
-            'counts' => [
-                'total_active' => $totalActive,
-                'warranty_at_risk' => $warrantyAtRisk,
-                'aging_at_risk' => $agingAtRisk,
-                'condition_at_risk' => $conditionAtRisk,
-            ],
-            'key_alerts' => $alerts,
-        ];
+        });
     }
 }

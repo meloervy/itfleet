@@ -751,12 +751,19 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                                                         className="w-8 h-8 rounded-sm object-cover bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 shrink-0"
                                                     />
                                                     <div className="min-w-0">
-                                                        <div
-                                                            className={`text-xs font-medium text-zinc-900 dark:text-zinc-100 ${
-                                                                wrapText ? 'whitespace-normal wrap-break-word' : 'truncate'
-                                                            }`}
-                                                        >
-                                                            {emp.name}
+                                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                                            <div
+                                                                className={`text-xs font-medium text-zinc-900 dark:text-zinc-100 ${
+                                                                    wrapText ? 'whitespace-normal wrap-break-word' : 'truncate'
+                                                                }`}
+                                                            >
+                                                                {emp.name}
+                                                            </div>
+                                                            {emp.is_anonymized && (
+                                                                <span className="px-1.5 py-0.5 rounded-sm bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
+                                                                    Anonymized (GDPR)
+                                                                </span>
+                                                            )}
                                                         </div>
                                                         {emp.notes && (
                                                             <div
@@ -972,6 +979,22 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                                                                     >
                                                                         <RiLinkUnlink className="w-3.5 h-3.5" />
                                                                         <span>Unassign Device</span>
+                                                                    </button>
+                                                                )}
+
+                                                                {user?.role === 'admin' && !emp.is_anonymized && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setOpenMenuId(null);
+                                                                            if (window.confirm(`Anonymize PII for ${emp.name} under GDPR Right-to-Erasure? Historical assignments and audit logs will be preserved.`)) {
+                                                                                router.post(route('employees.anonymize', emp.id), {}, { preserveScroll: true });
+                                                                            }
+                                                                        }}
+                                                                        className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
+                                                                    >
+                                                                        <RiShieldCheckLine className="w-3.5 h-3.5" />
+                                                                        <span>Anonymize (GDPR)</span>
                                                                     </button>
                                                                 )}
                                                             </div>

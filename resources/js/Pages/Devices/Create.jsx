@@ -42,7 +42,7 @@ const inputClasses =
 
 const labelClasses = 'block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5';
 
-export default function DevicesCreate() {
+export default function DevicesCreate({ stockrooms = [] }) {
     const { data, setData, post, processing, errors, transform } = useForm({
         asset_tag: '',
         serial_number: '',
@@ -62,12 +62,15 @@ export default function DevicesCreate() {
         specifications: {},
         year_acquired: new Date().getFullYear(),
         location: '',
+        stockroom_id: '',
         purchase_cost: '',
         purchase_date: new Date().toISOString().split('T')[0],
         depreciation_rate_percent: 20.0,
         vendor: '',
         warranty_start: new Date().toISOString().split('T')[0],
         warranty_expiry: '',
+        eol_date: '',
+        eos_date: '',
         contract_sla: '',
         condition: 'excellent',
         status: 'available',
@@ -564,6 +567,24 @@ export default function DevicesCreate() {
                                     />
                                     {errors.location && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.location}</p>}
                                 </div>
+
+                                {stockrooms.length > 0 && (
+                                    <div>
+                                        <label className={labelClasses}>Assigned Stockroom</label>
+                                        <CustomSelect
+                                            value={String(data.stockroom_id || '')}
+                                            onChange={(val) => setData('stockroom_id', val)}
+                                            options={[
+                                                { value: '', label: 'None / Direct Deployment' },
+                                                ...stockrooms.map((room) => ({
+                                                    value: String(room.id),
+                                                    label: `${room.code} — ${room.name}`,
+                                                })),
+                                            ]}
+                                        />
+                                        {errors.stockroom_id && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.stockroom_id}</p>}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -1048,6 +1069,28 @@ export default function DevicesCreate() {
                                         onChange={(e) => setData('warranty_expiry', e.target.value)}
                                         className={inputClasses}
                                     />
+                                </div>
+
+                                <div>
+                                    <label className={labelClasses}>Hardware End-of-Life (EOL)</label>
+                                    <input
+                                        type="date"
+                                        value={data.eol_date}
+                                        onChange={(e) => setData('eol_date', e.target.value)}
+                                        className={inputClasses}
+                                    />
+                                    {errors.eol_date && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.eol_date}</p>}
+                                </div>
+
+                                <div>
+                                    <label className={labelClasses}>End-of-Support (EOS)</label>
+                                    <input
+                                        type="date"
+                                        value={data.eos_date}
+                                        onChange={(e) => setData('eos_date', e.target.value)}
+                                        className={inputClasses}
+                                    />
+                                    {errors.eos_date && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.eos_date}</p>}
                                 </div>
 
                                 <div className="sm:col-span-2">

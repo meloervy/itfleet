@@ -22,6 +22,11 @@ class ProfileController extends Controller
         return Inertia::render('Profile/Edit', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status' => session('status'),
+            'api_tokens' => $request->user()
+                ->tokens()
+                ->latest()
+                ->get(['id', 'name', 'abilities', 'last_used_at', 'created_at']),
+            'new_token' => session('plain_text_token'),
         ]);
     }
 

@@ -2,11 +2,13 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import DeleteUserForm from './Partials/DeleteUserForm';
+import ManageApiTokensForm from './Partials/ManageApiTokensForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 import {
     RiUser3Line,
     RiLockPasswordLine,
+    RiKey2Line,
     RiAlertLine,
     RiBuildingLine,
     RiCalendarLine,
@@ -20,9 +22,9 @@ import {
     RiArrowRightSLine,
 } from 'react-icons/ri';
 
-export default function Edit({ mustVerifyEmail, status }) {
+export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_token = null }) {
     const user = usePage().props.auth.user;
-    const [activeTab, setActiveTab] = useState('general'); // 'general' | 'security' | 'danger'
+    const [activeTab, setActiveTab] = useState(new_token ? 'api' : 'general'); // 'general' | 'security' | 'api' | 'danger'
 
     const formattedJoinDate = user.created_at
         ? new Date(user.created_at).toLocaleDateString('en-US', {
@@ -160,6 +162,19 @@ export default function Edit({ mustVerifyEmail, status }) {
 
                     <button
                         type="button"
+                        onClick={() => setActiveTab('api')}
+                        className={`inline-flex items-center gap-2 pb-2.5 text-xs font-medium border-b transition cursor-pointer shrink-0 ${
+                            activeTab === 'api'
+                                ? 'border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100'
+                                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                        }`}
+                    >
+                        <RiKey2Line className="w-3.5 h-3.5" />
+                        <span>API Tokens</span>
+                    </button>
+
+                    <button
+                        type="button"
                         onClick={() => setActiveTab('danger')}
                         className={`inline-flex items-center gap-2 pb-2.5 text-xs font-medium border-b transition cursor-pointer shrink-0 ${
                             activeTab === 'danger'
@@ -266,6 +281,29 @@ export default function Edit({ mustVerifyEmail, status }) {
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'api' && (
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <div className="lg:col-span-8 bg-white dark:bg-zinc-900 p-6 rounded-sm border border-zinc-200 dark:border-zinc-800">
+                                <ManageApiTokensForm apiTokens={api_tokens} newToken={new_token} />
+                            </div>
+                            <div className="lg:col-span-4 space-y-4">
+                                <div className="bg-white dark:bg-zinc-900 p-5 rounded-sm border border-zinc-200 dark:border-zinc-800 space-y-3">
+                                    <div className="pb-3 border-b border-zinc-100 dark:border-zinc-800">
+                                        <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                                            REST API v1 Usage
+                                        </h3>
+                                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                            Bearer authentication &amp; idempotency
+                                        </p>
+                                    </div>
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                                        Pass <code className="px-1 py-0.5 bg-zinc-100 dark:bg-zinc-800 rounded-sm">Authorization: Bearer &lt;token&gt;</code> on <code className="px-1 py-0.5 bg-zinc-100 dark:bg-zinc-800 rounded-sm">/api/v1/*</code> requests. Mutating endpoints support <code className="px-1 py-0.5 bg-zinc-100 dark:bg-zinc-800 rounded-sm">Idempotency-Key</code> replay protection.
+                                    </p>
                                 </div>
                             </div>
                         </div>

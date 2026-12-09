@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DeviceLifecycleStage;
 use App\Enums\UserRole;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\LifecycleEvent;
+use App\Models\Stockroom;
 use App\Services\GeminiService;
 use App\Services\MatchingService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -123,7 +125,11 @@ class DeviceController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('Devices/Create');
+        return Inertia::render('Devices/Create', [
+            'stockrooms' => Stockroom::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code', 'location']),
+        ]);
     }
 
     /**
@@ -162,6 +168,7 @@ class DeviceController extends Controller
     public function show(Request $request, int $id): Response
     {
         $device = Device::with([
+            'stockroom:id,name,code,location',
             'assignments.employee',
             'activeAssignment.employee',
             'maintenanceLogs',
@@ -191,6 +198,9 @@ class DeviceController extends Controller
         return Inertia::render('Devices/Show', [
             'device' => $devicePayload,
             'employees' => Employee::select(['id', 'name', 'department'])->orderBy('name')->get(),
+            'stockrooms' => Stockroom::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code', 'location']),
             'can_view_financials' => $canViewFinancials,
         ]);
     }
@@ -236,6 +246,7 @@ class DeviceController extends Controller
             'brand' => ['required', 'string', 'max:100'],
             'model' => ['required', 'string', 'max:100'],
             'location' => ['nullable', 'string', 'max:150'],
+            'stockroom_id' => ['nullable', 'integer', 'exists:stockrooms,id'],
             'cpu' => ['nullable', 'required_if:device_type,laptop,desktop', 'string', 'max:150'],
             'cpu_tier' => ['nullable', 'required_if:device_type,laptop,desktop', 'in:entry,mid,high,workstation'],
             'ram_gb' => ['nullable', 'required_if:device_type,laptop,desktop', 'integer', 'min:1'],
@@ -252,6 +263,8 @@ class DeviceController extends Controller
             'vendor' => ['nullable', 'string', 'max:100'],
             'warranty_start' => ['nullable', 'date'],
             'warranty_expiry' => ['nullable', 'date', 'after_or_equal:warranty_start'],
+            'eol_date' => ['nullable', 'date'],
+            'eos_date' => ['nullable', 'date'],
             'contract_sla' => ['nullable', 'string', 'max:100'],
             'condition' => ['required', 'in:excellent,good,fair,needs_repair,retired'],
             'status' => ['required', 'in:available,assigned,in_repair,retired'],
@@ -275,19 +288,33 @@ class DeviceController extends Controller
     }
 
     /**
-     * Transition asset lifecycle stage with audit notes.
+     * Transition asset lifecycle stage with state-machine guard and audit notes.
      */
-    public function updateLifecycle(Request $request, int $id): RedirectResponse
+    public function updateLifecycle(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $device = Device::findOrFail($id);
 
         $validated = $request->validate([
             'to_stage' => ['required', 'in:acquisition,deployment,reclaimed,maintenance,retirement'],
             'notes' => ['nullable', 'string'],
+            'sanitization_certificate' => ['nullable', 'string', 'max:255'],
+            'loss_incident_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         $fromStage = $device->lifecycle_stage;
         $toStage = $validated['to_stage'];
+
+        $fromEnum = DeviceLifecycleStage::tryFrom((string) $fromStage);
+        $toEnum = DeviceLifecycleStage::from($toStage);
+
+        if ($fromEnum && ! $fromEnum->canTransitionTo($toEnum)) {
+            $message = "Invalid lifecycle transition from '{$fromStage}' to '{$toStage}'.";
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $message], 409);
+            }
+
+            return back()->withErrors(['to_stage' => $message]);
+        }
 
         // Synchronize device status
         $newStatus = $device->status;
@@ -307,11 +334,20 @@ class DeviceController extends Controller
             $newStatus = $device->activeAssignment ? 'assigned' : 'available';
         }
 
-        $device->update([
+        $updates = [
             'lifecycle_stage' => $toStage,
             'status' => $newStatus,
             'condition' => ($toStage === 'retirement') ? 'retired' : $device->condition,
-        ]);
+        ];
+
+        if (! empty($validated['sanitization_certificate'])) {
+            $updates['sanitization_certificate'] = $validated['sanitization_certificate'];
+        }
+        if (! empty($validated['loss_incident_id'])) {
+            $updates['loss_incident_id'] = $validated['loss_incident_id'];
+        }
+
+        $device->update($updates);
 
         LifecycleEvent::create([
             'device_id' => $device->id,
@@ -320,6 +356,10 @@ class DeviceController extends Controller
             'changed_by_user_id' => auth()->id(),
             'notes' => $validated['notes'] ?? 'Stage transitioned by IT Staff.',
         ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['device' => $device->fresh()]);
+        }
 
         return back()->with('success', "Asset {$device->asset_tag} transitioned to {$toStage} stage.");
     }
@@ -382,27 +422,42 @@ class DeviceController extends Controller
         return back()->with('success', "Device {$device->asset_tag} returned to pool in reclaimed stage.");
     }
 
-    public function retire(int $id): RedirectResponse
+    public function retire(Request $request, int $id): RedirectResponse
     {
         $device = Device::findOrFail($id);
+
+        $validated = $request->validate([
+            'sanitization_certificate' => ['nullable', 'string', 'max:255'],
+            'loss_incident_id' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
 
         if ($device->activeAssignment) {
             $device->activeAssignment->update(['unassigned_at' => now()]);
         }
 
         $oldStage = $device->lifecycle_stage;
-        $device->update([
+        $updates = [
             'status' => 'retired',
             'condition' => 'retired',
             'lifecycle_stage' => 'retirement',
-        ]);
+        ];
+
+        if (! empty($validated['sanitization_certificate'])) {
+            $updates['sanitization_certificate'] = $validated['sanitization_certificate'];
+        }
+        if (! empty($validated['loss_incident_id'])) {
+            $updates['loss_incident_id'] = $validated['loss_incident_id'];
+        }
+
+        $device->update($updates);
 
         LifecycleEvent::create([
             'device_id' => $device->id,
             'from_stage' => $oldStage,
             'to_stage' => 'retirement',
             'changed_by_user_id' => auth()->id(),
-            'notes' => 'Asset decommissioned and retired from active fleet.',
+            'notes' => $validated['notes'] ?? 'Asset decommissioned and retired from active fleet.',
         ]);
 
         return back()->with('success', "Device {$device->asset_tag} has been retired.");

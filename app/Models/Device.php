@@ -6,8 +6,10 @@ use App\Services\HardwareImageService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Device extends Model
 {
@@ -18,6 +20,7 @@ class Device extends Model
     public const ALL_TYPES = ['laptop', 'desktop', 'monitor', 'mobile', 'peripheral'];
 
     protected $fillable = [
+        'asset_uuid',
         'asset_tag',
         'serial_number',
         'barcode',
@@ -27,6 +30,7 @@ class Device extends Model
         'brand',
         'model',
         'location',
+        'stockroom_id',
         'cpu',
         'cpu_tier',
         'ram_gb',
@@ -42,10 +46,18 @@ class Device extends Model
         'vendor',
         'warranty_start',
         'warranty_expiry',
+        'eol_date',
+        'eos_date',
         'contract_sla',
         'condition',
         'status',
         'lifecycle_stage',
+        'last_seen_at',
+        'last_audited_at',
+        'sanitization_certificate',
+        'loss_incident_id',
+        'discovery_source',
+        'reconciliation_metadata',
         'notes',
     ];
 
@@ -59,23 +71,45 @@ class Device extends Model
         'depreciation_rate_percent' => 'float',
         'warranty_start' => 'date',
         'warranty_expiry' => 'date',
+        'eol_date' => 'date',
+        'eos_date' => 'date',
+        'last_seen_at' => 'datetime',
+        'last_audited_at' => 'datetime',
+        'reconciliation_metadata' => 'array',
     ];
 
     protected $appends = [
         'current_book_value',
         'warranty_status',
         'days_until_warranty_expiry',
+        'eol_status',
         'image_clip_url',
         'spec_summary',
     ];
 
     protected static function booted(): void
     {
+        static::creating(function (Device $device) {
+            if (empty($device->asset_uuid)) {
+                $device->asset_uuid = (string) Str::uuid();
+            }
+        });
+
         static::deleting(function (Device $device) {
             if ($device->activeAssignment()->exists() || $device->status === 'assigned') {
                 throw new \DomainException("Cannot delete device {$device->asset_tag}: it is currently assigned to an employee.");
             }
         });
+    }
+
+    public function stockroom(): BelongsTo
+    {
+        return $this->belongsTo(Stockroom::class);
+    }
+
+    public function stockroomTransfers(): HasMany
+    {
+        return $this->hasMany(StockroomTransfer::class)->orderByDesc('created_at');
     }
 
     public function assignments(): HasMany
@@ -149,6 +183,37 @@ class Device extends Model
     public function isWarrantyAtRisk(): bool
     {
         return in_array($this->warranty_status, ['expired', 'expiring_soon', 'none'], true);
+    }
+
+    /**
+     * Determine if hardware End-of-Life (EOL) is expired or within 90 days.
+     */
+    public function isEolAtRisk(): bool
+    {
+        return in_array($this->eol_status, ['expired', 'expiring_soon'], true);
+    }
+
+    /**
+     * Determine EOL status ('active', 'expiring_soon', 'expired', or 'none').
+     */
+    public function getEolStatusAttribute(): string
+    {
+        if (! $this->eol_date) {
+            return 'none';
+        }
+
+        $eol = Carbon::parse($this->eol_date)->endOfDay();
+        $now = Carbon::now();
+
+        if ($eol->isPast()) {
+            return 'expired';
+        }
+
+        if ($now->diffInDays($eol, false) <= 90) {
+            return 'expiring_soon';
+        }
+
+        return 'active';
     }
 
     /**

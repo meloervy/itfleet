@@ -2,8 +2,16 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Assignment;
+use App\Models\Device;
+use App\Models\Employee;
+use App\Models\MaintenanceLog;
+use App\Models\PurchaseOrder;
+use App\Models\SoftwareLicense;
+use App\Models\Stockroom;
 use App\Services\DemoPresetService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -49,6 +57,38 @@ class HandleInertiaRequests extends Middleware
                     ? array_values(DemoPresetService::presets())
                     : [],
             ],
+            'nav_counts' => function () use ($request): ?array {
+                if (! $request->user()) {
+                    return null;
+                }
+
+                return Cache::remember('itfleet:nav_counts', 60, function (): array {
+                    $warningCutoff = now()
+                        ->addDays((int) config('itam.warranty_warning_days', 60))
+                        ->toDateString();
+
+                    return [
+                        'active_devices' => Device::where('status', '!=', 'retired')->count(),
+                        'open_maintenance' => MaintenanceLog::whereIn('status', ['scheduled', 'in_progress'])->count(),
+                        'license_alerts' => SoftwareLicense::where('status', '!=', 'cancelled')
+                            ->whereNotNull('renewal_date')
+                            ->whereDate('renewal_date', '<=', $warningCutoff)
+                            ->count(),
+                        'employees' => Employee::count(),
+                        'overdue_custody' => Assignment::whereNull('unassigned_at')
+                            ->whereNotNull('expected_return_at')
+                            ->whereDate('expected_return_at', '<', now()->toDateString())
+                            ->count(),
+                        'open_purchase_orders' => PurchaseOrder::whereIn('status', ['draft', 'submitted', 'approved', 'ordered', 'partially_received'])->count(),
+                        'low_stock_rooms' => Stockroom::where('is_active', true)
+                            ->whereRaw(
+                                '(SELECT COUNT(*) FROM devices WHERE devices.stockroom_id = stockrooms.id AND devices.status = ? AND devices.condition NOT IN (?, ?)) < stockrooms.min_stock_threshold',
+                                ['available', 'needs_repair', 'retired']
+                            )
+                            ->count(),
+                    ];
+                });
+            },
         ];
     }
 }

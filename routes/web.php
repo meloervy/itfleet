@@ -1,17 +1,24 @@
 <?php
 
+use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\CustodyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FleetAssistantController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\HardwareImageController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MatchingController;
 use App\Http\Controllers\MismatchController;
+use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleProfileController;
 use App\Http\Controllers\SoftwareLicenseController;
+use App\Http\Controllers\StockroomController;
+use App\Http\Controllers\UserManagementController;
 use App\Models\RoleProfile;
 use App\Models\User;
 use App\Services\DemoPresetService;
@@ -84,6 +91,24 @@ Route::middleware('auth')->group(function () {
     // Mismatch Detection & Fleet Audit (Read-Only)
     Route::get('/mismatches', [MismatchController::class, 'index'])->name('mismatches.index');
 
+    // Global Quick Search (Command Palette API)
+    Route::get('/search/quick', [GlobalSearchController::class, 'quick'])->name('search.quick');
+
+    // Enterprise Check-In / Check-Out Custody Hub (Read-Only)
+    Route::get('/custody', [CustodyController::class, 'index'])->name('custody.index');
+
+    // Procurement & Vendor Directory (Read-Only)
+    Route::get('/procurement', [ProcurementController::class, 'index'])->name('procurement.index');
+
+    // Global Stockrooms & Physical Inventory Hubs (Read-Only)
+    Route::get('/stockrooms', [StockroomController::class, 'index'])->name('stockrooms.index');
+
+    // Enterprise Audit Log Trail & CSV Export (Admin, Manager, Auditor)
+    Route::middleware('role:admin,manager,viewer')->group(function () {
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/audit-logs/export/csv', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export.csv');
+    });
+
     // AI Fleet Assistant ("Talk to your Fleet" - Read-Only Analytics & Conversations)
     Route::get('/fleet-assistant/context', [FleetAssistantController::class, 'context'])->name('fleet-assistant.context');
     Route::post('/fleet-assistant/query', [FleetAssistantController::class, 'query'])->name('fleet-assistant.query');
@@ -91,10 +116,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'showConversation'])->name('fleet-assistant.conversations.show');
     Route::delete('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'destroyConversation'])->name('fleet-assistant.conversations.destroy');
 
-    // Personal Account Profile Management
+    // Personal Account Profile & API Token Management
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::match(['patch', 'post'], '/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])->name('profile.api-tokens.store');
+    Route::delete('/profile/api-tokens/{tokenId}', [ApiTokenController::class, 'destroy'])->whereNumber('tokenId')->name('profile.api-tokens.destroy');
 
     // Demo Sandbox Switcher (Active only when ITFLEET_DEMO_MODE=true)
     Route::post('/demo/switch-role', [DemoController::class, 'switchRole'])->name('demo.switch-role');
@@ -155,6 +182,37 @@ Route::middleware('auth')->group(function () {
         Route::post('/match/simulate', [MatchingController::class, 'simulate'])->name('match.simulate');
         Route::post('/match/bridge-swap', [MatchingController::class, 'executeBridgeSwap'])->name('match.bridge-swap');
         Route::post('/match/test-gemini', [MatchingController::class, 'testGemini'])->name('match.test-gemini');
+
+        // Custody Check-In / Check-Out Workflows
+        Route::post('/custody/checkout', [CustodyController::class, 'checkout'])->name('custody.checkout');
+        Route::post('/custody/{assignment}/checkin', [CustodyController::class, 'checkin'])->whereNumber('assignment')->name('custody.checkin');
+
+        // Stockrooms & Inter-Stockroom Transfers
+        Route::post('/stockrooms', [StockroomController::class, 'store'])->name('stockrooms.store');
+        Route::put('/stockrooms/{stockroom}', [StockroomController::class, 'update'])->whereNumber('stockroom')->name('stockrooms.update');
+        Route::delete('/stockrooms/{stockroom}', [StockroomController::class, 'destroy'])->whereNumber('stockroom')->name('stockrooms.destroy');
+        Route::post('/stockrooms/transfer', [StockroomController::class, 'transfer'])->name('stockrooms.transfer');
+        Route::post('/stockrooms/transfers/{transfer}/complete', [StockroomController::class, 'completeTransfer'])->whereNumber('transfer')->name('stockrooms.transfers.complete');
+
+        // Vendors & Purchase Orders (Procurement & Receiving)
+        Route::post('/vendors', [ProcurementController::class, 'storeVendor'])->name('vendors.store');
+        Route::put('/vendors/{vendor}', [ProcurementController::class, 'updateVendor'])->whereNumber('vendor')->name('vendors.update');
+        Route::delete('/vendors/{vendor}', [ProcurementController::class, 'destroyVendor'])->whereNumber('vendor')->name('vendors.destroy');
+        Route::post('/purchase-orders', [ProcurementController::class, 'storeOrder'])->name('purchase-orders.store');
+        Route::post('/purchase-orders/{purchaseOrder}/status', [ProcurementController::class, 'updateOrderStatus'])->whereNumber('purchaseOrder')->name('purchase-orders.status');
+        Route::post('/purchase-orders/{purchaseOrder}/receive', [ProcurementController::class, 'receiveOrder'])->whereNumber('purchaseOrder')->name('purchase-orders.receive');
+    });
+
+    // ------------------------------------------------------------------------
+    // RBAC User & Access Governance (IT Administrator Only)
+    // ------------------------------------------------------------------------
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/admin/users', [UserManagementController::class, 'index'])->name('users.index');
+        Route::post('/admin/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::put('/admin/users/{user}', [UserManagementController::class, 'update'])->whereNumber('user')->name('users.update');
+        Route::post('/admin/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->whereNumber('user')->name('users.toggle-active');
+        Route::delete('/admin/users/{user}', [UserManagementController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
+        Route::post('/employees/{id}/anonymize', [EmployeeController::class, 'anonymize'])->whereNumber('id')->name('employees.anonymize');
     });
 
     // ------------------------------------------------------------------------
@@ -163,6 +221,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,manager,technician')->group(function () {
         Route::post('/devices/{id}/maintenance', [MaintenanceController::class, 'store'])->whereNumber('id')->name('devices.maintenance.store');
         Route::put('/maintenance/{id}', [MaintenanceController::class, 'update'])->whereNumber('id')->name('maintenance.update');
+        Route::post('/stockrooms/scan-audit', [StockroomController::class, 'scanAudit'])->name('stockrooms.scan-audit');
     });
 });
 

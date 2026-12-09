@@ -82,7 +82,7 @@ const fitBadgeStyle = (score) => {
     return 'bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-400';
 };
 
-export default function DevicesShow({ device, employees = [], can_view_financials = true }) {
+export default function DevicesShow({ device, employees = [], stockrooms = [], can_view_financials = true }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
@@ -122,6 +122,7 @@ export default function DevicesShow({ device, employees = [], can_view_financial
         brand: device.brand || '',
         model: device.model || '',
         location: device.location || '',
+        stockroom_id: device.stockroom_id ? String(device.stockroom_id) : '',
         cpu: device.cpu || '',
         cpu_tier: device.cpu_tier || 'mid',
         ram_gb: device.ram_gb || 16,
@@ -137,6 +138,8 @@ export default function DevicesShow({ device, employees = [], can_view_financial
         vendor: device.vendor || '',
         warranty_start: toDateInputValue(device.warranty_start),
         warranty_expiry: toDateInputValue(device.warranty_expiry),
+        eol_date: toDateInputValue(device.eol_date),
+        eos_date: toDateInputValue(device.eos_date),
         contract_sla: device.contract_sla || '',
         condition: device.condition || 'excellent',
         status: device.status || 'available',
@@ -189,8 +192,10 @@ export default function DevicesShow({ device, employees = [], can_view_financial
         setIsEditing(false);
     };
 
-    const { data: lifecycleData, setData: setLifecycleData, post: postLifecycle, processing: lifecycleProcessing, reset: resetLifecycle } = useForm({
+    const { data: lifecycleData, setData: setLifecycleData, post: postLifecycle, processing: lifecycleProcessing, errors: lifecycleErrors, reset: resetLifecycle } = useForm({
         to_stage: device.lifecycle_stage,
+        sanitization_certificate: device.sanitization_certificate || '',
+        loss_incident_id: device.loss_incident_id || '',
         notes: '',
     });
 
@@ -735,6 +740,48 @@ export default function DevicesShow({ device, employees = [], can_view_financial
                                                 <span>{editErrors.location}</span>
                                             </p>
                                         )}
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                                    <div>
+                                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                                            Stockroom
+                                        </label>
+                                        <CustomSelect
+                                            value={String(editData.stockroom_id || '')}
+                                            onChange={(val) => setEditData('stockroom_id', val)}
+                                            options={[
+                                                { value: '', label: 'None / Direct Deployment' },
+                                                ...stockrooms.map((room) => ({
+                                                    value: String(room.id),
+                                                    label: `${room.code} — ${room.name}`,
+                                                })),
+                                            ]}
+                                            size="md"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                                            End-of-Life (EOL) Date
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={editData.eol_date}
+                                            onChange={(e) => setEditData('eol_date', e.target.value)}
+                                            className={fieldInputClasses}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                                            End-of-Support (EOS) Date
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={editData.eos_date}
+                                            onChange={(e) => setEditData('eos_date', e.target.value)}
+                                            className={fieldInputClasses}
+                                        />
                                     </div>
                                 </div>
 
@@ -1358,6 +1405,73 @@ export default function DevicesShow({ device, employees = [], can_view_financial
                                     {device.location || 'Pool Stock'}
                                 </dd>
                             </div>
+                            {device.stockroom && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">Stockroom</dt>
+                                    <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-right truncate max-w-[170px]">
+                                        {device.stockroom.code} &mdash; {device.stockroom.name}
+                                    </dd>
+                                </div>
+                            )}
+                            {device.asset_uuid && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">Asset UUID</dt>
+                                    <dd className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 truncate max-w-[160px]" title={device.asset_uuid}>
+                                        {device.asset_uuid}
+                                    </dd>
+                                </div>
+                            )}
+                            {device.eol_date && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">End of Life (EOL)</dt>
+                                    <dd className="font-medium text-zinc-900 dark:text-zinc-100 tabular-nums flex items-center gap-1.5">
+                                        <span>{formatDisplayDate(device.eol_date)}</span>
+                                        {device.eol_status && device.eol_status !== 'none' && (
+                                            <span className={`px-1.5 py-0.5 rounded-sm text-[10px] uppercase ${
+                                                device.eol_status === 'expired'
+                                                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                                    : device.eol_status === 'expiring_soon'
+                                                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                            }`}>
+                                                {device.eol_status.replace('_', ' ')}
+                                            </span>
+                                        )}
+                                    </dd>
+                                </div>
+                            )}
+                            {device.eos_date && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">End of Support</dt>
+                                    <dd className="font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">
+                                        {formatDisplayDate(device.eos_date)}
+                                    </dd>
+                                </div>
+                            )}
+                            {device.last_audited_at && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">Last Physical Audit</dt>
+                                    <dd className="font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">
+                                        {formatDisplayDate(device.last_audited_at)}
+                                    </dd>
+                                </div>
+                            )}
+                            {device.sanitization_certificate && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">Sanitization Cert</dt>
+                                    <dd className="font-mono text-[11px] text-emerald-700 dark:text-emerald-400 truncate max-w-[160px]" title={device.sanitization_certificate}>
+                                        {device.sanitization_certificate}
+                                    </dd>
+                                </div>
+                            )}
+                            {device.loss_incident_id && (
+                                <div className="py-2 flex items-center justify-between gap-2">
+                                    <dt className="text-zinc-500 dark:text-zinc-400">Loss Incident ID</dt>
+                                    <dd className="font-mono text-[11px] text-rose-700 dark:text-rose-400 truncate max-w-[160px]" title={device.loss_incident_id}>
+                                        {device.loss_incident_id}
+                                    </dd>
+                                </div>
+                            )}
                             <div className="py-2 flex items-center justify-between gap-2">
                                 <dt className="text-zinc-500 dark:text-zinc-400">Acquired</dt>
                                 <dd className="font-medium text-zinc-900 dark:text-zinc-100 tabular-nums">
@@ -1381,6 +1495,7 @@ export default function DevicesShow({ device, employees = [], can_view_financial
                 show={showLifecycleModal}
                 data={lifecycleData}
                 setData={setLifecycleData}
+                errors={lifecycleErrors}
                 processing={lifecycleProcessing}
                 onClose={() => setShowLifecycleModal(false)}
                 onSubmit={handleLifecycleTransition}

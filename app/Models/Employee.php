@@ -18,6 +18,13 @@ class Employee extends Model
         'role_profile_id',
         'profile_picture',
         'notes',
+        'is_anonymized',
+        'anonymized_at',
+    ];
+
+    protected $casts = [
+        'is_anonymized' => 'boolean',
+        'anonymized_at' => 'datetime',
     ];
 
     protected $attributes = [

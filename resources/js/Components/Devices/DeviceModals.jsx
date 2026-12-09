@@ -14,6 +14,7 @@ export function TransitionLifecycleModal({
     show,
     data,
     setData,
+    errors = {},
     processing,
     onClose,
     onSubmit,
@@ -47,7 +48,34 @@ export function TransitionLifecycleModal({
                                 { value: 'retirement', label: 'Retirement (Decommissioned)' },
                             ]}
                         />
+                        {errors?.to_stage && (
+                            <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.to_stage}</p>
+                        )}
                     </div>
+                    {data.to_stage === 'retirement' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-sm bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800">
+                            <div>
+                                <label className={labelClasses}>Sanitization Certificate (NIST 800-88)</label>
+                                <input
+                                    type="text"
+                                    value={data.sanitization_certificate || ''}
+                                    onChange={(e) => setData('sanitization_certificate', e.target.value)}
+                                    placeholder="e.g. NIST-800-88-2026-01"
+                                    className={inputClasses}
+                                />
+                            </div>
+                            <div>
+                                <label className={labelClasses}>Loss / Theft Incident ID</label>
+                                <input
+                                    type="text"
+                                    value={data.loss_incident_id || ''}
+                                    onChange={(e) => setData('loss_incident_id', e.target.value)}
+                                    placeholder="Optional incident ref"
+                                    className={inputClasses}
+                                />
+                            </div>
+                        </div>
+                    )}
                     <div>
                         <label className={labelClasses}>Audit Notes / Reason</label>
                         <textarea

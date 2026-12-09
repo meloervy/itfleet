@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\RoleProfile;
+use App\Services\AuditLogService;
 use App\Services\MatchingService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -433,6 +434,43 @@ class EmployeeController extends Controller
         throw ValidationException::withMessages([
             'profile_picture' => 'Profile picture must be a valid HTTP(S) image URL or safe local image path.',
         ]);
+    }
+
+    /**
+     * Anonymize employee PII for GDPR Right-to-Erasure while preserving historical assignments and audit trails.
+     */
+    public function anonymize(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $employee = Employee::findOrFail($id);
+
+        if (! $employee->is_anonymized) {
+            $employee->update([
+                'name' => "Anonymized Employee #{$employee->id}",
+                'profile_picture' => 'public/user/default-profile-picture.png',
+                'notes' => null,
+                'is_anonymized' => true,
+                'anonymized_at' => now(),
+            ]);
+
+            AuditLogService::record(
+                category: 'gdpr',
+                action: 'gdpr.employee_anonymized',
+                summary: "Anonymized PII for employee #{$employee->id} under GDPR erasure",
+                subject: $employee,
+                subjectLabel: $employee->name,
+                metadata: [
+                    'employee_id' => $employee->id,
+                    'assignments_preserved' => $employee->assignments()->count(),
+                ],
+                request: $request,
+            );
+        }
+
+        if ($request->wantsJson()) {
+            return response()->json(['employee' => $employee->fresh()]);
+        }
+
+        return back()->with('success', "Employee #{$employee->id} PII anonymized while preserving audit history.");
     }
 
     /**
