@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustodyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DemoController;
@@ -16,9 +17,11 @@ use App\Http\Controllers\MismatchController;
 use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleProfileController;
+use App\Http\Controllers\SelfServiceController;
 use App\Http\Controllers\SoftwareLicenseController;
 use App\Http\Controllers\StockroomController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\WebhookController;
 use App\Models\RoleProfile;
 use App\Models\User;
 use App\Services\DemoPresetService;
@@ -100,6 +103,14 @@ Route::middleware('auth')->group(function () {
     // Procurement & Vendor Directory (Read-Only)
     Route::get('/procurement', [ProcurementController::class, 'index'])->name('procurement.index');
 
+    // Contract Lifecycle Management (Read-Only)
+    Route::get('/contracts', [ContractController::class, 'index'])->name('contracts.index');
+
+    // Employee Self-Service Portal
+    Route::get('/my-assets', [SelfServiceController::class, 'index'])->name('self-service.index');
+    Route::post('/my-assets/{device}/attest', [SelfServiceController::class, 'attest'])->whereNumber('device')->name('self-service.attest');
+    Route::post('/my-assets/{device}/report-lost', [SelfServiceController::class, 'reportLostStolen'])->whereNumber('device')->name('self-service.report-lost');
+
     // Global Stockrooms & Physical Inventory Hubs (Read-Only)
     Route::get('/stockrooms', [StockroomController::class, 'index'])->name('stockrooms.index');
 
@@ -136,6 +147,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
         Route::get('/devices/export/pdf', [DeviceController::class, 'exportPdf'])->name('devices.export.pdf');
         Route::get('/devices/export/csv', [DeviceController::class, 'exportCsv'])->name('devices.export.csv');
+        Route::get('/devices/export/depreciation-journal', [DeviceController::class, 'exportDepreciationJournal'])->name('devices.export.depreciation-journal');
         Route::post('/devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::put('/devices/{id}', [DeviceController::class, 'update'])->whereNumber('id')->name('devices.update');
         Route::delete('/devices/{id}', [DeviceController::class, 'destroy'])->whereNumber('id')->name('devices.destroy');
@@ -201,6 +213,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/purchase-orders', [ProcurementController::class, 'storeOrder'])->name('purchase-orders.store');
         Route::post('/purchase-orders/{purchaseOrder}/status', [ProcurementController::class, 'updateOrderStatus'])->whereNumber('purchaseOrder')->name('purchase-orders.status');
         Route::post('/purchase-orders/{purchaseOrder}/receive', [ProcurementController::class, 'receiveOrder'])->whereNumber('purchaseOrder')->name('purchase-orders.receive');
+
+        // Contract Lifecycle CRUD
+        Route::post('/contracts', [ContractController::class, 'store'])->name('contracts.store');
+        Route::put('/contracts/{contract}', [ContractController::class, 'update'])->whereNumber('contract')->name('contracts.update');
+        Route::delete('/contracts/{contract}', [ContractController::class, 'destroy'])->whereNumber('contract')->name('contracts.destroy');
     });
 
     // ------------------------------------------------------------------------
@@ -213,6 +230,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/users/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])->whereNumber('user')->name('users.toggle-active');
         Route::delete('/admin/users/{user}', [UserManagementController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
         Route::post('/employees/{id}/anonymize', [EmployeeController::class, 'anonymize'])->whereNumber('id')->name('employees.anonymize');
+
+        // Outbound Signed Webhooks Management
+        Route::get('/admin/webhooks', [WebhookController::class, 'index'])->name('webhooks.index');
+        Route::post('/admin/webhooks', [WebhookController::class, 'store'])->name('webhooks.store');
+        Route::put('/admin/webhooks/{webhook}', [WebhookController::class, 'update'])->whereNumber('webhook')->name('webhooks.update');
+        Route::delete('/admin/webhooks/{webhook}', [WebhookController::class, 'destroy'])->whereNumber('webhook')->name('webhooks.destroy');
+        Route::post('/admin/webhooks/{webhook}/test', [WebhookController::class, 'test'])->whereNumber('webhook')->name('webhooks.test');
     });
 
     // ------------------------------------------------------------------------

@@ -50,7 +50,12 @@ php artisan view:cache
 SERVER_PORT="${PORT:-8080}"
 echo "==> ITFleet is ready! Serving on 0.0.0.0:${SERVER_PORT}..."
 
-# Exec web server
-export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
-cd /app/public
-exec php -d variables_order=EGPCS -S "0.0.0.0:${SERVER_PORT}" /app/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+# Start background queue worker and scheduler unless explicitly disabled
+if [ "${RUN_WORKERS:-true}" != "false" ]; then
+    echo "==> Starting Laravel queue worker and scheduler..."
+    php /app/artisan queue:work --sleep=3 --tries=3 --max-time=3600 &
+    php /app/artisan schedule:work &
+fi
+
+# Exec FrankenPHP production server
+exec frankenphp php-server --root /app/public --listen ":${SERVER_PORT}"

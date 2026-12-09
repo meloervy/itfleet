@@ -36,7 +36,7 @@ class DevicePolicy
      */
     public function update(User $user, Device $device): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
     }
 
     /**
@@ -44,7 +44,7 @@ class DevicePolicy
      */
     public function delete(User $user, Device $device): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
     }
 
     /**
@@ -68,7 +68,7 @@ class DevicePolicy
      */
     public function updateLifecycle(User $user, Device $device): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
     }
 
     /**
@@ -76,7 +76,7 @@ class DevicePolicy
      */
     public function reclaim(User $user, Device $device): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
     }
 
     /**
@@ -84,6 +84,25 @@ class DevicePolicy
      */
     public function retire(User $user, Device $device): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
+    }
+
+    /**
+     * Enforce regional ABAC scoping when both user and device stockroom define a region.
+     */
+    private function matchesUserRegion(User $user, Device $device): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        $userRegion = trim((string) ($user->region ?? ''));
+        $deviceRegion = trim((string) ($device->stockroom?->region ?? ''));
+
+        if ($userRegion === '' || $deviceRegion === '') {
+            return true;
+        }
+
+        return strtolower($userRegion) === strtolower($deviceRegion);
     }
 }

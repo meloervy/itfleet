@@ -18,11 +18,15 @@ import {
     RiExpandUpDownLine,
     RiFileList3Fill,
     RiFileList3Line,
+    RiFileTextFill,
+    RiFileTextLine,
     RiHistoryFill,
     RiHistoryLine,
     RiKey2Fill,
     RiKey2Line,
     RiLogoutBoxRLine,
+    RiMacbookFill,
+    RiMacbookLine,
     RiMoonLine,
     RiSearchLine,
     RiShieldKeyholeFill,
@@ -40,6 +44,7 @@ import {
     RiToolsFill,
     RiToolsLine,
     RiUserLine,
+    RiWebhookLine,
 } from 'react-icons/ri';
 
 /**
@@ -66,6 +71,14 @@ function buildNavSections({ isAdminOrManager, isAdmin, isTechnician, navCounts }
                     active: route().current('dashboard'),
                     icon: RiDashboard3Line,
                     activeIcon: RiDashboard3Fill,
+                },
+                {
+                    key: 'self-service',
+                    label: 'My Assets',
+                    href: route('self-service.index'),
+                    active: route().current('self-service.*'),
+                    icon: RiMacbookLine,
+                    activeIcon: RiMacbookFill,
                 },
             ],
         },
@@ -152,6 +165,14 @@ function buildNavSections({ isAdminOrManager, isAdmin, isTechnician, navCounts }
                     badgeTone: 'info',
                     badgeTitle: openPurchaseOrders > 0 ? `${openPurchaseOrders} open purchase orders` : null,
                 },
+                {
+                    key: 'contracts',
+                    label: 'Contracts',
+                    href: route('contracts.index'),
+                    active: route().current('contracts.*'),
+                    icon: RiFileTextLine,
+                    activeIcon: RiFileTextFill,
+                },
             ],
         },
         {
@@ -224,6 +245,14 @@ function buildNavSections({ isAdminOrManager, isAdmin, isTechnician, navCounts }
                               active: route().current('users.*'),
                               icon: RiShieldKeyholeLine,
                               activeIcon: RiShieldKeyholeFill,
+                          },
+                          {
+                              key: 'webhooks',
+                              label: 'Webhooks',
+                              href: route('webhooks.index'),
+                              active: route().current('webhooks.*'),
+                              icon: RiWebhookLine,
+                              activeIcon: RiWebhookLine,
                           },
                       ]
                     : []),

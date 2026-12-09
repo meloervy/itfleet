@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\DeviceLifecycleStage;
 use App\Enums\UserRole;
+use App\Http\Requests\StoreDeviceRequest;
+use App\Http\Requests\UpdateDeviceRequest;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\LifecycleEvent;
 use App\Models\Stockroom;
+use App\Services\Financial\DepreciationService;
 use App\Services\GeminiService;
 use App\Services\MatchingService;
+use App\Services\WebhookDispatcher;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -125,6 +129,8 @@ class DeviceController extends Controller
 
     public function create(): Response
     {
+        Gate::authorize('create', Device::class);
+
         return Inertia::render('Devices/Create', [
             'stockrooms' => Stockroom::where('is_active', true)
                 ->orderBy('name')
@@ -146,9 +152,11 @@ class DeviceController extends Controller
         return response()->json($result, $result['success'] ? 200 : 422);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreDeviceRequest $request): RedirectResponse
     {
-        $validated = $this->validateDevicePayload($request);
+        Gate::authorize('create', Device::class);
+
+        $validated = $request->normalizedPayload();
         $validated['lifecycle_stage'] = $validated['lifecycle_stage'] ?? 'deployment';
 
         $device = Device::create($validated);
@@ -165,7 +173,7 @@ class DeviceController extends Controller
         return redirect()->route('devices.index')->with('success', "Device {$validated['asset_tag']} successfully registered.");
     }
 
-    public function show(Request $request, int $id): Response
+    public function show(Request $request, int $id, DepreciationService $depreciationService): Response
     {
         $device = Device::with([
             'stockroom:id,name,code,location',
@@ -177,11 +185,13 @@ class DeviceController extends Controller
 
         $canViewFinancials = $request->user()?->role !== UserRole::Technician;
         $devicePayload = $device->toArray();
+        $assetTco = $canViewFinancials ? $depreciationService->calculateAssetTco($device) : null;
 
         if (! $canViewFinancials) {
             $devicePayload['purchase_cost'] = null;
             $devicePayload['current_book_value'] = null;
             $devicePayload['depreciation_rate_percent'] = null;
+            $devicePayload['salvage_value'] = null;
 
             if (! empty($devicePayload['maintenance_logs']) && is_array($devicePayload['maintenance_logs'])) {
                 $devicePayload['maintenance_logs'] = array_map(
@@ -197,6 +207,7 @@ class DeviceController extends Controller
 
         return Inertia::render('Devices/Show', [
             'device' => $devicePayload,
+            'asset_tco' => $assetTco,
             'employees' => Employee::select(['id', 'name', 'department'])->orderBy('name')->get(),
             'stockrooms' => Stockroom::where('is_active', true)
                 ->orderBy('name')
@@ -205,10 +216,12 @@ class DeviceController extends Controller
         ]);
     }
 
-    public function update(Request $request, int $id): RedirectResponse
+    public function update(UpdateDeviceRequest $request, int $id): RedirectResponse
     {
-        $device = Device::findOrFail($id);
-        $validated = $this->validateDevicePayload($request, $device);
+        $device = Device::with('stockroom')->findOrFail($id);
+        Gate::authorize('update', $device);
+
+        $validated = $request->normalizedPayload();
 
         $oldStage = $device->lifecycle_stage;
         $device->update($validated);
@@ -227,72 +240,12 @@ class DeviceController extends Controller
     }
 
     /**
-     * Validate and normalize hardware asset payloads across compute and non-compute categories.
-     *
-     * @return array<string, mixed>
-     */
-    private function validateDevicePayload(Request $request, ?Device $device = null): array
-    {
-        $deviceId = $device?->id;
-        $lifecycleRule = $device ? ['required'] : ['nullable'];
-
-        $validated = $request->validate([
-            'asset_tag' => ['required', 'string', 'max:50', 'unique:devices,asset_tag'.($deviceId ? ','.$deviceId : '')],
-            'serial_number' => ['nullable', 'string', 'max:100', 'unique:devices,serial_number'.($deviceId ? ','.$deviceId : '')],
-            'barcode' => ['nullable', 'string', 'max:100'],
-            'techspecs_id' => ['nullable', 'string', 'max:100'],
-            'image_url' => ['nullable', 'string', 'max:500'],
-            'device_type' => ['required', 'in:laptop,desktop,monitor,mobile,peripheral'],
-            'brand' => ['required', 'string', 'max:100'],
-            'model' => ['required', 'string', 'max:100'],
-            'location' => ['nullable', 'string', 'max:150'],
-            'stockroom_id' => ['nullable', 'integer', 'exists:stockrooms,id'],
-            'cpu' => ['nullable', 'required_if:device_type,laptop,desktop', 'string', 'max:150'],
-            'cpu_tier' => ['nullable', 'required_if:device_type,laptop,desktop', 'in:entry,mid,high,workstation'],
-            'ram_gb' => ['nullable', 'required_if:device_type,laptop,desktop', 'integer', 'min:1'],
-            'storage_type' => ['nullable', 'required_if:device_type,laptop,desktop', 'in:HDD,SSD'],
-            'storage_gb' => ['nullable', 'required_if:device_type,laptop,desktop', 'integer', 'min:1'],
-            'gpu' => ['nullable', 'string', 'max:150'],
-            'gpu_tier' => ['nullable', 'required_if:device_type,laptop,desktop', 'in:none,integrated,dedicated-entry,dedicated-high'],
-            'specifications' => ['nullable', 'array'],
-            'specifications.*' => ['nullable', 'string', 'max:255'],
-            'year_acquired' => ['required', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
-            'purchase_cost' => ['nullable', 'numeric', 'min:0'],
-            'purchase_date' => ['nullable', 'date'],
-            'depreciation_rate_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'vendor' => ['nullable', 'string', 'max:100'],
-            'warranty_start' => ['nullable', 'date'],
-            'warranty_expiry' => ['nullable', 'date', 'after_or_equal:warranty_start'],
-            'eol_date' => ['nullable', 'date'],
-            'eos_date' => ['nullable', 'date'],
-            'contract_sla' => ['nullable', 'string', 'max:100'],
-            'condition' => ['required', 'in:excellent,good,fair,needs_repair,retired'],
-            'status' => ['required', 'in:available,assigned,in_repair,retired'],
-            'lifecycle_stage' => [...$lifecycleRule, 'in:acquisition,deployment,reclaimed,maintenance,retirement'],
-            'notes' => ['nullable', 'string'],
-        ]);
-
-        if (isset($validated['specifications']) && is_array($validated['specifications'])) {
-            $cleanedSpecs = array_filter(
-                array_map(fn ($v) => trim((string) $v), $validated['specifications']),
-                fn ($v) => $v !== ''
-            );
-            $validated['specifications'] = ! empty($cleanedSpecs) ? $cleanedSpecs : null;
-        }
-
-        if (! in_array($validated['device_type'], Device::COMPUTE_TYPES, true)) {
-            $validated['gpu_tier'] = $validated['gpu_tier'] ?? 'none';
-        }
-
-        return $validated;
-    }
-
-    /**
      * Transition asset lifecycle stage with state-machine guard and audit notes.
      */
     public function updateLifecycle(Request $request, int $id): JsonResponse|RedirectResponse
     {
-        $device = Device::findOrFail($id);
+        $device = Device::with('stockroom')->findOrFail($id);
+        Gate::authorize('updateLifecycle', $device);
 
         $validated = $request->validate([
             'to_stage' => ['required', 'in:acquisition,deployment,reclaimed,maintenance,retirement'],
@@ -357,6 +310,15 @@ class DeviceController extends Controller
             'notes' => $validated['notes'] ?? 'Stage transitioned by IT Staff.',
         ]);
 
+        WebhookDispatcher::dispatch('asset.state_changed', [
+            'device_id' => $device->id,
+            'asset_tag' => $device->asset_tag,
+            'asset_uuid' => $device->asset_uuid,
+            'from_stage' => $fromStage,
+            'to_stage' => $toStage,
+            'status' => $newStatus,
+        ]);
+
         if ($request->wantsJson()) {
             return response()->json(['device' => $device->fresh()]);
         }
@@ -369,7 +331,8 @@ class DeviceController extends Controller
      */
     public function reclaim(Request $request, int $id, MatchingService $matchingService): JsonResponse|RedirectResponse
     {
-        $device = Device::with('activeAssignment.employee')->findOrFail($id);
+        $device = Device::with(['stockroom', 'activeAssignment.employee'])->findOrFail($id);
+        Gate::authorize('reclaim', $device);
 
         if ($device->activeAssignment && $device->activeAssignment->employee) {
             $validated = $request->validate([
@@ -424,7 +387,8 @@ class DeviceController extends Controller
 
     public function retire(Request $request, int $id): RedirectResponse
     {
-        $device = Device::findOrFail($id);
+        $device = Device::with('stockroom')->findOrFail($id);
+        Gate::authorize('retire', $device);
 
         $validated = $request->validate([
             'sanitization_certificate' => ['nullable', 'string', 'max:255'],
@@ -469,7 +433,8 @@ class DeviceController extends Controller
      */
     public function destroy(int $id): RedirectResponse
     {
-        $device = Device::with('activeAssignment')->findOrFail($id);
+        $device = Device::with(['stockroom', 'activeAssignment'])->findOrFail($id);
+        Gate::authorize('delete', $device);
 
         if ($device->activeAssignment) {
             return back()->with('error', "Cannot delete device {$device->asset_tag}: it has an active assignment. Unassign the device first.");
@@ -626,6 +591,58 @@ class DeviceController extends Controller
                     $device->warranty_expiry ? $device->warranty_expiry->toDateString() : '',
                     $this->sanitizeCsvCell($device->warranty_status),
                     $this->sanitizeCsvCell($assignedEmployee?->name ?? ''),
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    /**
+     * Export ERP-ready depreciation journal CSV for all active hardware assets.
+     */
+    public function exportDepreciationJournal(DepreciationService $depreciationService): StreamedResponse
+    {
+        Gate::authorize('exportCsv', Device::class);
+
+        $rows = $depreciationService->generateDepreciationJournalRows();
+        $filename = 'itfleet-depreciation-journal-'.date('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fputcsv($handle, [
+                'Asset Tag',
+                'Asset UUID',
+                'Brand',
+                'Model',
+                'Depreciation Method',
+                'Useful Life (Years)',
+                'Acquisition Cost',
+                'Accumulated Depreciation',
+                'Net Book Value',
+                'Purchase Date',
+                'Vendor',
+            ]);
+
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $this->sanitizeCsvCell($row['asset_tag']),
+                    $this->sanitizeCsvCell($row['asset_uuid'] ?? ''),
+                    $this->sanitizeCsvCell($row['brand']),
+                    $this->sanitizeCsvCell($row['model']),
+                    $this->sanitizeCsvCell($row['method']),
+                    $row['useful_life_years'],
+                    $row['acquisition_cost'],
+                    $row['accumulated_depreciation'],
+                    $row['net_book_value'],
+                    $row['purchase_date'],
+                    $this->sanitizeCsvCell($row['vendor']),
                 ]);
             }
 

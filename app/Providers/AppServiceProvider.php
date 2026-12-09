@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Events\LowStockDetected;
+use App\Listeners\NotifyLowStockListener;
 use App\Models\Assignment;
+use App\Models\Contract;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\MaintenanceLog;
@@ -15,6 +18,7 @@ use App\Observers\AuditableModelObserver;
 use App\Services\ItamTrackingService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -46,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
         MaintenanceLog::observe(AuditableModelObserver::class);
         RoleProfile::observe(AuditableModelObserver::class);
         Stockroom::observe(AuditableModelObserver::class);
+        Contract::observe(AuditableModelObserver::class);
+
+        Event::listen(LowStockDetected::class, NotifyLowStockListener::class);
 
         $flush = static function (): void {
             ItamTrackingService::flushCache();

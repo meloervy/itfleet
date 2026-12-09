@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\LifecycleEvent;
 use App\Models\Stockroom;
 use App\Services\AuditLogService;
+use App\Services\WebhookDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -233,6 +234,15 @@ class AssetApiController extends Controller
                 'notes' => $validated['notes'] ?? 'Lifecycle transition via REST API v1.',
             ]);
         });
+
+        WebhookDispatcher::dispatch('asset.state_changed', [
+            'device_id' => $device->id,
+            'asset_tag' => $device->asset_tag,
+            'asset_uuid' => $device->asset_uuid,
+            'from_stage' => $fromStage,
+            'to_stage' => $toEnum->value,
+            'status' => $device->fresh()->status,
+        ]);
 
         return response()->json(['data' => $device->fresh(['activeAssignment.employee', 'stockroom'])]);
     }

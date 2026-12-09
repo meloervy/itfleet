@@ -23,7 +23,7 @@ RUN composer install \
 # Stage 2: Production Runtime (Lean Alpine, <100MB RAM build)
 # Frontend assets are pre-compiled in public/build and copied directly.
 # =========================================================================
-FROM php:8.5-cli-alpine AS runtime
+FROM dunglas/frankenphp:1-php8.5-alpine AS runtime
 
 # Install php extension installer
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
