@@ -50,6 +50,20 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && $user->is_active === false) {
+            Auth::logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'This account has been deactivated by an IT Administrator.',
+            ]);
+        }
+
+        if ($user) {
+            $user->forceFill(['last_login_at' => now()])->save();
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

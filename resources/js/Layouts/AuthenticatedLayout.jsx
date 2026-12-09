@@ -1,36 +1,29 @@
-import Dropdown from '@/Components/Dropdown';
-import NavLink from '@/Components/NavLink';
-import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
+import CommandPalette from '@/Components/CommandPalette';
 import ITFleetLogo from '@/Components/ITFleetLogo';
+import SidebarNavigation from '@/Components/SidebarNavigation';
 import { Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import {
+    RiLoader4Line,
+    RiLoginBoxLine,
+    RiMenuLine,
+    RiMoonLine,
+    RiRefreshLine,
+    RiSearchLine,
+    RiShieldUserLine,
+    RiSparklingLine,
+    RiSunLine,
+} from 'react-icons/ri';
 
 const GeminiFleetAssistant = lazy(() => import('@/Components/GeminiFleetAssistant'));
-import {
-    RiDashboard3Line,
-    RiComputerLine,
-    RiKey2Line,
-    RiToolsLine,
-    RiShieldUserLine,
-    RiTeamLine,
-    RiSparklingLine,
-    RiAlertLine,
-    RiSunLine,
-    RiMoonLine,
-    RiUserLine,
-    RiLogoutBoxRLine,
-    RiArrowDownSLine,
-    RiLoginBoxLine,
-    RiRefreshLine,
-    RiLoader4Line,
-} from 'react-icons/ri';
 
 export default function AuthenticatedLayout({ header, children, maxWidth = 'max-w-[1600px]' }) {
     const page = usePage();
-    const { auth, flash, demo } = page.props;
+    const { auth, flash, demo, nav_counts: navCounts } = page.props;
     const user = auth.user;
     const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
+    const isAdmin = user?.role === 'admin';
 
     const pageContext = useMemo(() => {
         const ctx = {
@@ -58,9 +51,16 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
         return ctx;
     }, [page.url, page.component, page.props?.device, page.props?.filters, demo?.active_preset]);
 
-    const [showingNavigationDropdown, setShowingNavigationDropdown] = useState(false);
+    const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+        if (typeof window === 'undefined') {
+            return false;
+        }
+        return localStorage.getItem('itfleet:sidebar-collapsed') === 'true';
+    });
     const [isDark, setIsDark] = useState(false);
     const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [hasOpenedAssistant, setHasOpenedAssistant] = useState(false);
     const [sessionExpiredNotice, setSessionExpiredNotice] = useState(null);
     const [demoBusy, setDemoBusy] = useState(null);
@@ -70,8 +70,17 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
         setIsAssistantOpen(true);
     };
 
+    const toggleSidebarCollapsed = () => {
+        setSidebarCollapsed((prev) => {
+            const next = !prev;
+            localStorage.setItem('itfleet:sidebar-collapsed', String(next));
+            return next;
+        });
+    };
+
     const demoPresets = demo?.presets || [];
     const activePresetMeta = demoPresets.find((p) => p.key === demo?.active_preset) || demoPresets[0] || null;
+    const workspaceName = activePresetMeta?.company_name || 'ITFleet Enterprise';
     const demoRoles = [
         { key: 'admin', label: 'Admin' },
         { key: 'manager', label: 'Manager' },
@@ -125,22 +134,57 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
     };
 
     useEffect(() => {
+        setMobileDrawerOpen(false);
+    }, [page.url]);
+
+    useEffect(() => {
         const handleGlobalKeyDown = (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
+                setIsSearchOpen(false);
                 setHasOpenedAssistant(true);
                 setIsAssistantOpen((prev) => !prev);
+                return;
+            }
+
+            if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+                e.preventDefault();
+                setIsAssistantOpen(false);
+                setIsSearchOpen((prev) => !prev);
+                return;
+            }
+
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+                const target = e.target;
+                const isEditable =
+                    target instanceof HTMLElement &&
+                    (target.isContentEditable ||
+                        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
+                if (!isEditable) {
+                    e.preventDefault();
+                    setSidebarCollapsed((prev) => {
+                        const next = !prev;
+                        localStorage.setItem('itfleet:sidebar-collapsed', String(next));
+                        return next;
+                    });
+                }
+                return;
+            }
+
+            if (e.key === 'Escape' && mobileDrawerOpen) {
+                setMobileDrawerOpen(false);
             }
         };
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, []);
+    }, [mobileDrawerOpen]);
 
     useEffect(() => {
         const hasDarkClass = document.documentElement.classList.contains('dark');
         const storedTheme = localStorage.getItem('theme');
         const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        
+
         if (storedTheme === 'dark' || (!storedTheme && systemPrefersDark) || hasDarkClass) {
             document.documentElement.classList.add('dark');
             setIsDark(true);
@@ -206,255 +250,76 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
         }
     };
 
+    const toggleTheme = () => setThemeMode(isDark ? 'light' : 'dark');
+
     return (
-        <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-150 font-sans">
-            {/* Top Navigation Bar */}
-            <nav className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 sticky top-0 z-30">
-                <div className={`mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8`}>
-                    <div className="flex h-14 justify-between items-center gap-3">
-                        <div className="flex items-center gap-3 2xl:gap-5 min-w-0 flex-1">
-                            <Link href="/dashboard" className="flex items-center shrink-0">
-                                <ITFleetLogo variant="full" size={22} showBadge={false} textClassName="dark:text-white" />
-                            </Link>
+        <div className="min-h-screen flex bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors duration-150 font-sans">
+            {/* Enterprise Left Navigation Sidebar & Mobile Drawer */}
+            <SidebarNavigation
+                collapsed={sidebarCollapsed}
+                onToggleCollapse={toggleSidebarCollapsed}
+                mobileOpen={mobileDrawerOpen}
+                onCloseMobile={() => setMobileDrawerOpen(false)}
+                user={user}
+                isAdminOrManager={isAdminOrManager}
+                isAdmin={isAdmin}
+                workspaceName={workspaceName}
+                navCounts={navCounts}
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+                onOpenAssistant={openAssistant}
+                onOpenSearch={() => setIsSearchOpen(true)}
+            />
 
-                            <div className="hidden lg:flex items-center gap-0.5 2xl:gap-1 min-w-0">
-                                <NavLink href={route('dashboard')} active={route().current('dashboard')}>
-                                    <RiDashboard3Line className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Dashboard
-                                </NavLink>
-                                <NavLink href={route('devices.index')} active={route().current('devices.*')}>
-                                    <RiComputerLine className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Inventory
-                                </NavLink>
-                                <NavLink href={route('licenses.index')} active={route().current('licenses.*')}>
-                                    <RiKey2Line className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Licenses
-                                </NavLink>
-                                <NavLink href={route('maintenance.index')} active={route().current('maintenance.*')}>
-                                    <RiToolsLine className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Maintenance
-                                </NavLink>
-                                <NavLink href={route('role-profiles.index')} active={route().current('role-profiles.*')}>
-                                    <RiShieldUserLine className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Role Profiles
-                                </NavLink>
-                                <NavLink href={route('employees.index')} active={route().current('employees.*')}>
-                                    <RiTeamLine className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Employees
-                                </NavLink>
-                                {isAdminOrManager && (
-                                    <NavLink href={route('match.index')} active={route().current('match.*')}>
-                                        <RiSparklingLine className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                        AI Match
-                                    </NavLink>
-                                )}
-                                <NavLink href={route('mismatches.index')} active={route().current('mismatches.*')}>
-                                    <RiAlertLine className="hidden 2xl:inline-block w-3.5 h-3.5 mr-1.5 opacity-75 shrink-0" />
-                                    Mismatches
-                                </NavLink>
-                            </div>
-                        </div>
+            {/* Main Workspace Shell */}
+            <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+                {/* Mobile Top Bar (Drawer Trigger + Brand + Quick Utilities) */}
+                <div className="lg:hidden sticky top-0 z-30 h-14 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <button
+                            type="button"
+                            onClick={() => setMobileDrawerOpen(true)}
+                            className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                            aria-label="Open navigation menu"
+                        >
+                            <RiMenuLine className="w-5 h-5" />
+                        </button>
+                        <Link href={route('dashboard')} className="flex items-center shrink-0">
+                            <ITFleetLogo variant="full" size={20} showBadge={false} textClassName="dark:text-white" />
+                        </Link>
+                    </div>
 
-                        <div className="hidden lg:flex lg:items-center lg:gap-1.5 shrink-0">
-                            <button
-                                type="button"
-                                onClick={openAssistant}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100 hover:border-zinc-300 dark:hover:border-zinc-700 transition cursor-pointer"
-                                title="Open Fleet Assistant (Ctrl+K)"
-                            >
-                                <RiSparklingLine className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-                                <span>Ask AI</span>
-                                <kbd className="hidden xl:inline text-[10px] font-mono px-1 py-0.2 rounded-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-400">
-                                    ⌘K
-                                </kbd>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
-                                className="p-2 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:border-zinc-300 dark:hover:border-zinc-700 transition cursor-pointer"
-                                title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                                aria-label="Toggle theme"
-                            >
-                                {isDark ? <RiSunLine className="w-4 h-4" /> : <RiMoonLine className="w-4 h-4" />}
-                            </button>
-
-                            {/* Profile Dropdown */}
-                            <Dropdown>
-                                <Dropdown.Trigger>
-                                    <button
-                                        type="button"
-                                        className="group inline-flex items-center gap-2 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800/70 transition shrink-0 cursor-pointer"
-                                    >
-                                        <div className="w-5 h-5 rounded-sm overflow-hidden bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center text-[10px] font-semibold shrink-0">
-                                            {user.avatar_url ? (
-                                                <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
-                                            ) : (
-                                                <span>{user.name.charAt(0)}</span>
-                                            )}
-                                        </div>
-                                        <span className="font-medium text-zinc-800 dark:text-zinc-200 max-w-[88px] xl:max-w-[120px] truncate">{user.name}</span>
-                                        <RiArrowDownSLine className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition shrink-0" />
-                                    </button>
-                                </Dropdown.Trigger>
-
-                                <Dropdown.Content width="56">
-                                    <div className="px-3 py-2.5 border-b border-zinc-100 dark:border-zinc-800 text-xs">
-                                        <div className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">{user.name}</div>
-                                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{user.email}</div>
-                                        <div className="mt-2 flex items-center gap-1.5 flex-wrap">
-                                            <span className="inline-block px-1.5 py-0.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
-                                                {user.role_title || (user.role === 'admin' ? 'IT Administrator' : user.role === 'manager' ? 'IT Manager' : user.role === 'technician' ? 'Technician' : 'IT Auditor')}
-                                            </span>
-                                            {(user.department || user.job_title) && (
-                                                <span className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
-                                                    {user.department || user.job_title}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="p-1 space-y-0.5">
-                                        <Dropdown.Link href={route('profile.edit')} icon={RiUserLine}>
-                                            Profile Settings
-                                        </Dropdown.Link>
-                                        <Dropdown.Link href={route('logout')} method="post" as="button" icon={RiLogoutBoxRLine} variant="danger">
-                                            Log Out
-                                        </Dropdown.Link>
-                                    </div>
-                                </Dropdown.Content>
-                            </Dropdown>
-                        </div>
-
-                        {/* Mobile Menu Button */}
-                        <div className="flex items-center gap-1.5 lg:hidden">
-                            <button
-                                type="button"
-                                onClick={openAssistant}
-                                className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                                aria-label="Open Fleet Assistant"
-                            >
-                                <RiSparklingLine className="w-4 h-4" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
-                                className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                                aria-label="Toggle theme"
-                            >
-                                {isDark ? <RiSunLine className="w-4 h-4" /> : <RiMoonLine className="w-4 h-4" />}
-                            </button>
-                            <button
-                                onClick={() => setShowingNavigationDropdown((prev) => !prev)}
-                                className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                                aria-label="Toggle navigation"
-                            >
-                                <svg className="h-5 w-5" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth="1.75"
-                                        d={!showingNavigationDropdown ? 'M4 6h16M4 12h16M4 18h16' : 'M6 18L18 6M6 6l12 12'}
-                                    />
-                                </svg>
-                            </button>
-                        </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setIsSearchOpen(true)}
+                            className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                            aria-label="Open Quick Search"
+                        >
+                            <RiSearchLine className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={openAssistant}
+                            className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-[#026eff] dark:text-sky-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                            aria-label="Open Fleet Assistant"
+                        >
+                            <RiSparklingLine className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                            aria-label="Toggle theme"
+                        >
+                            {isDark ? <RiSunLine className="w-4 h-4" /> : <RiMoonLine className="w-4 h-4" />}
+                        </button>
                     </div>
                 </div>
 
-                {/* Mobile Dropdown */}
-                {showingNavigationDropdown && (
-                    <div className="lg:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 py-3 space-y-1">
-                        <div className="flex items-center gap-3 px-2.5 py-2 mb-2 rounded-sm bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                            <div className="w-8 h-8 rounded-sm overflow-hidden bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center text-xs font-semibold shrink-0">
-                                {user.avatar_url ? (
-                                    <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
-                                ) : (
-                                    <span>{user.name.charAt(0)}</span>
-                                )}
-                            </div>
-                            <div className="flex flex-col min-w-0 flex-1 leading-tight">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="font-medium text-xs text-zinc-900 dark:text-zinc-100 truncate">{user.name}</span>
-                                    <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 px-1.5 py-0.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 shrink-0">
-                                        {user.role === 'admin' ? 'Admin' : user.role === 'manager' ? 'Manager' : user.role === 'technician' ? 'Tech' : (user.role_title || 'IT Auditor')}
-                                    </span>
-                                </div>
-                                <span className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{user.email}</span>
-                            </div>
-                        </div>
-
-                        <ResponsiveNavLink href={route('dashboard')} active={route().current('dashboard')}>
-                            <span className="flex items-center gap-2">
-                                <RiDashboard3Line className="w-4 h-4 opacity-75 shrink-0" />
-                                Dashboard
-                            </span>
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink href={route('devices.index')} active={route().current('devices.*')}>
-                            <span className="flex items-center gap-2">
-                                <RiComputerLine className="w-4 h-4 opacity-75 shrink-0" />
-                                Inventory
-                            </span>
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink href={route('licenses.index')} active={route().current('licenses.*')}>
-                            <span className="flex items-center gap-2">
-                                <RiKey2Line className="w-4 h-4 opacity-75 shrink-0" />
-                                Licenses
-                            </span>
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink href={route('maintenance.index')} active={route().current('maintenance.*')}>
-                            <span className="flex items-center gap-2">
-                                <RiToolsLine className="w-4 h-4 opacity-75 shrink-0" />
-                                Maintenance
-                            </span>
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink href={route('role-profiles.index')} active={route().current('role-profiles.*')}>
-                            <span className="flex items-center gap-2">
-                                <RiShieldUserLine className="w-4 h-4 opacity-75 shrink-0" />
-                                Role Profiles
-                            </span>
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink href={route('employees.index')} active={route().current('employees.*')}>
-                            <span className="flex items-center gap-2">
-                                <RiTeamLine className="w-4 h-4 opacity-75 shrink-0" />
-                                Employees
-                            </span>
-                        </ResponsiveNavLink>
-                        {isAdminOrManager && (
-                            <ResponsiveNavLink href={route('match.index')} active={route().current('match.*')}>
-                                <span className="flex items-center gap-2">
-                                    <RiSparklingLine className="w-4 h-4 opacity-75 shrink-0" />
-                                    AI Match
-                                </span>
-                            </ResponsiveNavLink>
-                        )}
-                        <ResponsiveNavLink href={route('mismatches.index')} active={route().current('mismatches.*')}>
-                            <span className="flex items-center gap-2">
-                                <RiAlertLine className="w-4 h-4 opacity-75 shrink-0" />
-                                Mismatches
-                            </span>
-                        </ResponsiveNavLink>
-
-                        <div className="border-t border-zinc-100 dark:border-zinc-800 pt-2 mt-2 space-y-1">
-                            <ResponsiveNavLink href={route('profile.edit')}>
-                                <span className="flex items-center gap-2">
-                                    <RiUserLine className="w-4 h-4 opacity-75 shrink-0" />
-                                    Profile Settings
-                                </span>
-                            </ResponsiveNavLink>
-                            <ResponsiveNavLink method="post" href={route('logout')} as="button">
-                                <span className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
-                                    <RiLogoutBoxRLine className="w-4 h-4 shrink-0" />
-                                    Log Out
-                                </span>
-                            </ResponsiveNavLink>
-                        </div>
-                    </div>
-                )}
-
                 {/* Instant Demo Mode Control Strip */}
                 {demo?.enabled && (
-                    <div className="border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/95 dark:bg-zinc-900/95">
+                    <div className="sticky top-14 lg:top-0 z-20 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/95 dark:bg-zinc-900/95 backdrop-blur-xs">
                         <div className={`mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]`}>
                             <div className="flex items-center gap-2 min-w-0">
                                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border border-[#026eff]/30 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 font-semibold tracking-wide text-[10px] shrink-0">
@@ -464,7 +329,7 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                                     <span className="font-medium text-zinc-700 dark:text-zinc-200 truncate">
                                         {activePresetMeta.company_name}
                                         <span className="hidden xl:inline font-normal text-zinc-400 dark:text-zinc-500 ml-1.5">
-                                            · {activePresetMeta.subtitle}
+                                            &middot; {activePresetMeta.subtitle}
                                         </span>
                                     </span>
                                 )}
@@ -545,39 +410,48 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                         </div>
                     </div>
                 )}
-            </nav>
 
-            {/* Flash Alerts */}
-            {flash?.success && (
-                <div className={`mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8 pt-4`}>
-                    <div className="rounded-sm bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 flex items-center gap-2.5 text-emerald-800 dark:text-emerald-300 text-xs">
-                        <span className="w-1.5 h-1.5 rounded-sm bg-emerald-500 shrink-0" />
-                        <span>{flash.success}</span>
+                {/* Flash Alerts */}
+                {flash?.success && (
+                    <div className={`w-full mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8 pt-4`}>
+                        <div className="rounded-sm bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 flex items-center gap-2.5 text-emerald-800 dark:text-emerald-300 text-xs">
+                            <span className="w-1.5 h-1.5 rounded-sm bg-emerald-500 shrink-0" />
+                            <span>{flash.success}</span>
+                        </div>
                     </div>
-                </div>
-            )}
-            {flash?.error && (
-                <div className={`mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8 pt-4`}>
-                    <div className="rounded-sm bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 flex items-center gap-2.5 text-rose-800 dark:text-rose-300 text-xs">
-                        <span className="w-1.5 h-1.5 rounded-sm bg-rose-500 shrink-0" />
-                        <span>{flash.error}</span>
+                )}
+                {flash?.error && (
+                    <div className={`w-full mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8 pt-4`}>
+                        <div className="rounded-sm bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 flex items-center gap-2.5 text-rose-800 dark:text-rose-300 text-xs">
+                            <span className="w-1.5 h-1.5 rounded-sm bg-rose-500 shrink-0" />
+                            <span>{flash.error}</span>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* Open Minimal Page Header & Main Content */}
-            <main className="pb-12">
-                <div className={`mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8`}>
-                    {header && (
-                        <header className="pt-7 pb-5">
-                            {header}
-                        </header>
-                    )}
-                    <div className={header ? '' : 'pt-7'}>
-                        {children}
+                {/* Page Header & Main Content */}
+                <main className="flex-1 pb-12">
+                    <div className={`mx-auto ${maxWidth} px-4 sm:px-6 lg:px-8`}>
+                        {header && (
+                            <header className="pt-6 pb-5">
+                                {header}
+                            </header>
+                        )}
+                        <div className={header ? '' : 'pt-6'}>
+                            {children}
+                        </div>
                     </div>
-                </div>
-            </main>
+                </main>
+            </div>
+
+            {/* Enterprise Global Quick Search Command Palette */}
+            <CommandPalette
+                isOpen={isSearchOpen}
+                onClose={() => setIsSearchOpen(false)}
+                onOpenAssistant={openAssistant}
+                isAdminOrManager={isAdminOrManager}
+                isAdmin={isAdmin}
+            />
 
             {/* Gemini Fleet Assistant Copilot (Lazy-Loaded on First Open) */}
             {hasOpenedAssistant && (

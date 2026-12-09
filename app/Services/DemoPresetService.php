@@ -199,10 +199,12 @@ class DemoPresetService
                 $this->seedEnterpriseScale(self::PRESET_LARGE, $adminId);
             }
 
+            $this->seedEnterpriseGovernanceData($preset, $adminId);
             $this->setActivePreset($preset);
         });
 
         Cache::forget('fleet_catalog_json');
+        ItamTrackingService::flushCache();
 
         $meta = $presets[$preset];
 
@@ -223,6 +225,10 @@ class DemoPresetService
     private function clearOperationalTables(): void
     {
         $tables = [
+            'audit_logs',
+            'purchase_order_items',
+            'purchase_orders',
+            'vendors',
             'software_license_assignments',
             'software_licenses',
             'lifecycle_events',
@@ -235,7 +241,9 @@ class DemoPresetService
         ];
 
         foreach ($tables as $table) {
-            DB::table($table)->delete();
+            if (Schema::hasTable($table)) {
+                DB::table($table)->delete();
+            }
         }
 
         if (Schema::hasTable('agent_conversation_messages')) {
@@ -1819,6 +1827,411 @@ class DemoPresetService
             ['name' => '1Password Enterprise Business', 'vendor' => '1Password', 'category' => 'security', 'license_type' => 'saas', 'billing_cycle' => 'annual', 'base_seats' => 65, 'cost_per_seat' => 5600.00, 'notes' => 'Secrets management, SSH keys, and shared credential vaults.'],
             ['name' => 'Microsoft Office LTSC Volume', 'vendor' => 'Microsoft Volume Licensing', 'category' => 'productivity', 'license_type' => 'perpetual', 'billing_cycle' => 'one_time', 'base_seats' => 20, 'cost_per_seat' => 24500.00, 'notes' => 'Perpetual offline office installations for air-gapped terminals.'],
         ];
+    }
+
+    /**
+     * Seed enterprise ITAM Vendors, Purchase Orders, Loaner custody metadata, and initial Audit Logs.
+     */
+    private function seedEnterpriseGovernanceData(string $preset, ?int $adminId): void
+    {
+        if (! Schema::hasTable('vendors') || ! Schema::hasTable('purchase_orders') || ! Schema::hasTable('audit_logs')) {
+            return;
+        }
+
+        $now = CarbonImmutable::now();
+        $managerId = User::where('email', 'manager@itfleet.local')->value('id') ?? $adminId;
+        $techId = User::where('email', 'tech@itfleet.local')->value('id') ?? $adminId;
+
+        $vendorsData = [
+            [
+                'name' => 'Dell Technologies Philippines',
+                'code' => 'VND-DELL',
+                'category' => 'hardware',
+                'contact_name' => 'Marco Villanueva',
+                'contact_email' => 'enterprise.ph@dell.example.com',
+                'contact_phone' => '+63 2 8850 4100',
+                'website' => 'https://www.dell.com/en-ph',
+                'account_number' => 'DELL-ENT-88412',
+                'contract_sla' => 'ProSupport Plus · Next-Business-Day Onsite',
+                'payment_terms' => 'Net 30',
+                'status' => 'preferred',
+                'notes' => 'Primary commercial laptop, OptiPlex desktop, and UltraSharp display OEM partner.',
+            ],
+            [
+                'name' => 'Power Mac Center Enterprise',
+                'code' => 'VND-APPL',
+                'category' => 'reseller',
+                'contact_name' => 'Bianca Soriano',
+                'contact_email' => 'b2b@powermac.example.com',
+                'contact_phone' => '+63 2 8725 4762',
+                'website' => 'https://powermaccenter.com',
+                'account_number' => 'PMC-ABM-30291',
+                'contract_sla' => 'AppleCare+ for Enterprise · 24h Advance Swap',
+                'payment_terms' => 'Net 30',
+                'status' => 'preferred',
+                'notes' => 'Authorized Apple Business Manager reseller for MacBook Pro and iPhone fleet.',
+            ],
+            [
+                'name' => 'Lenovo Commercial Solutions PH',
+                'code' => 'VND-LNV',
+                'category' => 'hardware',
+                'contact_name' => 'Ramon Bautista',
+                'contact_email' => 'thinkpad.enterprise@lenovo.example.com',
+                'contact_phone' => '+63 2 8819 3300',
+                'website' => 'https://www.lenovo.com/ph',
+                'account_number' => 'LNV-PH-55910',
+                'contract_sla' => 'Premier Support · Onsite NBD',
+                'payment_terms' => 'Net 45',
+                'status' => 'active',
+                'notes' => 'ThinkPad T/P series engineering laptops and ThinkStation towers.',
+            ],
+            [
+                'name' => 'Microsoft Philippines Licensing',
+                'code' => 'VND-MSFT',
+                'category' => 'software',
+                'contact_name' => 'Clarissa Lim',
+                'contact_email' => 'licensing.ph@microsoft.example.com',
+                'contact_phone' => '+63 2 8859 0500',
+                'website' => 'https://www.microsoft.com',
+                'account_number' => 'EA-PH-991042',
+                'contract_sla' => 'Unified Enterprise Support · 24/7 Sev-A',
+                'payment_terms' => 'Annual EA',
+                'status' => 'preferred',
+                'notes' => 'Microsoft 365, Azure, and enterprise Windows volume agreements.',
+            ],
+            [
+                'name' => 'VST ECS Philippines (Reseller)',
+                'code' => 'VND-VST',
+                'category' => 'reseller',
+                'contact_name' => 'Jericho Santos',
+                'contact_email' => 'orders@vstecs.example.com',
+                'contact_phone' => '+63 2 8688 3500',
+                'website' => 'https://www.vstecs.com.ph',
+                'account_number' => 'VST-CORP-4418',
+                'contract_sla' => 'Standard Commercial · 3-Day Replacement',
+                'payment_terms' => 'Net 30',
+                'status' => 'active',
+                'notes' => 'Multi-vendor IT distributor for monitors, docks, keyboards, and networking.',
+            ],
+            [
+                'name' => 'Beyond the Box Authorized Service',
+                'code' => 'VND-BTB',
+                'category' => 'maintenance',
+                'contact_name' => 'Mark Ramos',
+                'contact_email' => 'service@btb.example.com',
+                'contact_phone' => '+63 2 8721 1900',
+                'website' => 'https://beyondthebox.ph',
+                'account_number' => 'BTB-SVC-772',
+                'contract_sla' => '48-Hour Diagnostic Turnaround',
+                'payment_terms' => 'Net 15',
+                'status' => 'active',
+                'notes' => 'Out-of-warranty Apple & multi-OEM battery/display depot servicing.',
+            ],
+        ];
+
+        $vendorIds = [];
+        foreach ($vendorsData as $vendor) {
+            $vendorIds[$vendor['code']] = DB::table('vendors')->insertGetId(array_merge($vendor, [
+                'created_at' => $now->subMonths(6),
+                'updated_at' => $now->subDays(5),
+            ]));
+        }
+
+        $scaleMultiplier = match ($preset) {
+            self::PRESET_LARGE => 4,
+            self::PRESET_MEDIUM => 2,
+            default => 1,
+        };
+
+        $ordersSpec = [
+            [
+                'po_number' => 'PO-2026-0001',
+                'vendor_code' => 'VND-APPL',
+                'title' => 'Q4 Engineering MacBook Pro Refresh',
+                'department' => 'Engineering',
+                'cost_center' => 'CC-ENG-401',
+                'status' => 'ordered',
+                'order_date' => $now->subDays(6)->toDateString(),
+                'expected_delivery_date' => $now->addDays(4)->toDateString(),
+                'approved_by_user_id' => $adminId,
+                'received_at' => null,
+                'notes' => 'Priority replenishment batch for senior developers and mobile engineers.',
+                'items' => [
+                    [
+                        'item_type' => 'hardware',
+                        'device_type' => 'laptop',
+                        'brand' => 'Apple',
+                        'model' => 'MacBook Pro 14 M4 Pro',
+                        'description' => '24GB Unified Memory · 512GB NVMe SSD · Space Black',
+                        'quantity' => 2 * $scaleMultiplier,
+                        'received_quantity' => 0,
+                        'unit_cost' => 119990.00,
+                        'warranty_months' => 36,
+                        'specs' => ['cpu' => 'Apple M4 Pro', 'cpu_tier' => 'workstation', 'ram_gb' => 24, 'storage_type' => 'SSD', 'storage_gb' => 512, 'gpu_tier' => 'dedicated-entry'],
+                    ],
+                ],
+            ],
+            [
+                'po_number' => 'PO-2026-0002',
+                'vendor_code' => 'VND-DELL',
+                'title' => 'Dual-Monitor Workstation Ergonomics Batch',
+                'department' => 'Operations & Design',
+                'cost_center' => 'CC-OPS-210',
+                'status' => 'approved',
+                'order_date' => $now->subDays(2)->toDateString(),
+                'expected_delivery_date' => $now->addDays(10)->toDateString(),
+                'approved_by_user_id' => $adminId,
+                'received_at' => null,
+                'notes' => 'Approved by IT Finance. Ready to dispatch order or receive upon arrival.',
+                'items' => [
+                    [
+                        'item_type' => 'hardware',
+                        'device_type' => 'monitor',
+                        'brand' => 'Dell',
+                        'model' => 'UltraSharp U2723QE 27" 4K USB-C Hub',
+                        'description' => 'IPS Black 4K Display with 90W USB-C Power Delivery',
+                        'quantity' => 3 * $scaleMultiplier,
+                        'received_quantity' => 0,
+                        'unit_cost' => 32500.00,
+                        'warranty_months' => 36,
+                        'specs' => ['screen_size' => '27"', 'resolution' => '3840x2160 4K', 'panel_type' => 'IPS Black'],
+                    ],
+                    [
+                        'item_type' => 'hardware',
+                        'device_type' => 'peripheral',
+                        'brand' => 'Dell',
+                        'model' => 'WD22TB4 Thunderbolt 4 Dock',
+                        'description' => 'Enterprise 130W Thunderbolt 4 Docking Station',
+                        'quantity' => 3 * $scaleMultiplier,
+                        'received_quantity' => 0,
+                        'unit_cost' => 14800.00,
+                        'warranty_months' => 36,
+                        'specs' => ['subtype' => 'Thunderbolt Dock', 'connectivity' => 'Thunderbolt 4'],
+                    ],
+                ],
+            ],
+            [
+                'po_number' => 'PO-2026-0003',
+                'vendor_code' => 'VND-MSFT',
+                'title' => 'Microsoft 365 & Defender Expansion Seats',
+                'department' => 'IT Security & Compliance',
+                'cost_center' => 'CC-SEC-105',
+                'status' => 'submitted',
+                'order_date' => $now->toDateString(),
+                'expected_delivery_date' => $now->addDays(7)->toDateString(),
+                'approved_by_user_id' => null,
+                'received_at' => null,
+                'notes' => 'Pending IT Administrator approval for upcoming Q1 onboarding headcount.',
+                'items' => [
+                    [
+                        'item_type' => 'software',
+                        'device_type' => null,
+                        'brand' => 'Microsoft',
+                        'model' => 'Microsoft 365 E5 Security Add-on',
+                        'description' => 'Annual enterprise seat entitlement with Defender XDR',
+                        'quantity' => 10 * $scaleMultiplier,
+                        'received_quantity' => 0,
+                        'unit_cost' => 8400.00,
+                        'warranty_months' => 12,
+                        'specs' => null,
+                    ],
+                ],
+            ],
+            [
+                'po_number' => 'PO-2026-0004',
+                'vendor_code' => 'VND-LNV',
+                'title' => 'ThinkPad T14 Gen 5 Standard Fleet Replenishment',
+                'department' => 'Corporate IT',
+                'cost_center' => 'CC-IT-100',
+                'status' => 'received',
+                'order_date' => $now->subDays(28)->toDateString(),
+                'expected_delivery_date' => $now->subDays(18)->toDateString(),
+                'approved_by_user_id' => $adminId,
+                'received_at' => $now->subDays(17),
+                'notes' => 'Fully received, asset-tagged, and imaged into Central Receiving Stockroom.',
+                'items' => [
+                    [
+                        'item_type' => 'hardware',
+                        'device_type' => 'laptop',
+                        'brand' => 'Lenovo',
+                        'model' => 'ThinkPad T14 Gen 5',
+                        'description' => 'Intel Core Ultra 7 · 16GB DDR5 · 512GB SSD',
+                        'quantity' => 4 * $scaleMultiplier,
+                        'received_quantity' => 4 * $scaleMultiplier,
+                        'unit_cost' => 76500.00,
+                        'warranty_months' => 36,
+                        'specs' => ['cpu' => 'Intel Core Ultra 7 155U', 'cpu_tier' => 'high', 'ram_gb' => 16, 'storage_type' => 'SSD', 'storage_gb' => 512],
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($ordersSpec as $spec) {
+            $total = 0.0;
+            foreach ($spec['items'] as $it) {
+                $total += $it['quantity'] * $it['unit_cost'];
+            }
+
+            $poId = DB::table('purchase_orders')->insertGetId([
+                'po_number' => $spec['po_number'],
+                'vendor_id' => $vendorIds[$spec['vendor_code']],
+                'requested_by_user_id' => $managerId,
+                'approved_by_user_id' => $spec['approved_by_user_id'],
+                'title' => $spec['title'],
+                'department' => $spec['department'],
+                'cost_center' => $spec['cost_center'],
+                'status' => $spec['status'],
+                'order_date' => $spec['order_date'],
+                'expected_delivery_date' => $spec['expected_delivery_date'],
+                'received_at' => $spec['received_at'],
+                'total_amount' => round($total, 2),
+                'notes' => $spec['notes'],
+                'created_at' => $now->subDays(3),
+                'updated_at' => $now->subDays(1),
+            ]);
+
+            foreach ($spec['items'] as $it) {
+                DB::table('purchase_order_items')->insert([
+                    'purchase_order_id' => $poId,
+                    'item_type' => $it['item_type'],
+                    'device_type' => $it['device_type'],
+                    'brand' => $it['brand'],
+                    'model' => $it['model'],
+                    'description' => $it['description'],
+                    'quantity' => $it['quantity'],
+                    'received_quantity' => $it['received_quantity'],
+                    'unit_cost' => $it['unit_cost'],
+                    'warranty_months' => $it['warranty_months'],
+                    'specs' => $it['specs'] ? json_encode($it['specs']) : null,
+                    'created_at' => $now->subDays(3),
+                    'updated_at' => $now->subDays(1),
+                ]);
+            }
+        }
+
+        // Enrich sample active assignments with enterprise custody handoff & loaner metadata
+        $sampleAssignments = DB::table('assignments')
+            ->whereNull('unassigned_at')
+            ->orderBy('id')
+            ->limit(4)
+            ->pluck('id')
+            ->all();
+
+        if (isset($sampleAssignments[0])) {
+            DB::table('assignments')->where('id', $sampleAssignments[0])->update([
+                'checked_out_by_user_id' => $managerId,
+                'checkout_condition' => 'excellent',
+                'expected_return_at' => $now->subDays(3)->toDateString(),
+                'accessories' => json_encode(['Power Adapter / Charger', 'USB-C / Thunderbolt Dock', 'Carrying Sleeve / Bag']),
+                'checkout_notes' => 'Temporary project loaner unit — follow up with custodian for return.',
+            ]);
+        }
+        if (isset($sampleAssignments[1])) {
+            DB::table('assignments')->where('id', $sampleAssignments[1])->update([
+                'checked_out_by_user_id' => $managerId,
+                'checkout_condition' => 'excellent',
+                'expected_return_at' => $now->addDays(7)->toDateString(),
+                'accessories' => json_encode(['Power Adapter / Charger', 'HDMI / DisplayPort Cable']),
+                'checkout_notes' => 'Client site workshop loaner kit.',
+            ]);
+        }
+        foreach (array_slice($sampleAssignments, 2) as $asgId) {
+            DB::table('assignments')->where('id', $asgId)->update([
+                'checked_out_by_user_id' => $adminId,
+                'checkout_condition' => 'good',
+                'accessories' => json_encode(['Power Adapter / Charger']),
+            ]);
+        }
+
+        // Seed realistic initial enterprise Audit Logs
+        $auditRows = [
+            [
+                'user_id' => $adminId,
+                'actor_name' => 'IT Administrator',
+                'actor_role' => 'admin',
+                'category' => 'procurement',
+                'action' => 'po.approved',
+                'subject_type' => 'PurchaseOrder',
+                'subject_id' => null,
+                'subject_label' => 'PO-2026-0002 (Dual-Monitor Workstation Ergonomics Batch)',
+                'summary' => 'Approved PO-2026-0002 with Dell Technologies Philippines for Operations & Design',
+                'metadata' => json_encode(['from_status' => 'submitted', 'to_status' => 'approved']),
+                'ip_address' => '10.24.0.14',
+                'created_at' => $now->subHours(2),
+            ],
+            [
+                'user_id' => $managerId,
+                'actor_name' => 'IT Asset Manager',
+                'actor_role' => 'manager',
+                'category' => 'custody',
+                'action' => 'custody.checked_out',
+                'subject_type' => 'Device',
+                'subject_id' => null,
+                'subject_label' => 'Loaner Custody Kit',
+                'summary' => 'Checked out hardware asset with Power Adapter and USB-C Dock under tracked loaner agreement',
+                'metadata' => json_encode(['checkout_condition' => 'excellent', 'accessories' => ['Power Adapter / Charger', 'USB-C / Thunderbolt Dock']]),
+                'ip_address' => '10.24.0.22',
+                'created_at' => $now->subHours(5),
+            ],
+            [
+                'user_id' => $techId,
+                'actor_name' => 'Hardware Technician',
+                'actor_role' => 'technician',
+                'category' => 'maintenance',
+                'action' => 'maintenance.logged',
+                'subject_type' => 'Device',
+                'subject_id' => null,
+                'subject_label' => 'Battery & Thermal Servicing',
+                'summary' => 'Logged in-progress OEM battery replacement and diagnostic check',
+                'metadata' => json_encode(['status' => 'in_progress', 'type' => 'repair']),
+                'ip_address' => '10.24.1.8',
+                'created_at' => $now->subDay(),
+            ],
+            [
+                'user_id' => $managerId,
+                'actor_name' => 'IT Asset Manager',
+                'actor_role' => 'manager',
+                'category' => 'procurement',
+                'action' => 'po.received',
+                'subject_type' => 'PurchaseOrder',
+                'subject_id' => null,
+                'subject_label' => 'PO-2026-0004 (ThinkPad T14 Gen 5 Standard Fleet Replenishment)',
+                'summary' => 'Received PO-2026-0004 shipment into Central Receiving Stockroom and generated asset tags',
+                'metadata' => json_encode(['vendor' => 'Lenovo Commercial Solutions PH', 'status' => 'received']),
+                'ip_address' => '10.24.0.22',
+                'created_at' => $now->subDays(2),
+            ],
+            [
+                'user_id' => $adminId,
+                'actor_name' => 'IT Administrator',
+                'actor_role' => 'admin',
+                'category' => 'vendor',
+                'action' => 'vendor.created',
+                'subject_type' => 'Vendor',
+                'subject_id' => $vendorIds['VND-DELL'] ?? null,
+                'subject_label' => 'Dell Technologies Philippines',
+                'summary' => 'Verified preferred vendor SLA (ProSupport Plus · Next-Business-Day Onsite)',
+                'metadata' => json_encode(['code' => 'VND-DELL', 'status' => 'preferred']),
+                'ip_address' => '10.24.0.14',
+                'created_at' => $now->subDays(4),
+            ],
+            [
+                'user_id' => $adminId,
+                'actor_name' => 'IT Administrator',
+                'actor_role' => 'admin',
+                'category' => 'rbac',
+                'action' => 'rbac.baseline_verified',
+                'subject_type' => 'User',
+                'subject_id' => $adminId,
+                'subject_label' => 'Enterprise RBAC Matrix',
+                'summary' => 'Verified role-based access controls across Admin, Manager, Technician, and Auditor roles',
+                'metadata' => json_encode(['preset' => $preset]),
+                'ip_address' => '10.24.0.14',
+                'created_at' => $now->subDays(6),
+            ],
+        ];
+
+        DB::table('audit_logs')->insert($auditRows);
     }
 
     /**
