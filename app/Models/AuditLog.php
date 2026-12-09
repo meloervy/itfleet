@@ -16,6 +16,7 @@ class AuditLog extends Model
         'asset',
         'custody',
         'procurement',
+        'contract',
         'vendor',
         'license',
         'maintenance',

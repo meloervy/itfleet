@@ -13,6 +13,7 @@ class Employee extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'name',
         'department',
         'role_profile_id',
@@ -49,6 +50,11 @@ class Employee extends Model
         }
 
         return $pic;
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function roleProfile(): BelongsTo

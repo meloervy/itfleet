@@ -82,7 +82,7 @@ const fitBadgeStyle = (score) => {
     return 'bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-400';
 };
 
-export default function DevicesShow({ device, employees = [], stockrooms = [], can_view_financials = true }) {
+export default function DevicesShow({ device, asset_tco = null, employees = [], stockrooms = [], can_view_financials = true }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
@@ -1105,6 +1105,7 @@ export default function DevicesShow({ device, employees = [], stockrooms = [], c
                             {activeTab === 'financials' && canViewFinancials && (
                                 <DeviceFinancialCard
                                     device={device}
+                                    assetTco={asset_tco}
                                     purchaseCost={purchaseCost}
                                     bookValue={bookValue}
                                     deprPercent={deprPercent}

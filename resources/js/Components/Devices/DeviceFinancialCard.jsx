@@ -3,6 +3,7 @@ import { RiMoneyDollarCircleLine, RiShieldCheckLine } from 'react-icons/ri';
 
 export default function DeviceFinancialCard({
     device,
+    assetTco = null,
     purchaseCost,
     bookValue,
     deprPercent,
@@ -59,9 +60,20 @@ export default function DeviceFinancialCard({
                         {hasRecordedCost || bookValue > 0 ? formatPhp(bookValue) : '—'}
                     </dd>
                     <span className="text-[11px] text-zinc-400 dark:text-zinc-500 block mt-0.5 tabular-nums">
-                        Depr: {device.depreciation_rate_percent || 20}%/yr
+                        Method: {(device.depreciation_method || 'straight_line').replaceAll('_', ' ')} ({device.depreciation_rate_percent || 20}%/yr)
                     </span>
                 </div>
+
+                {assetTco && (
+                    <div className="col-span-2 md:col-span-4 pt-2 border-t border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-zinc-500 dark:text-zinc-400">
+                            Total Cost of Ownership (CapEx + Completed Maintenance):
+                        </span>
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                            {formatPhp(assetTco.total_tco)} (Maint: {formatPhp(assetTco.maintenance_cost)})
+                        </span>
+                    </div>
+                )}
 
                 <div>
                     <dt className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">Vendor &amp; Sourcing</dt>

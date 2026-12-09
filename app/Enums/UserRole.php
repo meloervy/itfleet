@@ -8,6 +8,7 @@ enum UserRole: string
     case Manager = 'manager';
     case Technician = 'technician';
     case Viewer = 'viewer';
+    case Employee = 'employee';
 
     /**
      * Human-readable display title.
@@ -19,6 +20,7 @@ enum UserRole: string
             self::Manager => 'IT Asset Manager',
             self::Technician => 'Hardware Technician',
             self::Viewer => 'IT Auditor',
+            self::Employee => 'Employee',
         };
     }
 

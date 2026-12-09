@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Financial\DepreciationService;
 use App\Services\HardwareImageService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -43,6 +44,9 @@ class Device extends Model
         'purchase_cost',
         'purchase_date',
         'depreciation_rate_percent',
+        'depreciation_method',
+        'useful_life_years',
+        'salvage_value',
         'vendor',
         'warranty_start',
         'warranty_expiry',
@@ -54,6 +58,9 @@ class Device extends Model
         'lifecycle_stage',
         'last_seen_at',
         'last_audited_at',
+        'is_stale',
+        'flagged_stale_at',
+        'last_attested_at',
         'sanitization_certificate',
         'loss_incident_id',
         'discovery_source',
@@ -69,12 +76,17 @@ class Device extends Model
         'purchase_cost' => 'float',
         'purchase_date' => 'date',
         'depreciation_rate_percent' => 'float',
+        'useful_life_years' => 'integer',
+        'salvage_value' => 'float',
         'warranty_start' => 'date',
         'warranty_expiry' => 'date',
         'eol_date' => 'date',
         'eos_date' => 'date',
         'last_seen_at' => 'datetime',
         'last_audited_at' => 'datetime',
+        'is_stale' => 'boolean',
+        'flagged_stale_at' => 'datetime',
+        'last_attested_at' => 'datetime',
         'reconciliation_metadata' => 'array',
     ];
 
@@ -229,32 +241,11 @@ class Device extends Model
     }
 
     /**
-     * Compute current depreciated book value using straight-line annual depreciation.
+     * Compute current depreciated book value using the device's configured depreciation method.
      */
     public function getCurrentBookValueAttribute(): float
     {
-        $categoryFallback = match ($this->device_type) {
-            'monitor' => 18000.00,
-            'mobile' => 38000.00,
-            'peripheral' => 8500.00,
-            default => (float) config('itam.default_purchase_cost', 65000.00),
-        };
-        $cost = $this->purchase_cost ?? $categoryFallback;
-        $rate = ($this->depreciation_rate_percent ?? 20.00) / 100.0;
-
-        $now = Carbon::now();
-        $startDate = $this->purchase_date
-            ? Carbon::parse($this->purchase_date)
-            : Carbon::createFromDate($this->year_acquired ?: $now->year, 1, 1);
-
-        $yearsElapsed = $startDate->isFuture()
-            ? 0.0
-            : max(0.0, $startDate->diffInDays($now, false) / 365.25);
-
-        $depreciated = $cost * (1 - ($rate * $yearsElapsed));
-        $salvageFloor = $cost * 0.10; // 10% salvage residual value floor
-
-        return round(max($salvageFloor, $depreciated), 2);
+        return app(DepreciationService::class)->calculateBookValue($this);
     }
 
     /**

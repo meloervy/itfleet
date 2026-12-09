@@ -3,6 +3,7 @@
 namespace App\Observers;
 
 use App\Models\AuditLog;
+use App\Models\Contract;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\MaintenanceLog;
@@ -95,6 +96,7 @@ class AuditableModelObserver
             $model instanceof SoftwareLicense => ['license', 'license'],
             $model instanceof MaintenanceLog => ['maintenance', 'maintenance'],
             $model instanceof Stockroom => ['stockroom', 'stockroom'],
+            $model instanceof Contract => ['contract', 'contract'],
             $model instanceof Employee => ['system', 'employee'],
             $model instanceof RoleProfile => ['system', 'role_profile'],
             default => ['system', strtolower(class_basename($model))],
@@ -109,6 +111,10 @@ class AuditableModelObserver
 
         if ($model instanceof Stockroom) {
             return trim("{$model->code} ({$model->name})");
+        }
+
+        if ($model instanceof Contract) {
+            return trim("{$model->contract_number} ({$model->title})");
         }
 
         if ($model instanceof MaintenanceLog) {
