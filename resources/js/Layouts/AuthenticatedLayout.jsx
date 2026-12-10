@@ -1,5 +1,6 @@
 import CommandPalette from '@/Components/CommandPalette';
 import ITFleetLogo from '@/Components/ITFleetLogo';
+import NotificationsDropdown from '@/Components/NotificationsDropdown';
 import SidebarNavigation from '@/Components/SidebarNavigation';
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -19,7 +20,7 @@ const GeminiFleetAssistant = lazy(() => import('@/Components/GeminiFleetAssistan
 
 export default function AuthenticatedLayout({ header, children, maxWidth = 'max-w-[1440px]' }) {
     const page = usePage();
-    const { auth, flash, demo, nav_counts: navCounts } = page.props;
+    const { auth, flash, demo, nav_counts: navCounts, notifications } = page.props;
     const user = auth.user;
     const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
     const isAdmin = user?.role === 'admin';
@@ -264,6 +265,8 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                                     </button>
                                 </>
                             )}
+
+                            <NotificationsDropdown notifications={notifications} />
 
                             <button
                                 type="button"

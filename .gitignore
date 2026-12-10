@@ -13,6 +13,8 @@
 /.vscode
 /.zed
 /auth.json
+/database/*.sqlite-wal
+/database/*.sqlite-shm
 /node_modules
 /public/fonts-manifest.dev.json
 /public/hot

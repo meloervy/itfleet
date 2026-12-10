@@ -17,7 +17,7 @@ export default function DeviceFinancialCard({
     const expiryCountdown = formatRelativeDays(device.days_until_warranty_expiry);
 
     return (
-        <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 p-5">
+        <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4 gap-2">
                 <div className="flex items-center gap-2">
                     <RiMoneyDollarCircleLine className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -30,13 +30,20 @@ export default function DeviceFinancialCard({
                         </p>
                     </div>
                 </div>
-                <span className={`text-[11px] px-2.5 py-0.5 rounded-sm border font-medium capitalize self-start sm:self-auto ${
+                <span className={`inline-flex items-center gap-1.5 text-xs font-medium capitalize self-start sm:self-auto ${
                     device.warranty_status === 'active'
-                        ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : device.warranty_status === 'expiring_soon'
-                        ? 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-400'
-                        : 'bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-400'
+                        ? 'text-amber-700 dark:text-amber-400'
+                        : 'text-rose-700 dark:text-rose-400'
                 }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                        device.warranty_status === 'active'
+                            ? 'bg-emerald-500'
+                            : device.warranty_status === 'expiring_soon'
+                            ? 'bg-amber-500'
+                            : 'bg-rose-500'
+                    }`} />
                     Warranty: {device.warranty_status ? device.warranty_status.replace('_', ' ') : 'Not Recorded'}
                 </span>
             </div>
@@ -104,7 +111,7 @@ export default function DeviceFinancialCard({
                             {deprPercent}% Depreciated &middot; {retainedPercent}% Retained
                         </span>
                     </div>
-                    <div className="w-full bg-zinc-100 dark:bg-zinc-800 rounded-sm h-1.5 overflow-hidden flex">
+                    <div className="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden flex">
                         <div
                             style={{ width: `${retainedPercent}%` }}
                             className="bg-emerald-500 h-full transition-all duration-500"
@@ -120,7 +127,7 @@ export default function DeviceFinancialCard({
             )}
 
             {device.contract_sla && (
-                <div className="mt-3.5 px-3 py-2 rounded-sm bg-[#026eff]/5 dark:bg-[#026eff]/10 border border-[#026eff]/20 text-xs flex items-center justify-between">
+                <div className="mt-3.5 px-3 py-2 rounded-md bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 text-xs flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <RiShieldCheckLine className="w-4 h-4 text-[#026eff] dark:text-sky-400 shrink-0" />
                         <span className="font-medium text-zinc-800 dark:text-zinc-200">{device.contract_sla}</span>

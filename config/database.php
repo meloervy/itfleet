@@ -37,7 +37,7 @@ return [
             'url' => env('DB_URL'),
             'database' => (function () {
                 $db = env('DB_DATABASE');
-                if ($db && (str_ends_with($db, '.sqlite') || $db === ':memory:' || file_exists($db))) {
+                if ($db && ($db === ':memory:' || file_exists($db) || (str_ends_with($db, '.sqlite') && is_dir(dirname($db))))) {
                     return $db;
                 }
 

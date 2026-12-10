@@ -15,6 +15,7 @@ use App\Http\Controllers\HardwareImageController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MatchingController;
 use App\Http\Controllers\MismatchController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleProfileController;
@@ -131,6 +132,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])->name('profile.api-tokens.store');
     Route::delete('/profile/api-tokens/{tokenId}', [ApiTokenController::class, 'destroy'])->whereNumber('tokenId')->name('profile.api-tokens.destroy');
+
+    // In-App Governance & Alert Notifications
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 
     // Demo Role & Preset Switchers (Active only when ITFLEET_DEMO_MODE=true)
     Route::post('/demo/switch-role', [DemoController::class, 'switchRole'])->name('demo.switch-role');

@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Notifications\ItamAlertNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
@@ -2374,6 +2376,40 @@ class DemoPresetService
                 DB::table('employees')->where('id', $targetEmployeeId)->update([
                     'user_id' => $employeeUserId,
                 ]);
+            }
+        }
+
+        // Seed realistic unread ITAM governance alerts for demo admins & managers
+        if (Schema::hasTable('notifications')) {
+            $notifyUsers = User::query()
+                ->whereIn('role', ['admin', 'manager'])
+                ->where('is_active', true)
+                ->get();
+
+            if ($notifyUsers->isNotEmpty()) {
+                Notification::send($notifyUsers, new ItamAlertNotification(
+                    alertType: 'contract.expiring',
+                    severity: 'warning',
+                    title: 'Contract Renewal Notice: CTR-2026-0002',
+                    message: 'Microsoft 365 Enterprise Agreement is within its 60-day opt-out notice window (ends in 28 days).',
+                    actionUrl: '/contracts',
+                ));
+
+                Notification::send($notifyUsers, new ItamAlertNotification(
+                    alertType: 'stockroom.low_stock',
+                    severity: 'warning',
+                    title: 'Low Stock Alert: Remote Logistics Vault',
+                    message: 'Available stock (0) is below minimum threshold of 2 units.',
+                    actionUrl: '/stockrooms',
+                ));
+
+                Notification::send($notifyUsers, new ItamAlertNotification(
+                    alertType: 'custody.overdue_loaners',
+                    severity: 'danger',
+                    title: 'Overdue Loaner Return Review',
+                    message: 'Tracked loaner custody items require return verification.',
+                    actionUrl: '/custody',
+                ));
             }
         }
     }

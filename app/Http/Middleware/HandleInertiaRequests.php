@@ -57,6 +57,34 @@ class HandleInertiaRequests extends Middleware
                     ? array_values(DemoPresetService::presets())
                     : [],
             ],
+            'notifications' => function () use ($request): ?array {
+                $user = $request->user();
+                if (! $user) {
+                    return null;
+                }
+
+                $items = $user->notifications()
+                    ->latest()
+                    ->limit(8)
+                    ->get()
+                    ->map(fn ($notification): array => [
+                        'id' => $notification->id,
+                        'type' => data_get($notification->data, 'type', 'system'),
+                        'severity' => data_get($notification->data, 'severity', 'info'),
+                        'title' => data_get($notification->data, 'title', 'Alert'),
+                        'message' => data_get($notification->data, 'message', ''),
+                        'action_url' => data_get($notification->data, 'action_url'),
+                        'read_at' => $notification->read_at?->toIso8601String(),
+                        'created_at' => $notification->created_at?->toIso8601String(),
+                    ])
+                    ->values()
+                    ->all();
+
+                return [
+                    'unread_count' => (int) $user->unreadNotifications()->count(),
+                    'items' => $items,
+                ];
+            },
             'nav_counts' => function () use ($request): ?array {
                 if (! $request->user()) {
                     return null;
