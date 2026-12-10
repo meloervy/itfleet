@@ -36,7 +36,7 @@ export default function DeviceLifecycleStepper({
                         <div
                             key={stage.key}
                             title={stage.desc}
-                            className={`px-3 py-2 rounded-md border transition ${
+                            className={`px-2.5 py-2 rounded-md border transition ${
                                 isCurrent
                                     ? 'bg-[#026eff]/5 dark:bg-[#026eff]/10 border-[#026eff]/40'
                                     : isPast
@@ -45,7 +45,7 @@ export default function DeviceLifecycleStepper({
                             }`}
                         >
                             <div className="flex items-center justify-between gap-2">
-                                <span className={`text-[10px] font-medium uppercase tracking-wider ${
+                                <span className={`text-[10px] font-medium uppercase tracking-wider whitespace-nowrap truncate ${
                                     isCurrent ? 'text-[#026eff] dark:text-sky-400' : isPast ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'
                                 }`}>
                                     0{idx + 1} &middot; {stage.label}

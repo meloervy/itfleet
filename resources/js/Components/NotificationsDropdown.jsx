@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { RiBellLine, RiCheckDoubleLine } from 'react-icons/ri';
+import { RiCheckDoubleLine, RiNotification3Line } from 'react-icons/ri';
 
 const SEVERITY_DOT = {
     danger: 'bg-rose-500',
@@ -124,7 +124,7 @@ export default function NotificationsDropdown({ notifications }) {
                 title="Notifications"
                 className="relative p-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
             >
-                <RiBellLine className="w-4 h-4" />
+                <RiNotification3Line className="w-4 h-4" />
                 {unreadCount > 0 && (
                     <span
                         aria-hidden="true"
@@ -169,7 +169,7 @@ export default function NotificationsDropdown({ notifications }) {
 
                     {items.length === 0 ? (
                         <div className="py-10 px-4 text-center">
-                            <RiBellLine className="w-6 h-6 text-zinc-300 dark:text-zinc-700 mx-auto mb-2" />
+                            <RiNotification3Line className="w-6 h-6 text-zinc-300 dark:text-zinc-700 mx-auto mb-2" />
                             <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
                                 You&apos;re all caught up
                             </p>

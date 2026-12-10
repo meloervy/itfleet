@@ -88,18 +88,18 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
     const isFirstRender = useRef(true);
 
     const initialWidths = {
-        employee: 260,
-        department: 170,
-        role_profile: 190,
-        hardware: 280,
-        specs: 230,
-        date: 150,
-        actions: 120,
+        employee: 205,
+        department: 130,
+        role_profile: 150,
+        hardware: 225,
+        specs: 165,
+        date: 105,
+        actions: 110,
     };
 
     const { widths, startResize, autoExpandCol, resetWidths, resizingCol } = useResizableColumns(
         initialWidths,
-        'employees_table_v6'
+        'employees_table_v7'
     );
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
@@ -445,8 +445,8 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
             <Head title="Employees - ITFleet" />
 
             {/* Unified Metric Strip */}
-            <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200 dark:divide-zinc-800 mb-5 overflow-hidden">
-                <div className="p-4">
+            <div className="bg-zinc-200 dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-800 grid grid-cols-2 lg:grid-cols-4 gap-px mb-5 overflow-hidden">
+                <div className="p-4 bg-white dark:bg-zinc-900">
                     <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                         Total Workforce
                     </div>
@@ -463,8 +463,8 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                     onClick={() => setHardwareStatus((prev) => (prev === 'assigned' ? '' : 'assigned'))}
                     className={`text-left p-4 transition cursor-pointer ${
                         hardwareStatus === 'assigned'
-                            ? 'bg-emerald-50/50 dark:bg-emerald-950/20'
-                            : 'hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30'
+                            : 'bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/40'
                     }`}
                 >
                     <div className="flex items-center justify-between gap-2">
@@ -488,8 +488,8 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                     onClick={() => setHardwareStatus((prev) => (prev === 'unassigned' ? '' : 'unassigned'))}
                     className={`text-left p-4 transition cursor-pointer ${
                         hardwareStatus === 'unassigned'
-                            ? 'bg-amber-50/50 dark:bg-amber-950/20'
-                            : 'hover:bg-zinc-50/70 dark:hover:bg-zinc-800/30'
+                            ? 'bg-amber-50 dark:bg-amber-950/30'
+                            : 'bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/40'
                     }`}
                 >
                     <div className="flex items-center justify-between gap-2">
@@ -508,7 +508,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                     </div>
                 </button>
 
-                <div className="p-4">
+                <div className="p-4 bg-white dark:bg-zinc-900">
                     <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                         Role Profiled
                     </div>
@@ -835,15 +835,25 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                                                         </Link>
                                                         <div className="flex flex-wrap items-center gap-2 mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                                                             <span className="font-mono tabular-nums">{device.asset_tag}</span>
-                                                            {activeAssignment.match_score != null && (
-                                                                <span className="text-emerald-700 dark:text-emerald-400 font-medium tabular-nums">
-                                                                    {Math.round(
-                                                                        activeAssignment.match_score <= 1
-                                                                            ? activeAssignment.match_score * 100
-                                                                            : activeAssignment.match_score
-                                                                    )}% fit
-                                                                </span>
-                                                            )}
+                                                            {activeAssignment.match_score != null && (() => {
+                                                                const fitPct = Math.round(
+                                                                    activeAssignment.match_score <= 1
+                                                                        ? activeAssignment.match_score * 100
+                                                                        : activeAssignment.match_score
+                                                                );
+                                                                const fitColor =
+                                                                    fitPct >= 80
+                                                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                                                        : fitPct >= 65
+                                                                        ? 'text-[#026eff] dark:text-sky-400'
+                                                                        : 'text-rose-600 dark:text-rose-400';
+
+                                                                return (
+                                                                    <span className={`${fitColor} font-medium tabular-nums`}>
+                                                                        {fitPct}% fit
+                                                                    </span>
+                                                                );
+                                                            })()}
                                                             {(extraGearCount > 0 || activeLicenses.length > 0) && (
                                                                 <button
                                                                     type="button"

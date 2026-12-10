@@ -296,32 +296,32 @@ export default function ProcurementIndex({
 
             <div className="space-y-5">
                 {/* Unified Metric Strip */}
-                <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 grid grid-cols-2 lg:grid-cols-5 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
-                    <div className="p-4">
+                <div className="bg-zinc-200 dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-800 grid grid-cols-2 lg:grid-cols-5 gap-px overflow-hidden">
+                    <div className="p-4 bg-white dark:bg-zinc-900">
                         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Open Orders</div>
                         <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-[#026eff] dark:text-sky-400">
                             {stats.open_orders ?? 0}
                         </div>
                     </div>
-                    <div className="p-4">
+                    <div className="p-4 bg-white dark:bg-zinc-900">
                         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Pending Approval</div>
                         <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-amber-600 dark:text-amber-400">
                             {stats.pending_approval ?? 0}
                         </div>
                     </div>
-                    <div className="p-4">
+                    <div className="p-4 bg-white dark:bg-zinc-900">
                         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Received Orders</div>
                         <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
                             {stats.received_orders ?? 0}
                         </div>
                     </div>
-                    <div className="p-4">
+                    <div className="p-4 bg-white dark:bg-zinc-900">
                         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Active Vendors</div>
                         <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50">
                             {stats.active_vendors ?? 0}
                         </div>
                     </div>
-                    <div className="p-4 col-span-2 lg:col-span-1">
+                    <div className="p-4 bg-white dark:bg-zinc-900 col-span-2 lg:col-span-1">
                         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Committed Spend</div>
                         <div className="mt-1.5 text-lg sm:text-xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-zinc-50 truncate">
                             {canViewFinancials ? formatPhp(stats.total_po_spend) : 'Restricted'}
@@ -332,7 +332,7 @@ export default function ProcurementIndex({
                 {/* Main Tabbed Surface */}
                 <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                     <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-1 p-1 rounded-md bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 w-fit">
+                        <div className="flex items-center gap-1 p-1 rounded-md bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-800 w-fit max-w-full overflow-x-auto">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -340,13 +340,13 @@ export default function ProcurementIndex({
                                     setStatusFilter('');
                                     applyFilters({ tab: 'orders', status: '' });
                                 }}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                                     activeTab === 'orders'
                                         ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs'
                                         : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                                 }`}
                             >
-                                <RiFileList3Line className="w-3.5 h-3.5" />
+                                <RiFileList3Line className="w-3.5 h-3.5 shrink-0" />
                                 <span>Purchase Orders</span>
                             </button>
                             <button
@@ -356,14 +356,14 @@ export default function ProcurementIndex({
                                     setStatusFilter('');
                                     applyFilters({ tab: 'vendors', status: '' });
                                 }}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition cursor-pointer ${
                                     activeTab === 'vendors'
                                         ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-xs'
                                         : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                                 }`}
                             >
-                                <RiBuilding2Line className="w-3.5 h-3.5" />
-                                <span>Vendor Directory ({vendors.length})</span>
+                                <RiBuilding2Line className="w-3.5 h-3.5 shrink-0" />
+                                <span>Vendors ({vendors.length})</span>
                             </button>
                         </div>
 
