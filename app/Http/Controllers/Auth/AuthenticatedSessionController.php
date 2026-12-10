@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\DemoPresetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,12 +18,29 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): Response
+    public function create(DemoPresetService $demoPresetService): Response
     {
+        $demoEnabled = (bool) config('itam.demo_mode');
+        $demoPayload = [
+            'enabled' => false,
+            'active_preset' => null,
+            'presets' => [],
+        ];
+
+        if ($demoEnabled) {
+            $demoPresetService->ensureDemoUsers();
+            $demoPayload = [
+                'enabled' => true,
+                'active_preset' => $demoPresetService->getActivePreset(),
+                'presets' => array_values(DemoPresetService::presets()),
+            ];
+        }
+
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => session('status'),
-            'showDemoLogin' => (bool) config('itam.demo_mode') || app()->environment('local'),
+            'showDemoLogin' => $demoEnabled || app()->environment('local'),
+            'demo' => $demoPayload,
         ]);
     }
 

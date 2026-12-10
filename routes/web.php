@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ContractController;
@@ -23,14 +24,15 @@ use App\Http\Controllers\StockroomController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\WebhookController;
 use App\Models\RoleProfile;
-use App\Models\User;
 use App\Services\DemoPresetService;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request, DemoPresetService $demoPresetService) {
+Route::get('/', function (DemoPresetService $demoPresetService) {
     if (auth()->check()) {
+        if (auth()->user()?->role === UserRole::Employee) {
+            return redirect()->route('self-service.index');
+        }
+
         return redirect()->route('dashboard');
     }
 
@@ -41,18 +43,14 @@ Route::get('/', function (Request $request, DemoPresetService $demoPresetService
             $preset = (string) config('itam.default_demo_preset', DemoPresetService::PRESET_SMALL);
             $demoPresetService->applyPreset($preset);
         }
-
-        $admin = User::where('email', 'admin@itfleet.local')->first();
-        if ($admin) {
-            Auth::login($admin, true);
-            $request->session()->regenerate();
-
-            return redirect()->route('dashboard');
-        }
     }
 
     return redirect()->route('login');
 });
+
+// Login-Page Demo Sandbox Launcher & Reset (Active only when ITFLEET_DEMO_MODE=true)
+Route::post('/demo/launch', [DemoController::class, 'launch'])->name('demo.launch');
+Route::post('/demo/reset', [DemoController::class, 'reset'])->name('demo.reset');
 
 // Session Keep-Alive & Auth Health Heartbeat
 Route::get('/session-keepalive', function () {
@@ -134,10 +132,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])->name('profile.api-tokens.store');
     Route::delete('/profile/api-tokens/{tokenId}', [ApiTokenController::class, 'destroy'])->whereNumber('tokenId')->name('profile.api-tokens.destroy');
 
-    // Demo Sandbox Switcher (Active only when ITFLEET_DEMO_MODE=true)
+    // Demo Role & Preset Switchers (Active only when ITFLEET_DEMO_MODE=true)
     Route::post('/demo/switch-role', [DemoController::class, 'switchRole'])->name('demo.switch-role');
     Route::post('/demo/switch-preset', [DemoController::class, 'switchPreset'])->name('demo.switch-preset');
-    Route::post('/demo/reset', [DemoController::class, 'reset'])->name('demo.reset');
 
     // ------------------------------------------------------------------------
     // IT Asset Management & Administrative Operations (Admin & Manager Only)

@@ -89,6 +89,14 @@ class DemoPresetService
                 'job_title' => 'IT Governance & Compliance Auditor',
                 'phone' => '+63 920 456 7890',
             ],
+            'employee' => [
+                'name' => 'Enterprise Employee',
+                'email' => 'employee@itfleet.local',
+                'role' => 'employee',
+                'department' => 'Engineering',
+                'job_title' => 'Senior Software Engineer',
+                'phone' => '+63 921 567 8901',
+            ],
         ];
     }
 
@@ -226,6 +234,11 @@ class DemoPresetService
     {
         $tables = [
             'audit_logs',
+            'stockroom_transfers',
+            'contracts',
+            'webhook_subscriptions',
+            'notifications',
+            'api_idempotency_keys',
             'purchase_order_items',
             'purchase_orders',
             'vendors',
@@ -237,6 +250,7 @@ class DemoPresetService
             'assignments',
             'employees',
             'devices',
+            'stockrooms',
             'role_profiles',
         ];
 
@@ -2232,6 +2246,136 @@ class DemoPresetService
         ];
 
         DB::table('audit_logs')->insert($auditRows);
+
+        // Seed Stockrooms and assign available stock to primary depots
+        if (Schema::hasTable('stockrooms')) {
+            $stockroomsSpec = [
+                [
+                    'name' => 'HQ Central Depot',
+                    'code' => 'STK-HQ-01',
+                    'location' => 'Manila HQ - Floor 2',
+                    'region' => 'APAC',
+                    'manager_name' => 'IT Asset Manager',
+                    'min_stock_threshold' => 3,
+                    'is_active' => true,
+                    'notes' => 'Primary hardware intake, staging, and deployment hub.',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'name' => 'Regional Branch Hub',
+                    'code' => 'STK-REG-01',
+                    'location' => 'Cebu IT Park',
+                    'region' => 'APAC',
+                    'manager_name' => 'Hardware Technician',
+                    'min_stock_threshold' => 2,
+                    'is_active' => true,
+                    'notes' => 'Regional hot-swap and break/fix inventory pool.',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'name' => 'Remote Logistics Vault',
+                    'code' => 'STK-RMT-01',
+                    'location' => 'EMEA Logistics Center',
+                    'region' => 'EMEA',
+                    'manager_name' => 'IT Asset Manager',
+                    'min_stock_threshold' => 2,
+                    'is_active' => true,
+                    'notes' => 'Remote onboarding kit depot (kept below threshold to illustrate low-stock alerts).',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            ];
+
+            $stockroomIds = [];
+            foreach ($stockroomsSpec as $room) {
+                $stockroomIds[$room['code']] = DB::table('stockrooms')->insertGetId($room);
+            }
+
+            $availableDeviceIds = DB::table('devices')
+                ->where('status', 'available')
+                ->orderBy('id')
+                ->pluck('id')
+                ->all();
+
+            foreach ($availableDeviceIds as $idx => $devId) {
+                $targetRoom = $idx % 3 === 0 ? $stockroomIds['STK-REG-01'] : $stockroomIds['STK-HQ-01'];
+                DB::table('devices')->where('id', $devId)->update([
+                    'stockroom_id' => $targetRoom,
+                ]);
+            }
+        }
+
+        // Seed Enterprise Vendor Contracts
+        if (Schema::hasTable('contracts')) {
+            DB::table('contracts')->insert([
+                [
+                    'contract_number' => 'CTR-2026-0001',
+                    'title' => 'Dell ProSupport Plus Fleet MSA',
+                    'vendor_id' => $vendorIds['VND-DELL'] ?? null,
+                    'contract_type' => 'msa',
+                    'status' => 'active',
+                    'start_date' => $now->subMonths(8)->toDateString(),
+                    'end_date' => $now->addMonths(16)->toDateString(),
+                    'notice_days' => 60,
+                    'auto_renew' => true,
+                    'annual_value' => 840000.00,
+                    'owner_user_id' => $adminId,
+                    'notes' => 'Next-business-day onsite hardware support across laptop and workstation fleet.',
+                    'created_at' => $now->subMonths(8),
+                    'updated_at' => $now->subDays(5),
+                ],
+                [
+                    'contract_number' => 'CTR-2026-0002',
+                    'title' => 'Microsoft 365 Enterprise Agreement',
+                    'vendor_id' => $vendorIds['VND-MSFT'] ?? null,
+                    'contract_type' => 'ela',
+                    'status' => 'active',
+                    'start_date' => $now->subMonths(11)->toDateString(),
+                    'end_date' => $now->addDays(28)->toDateString(),
+                    'notice_days' => 60,
+                    'auto_renew' => true,
+                    'annual_value' => 1420000.00,
+                    'owner_user_id' => $managerId,
+                    'notes' => 'Within opt-out renewal notice window; review true-up seat count.',
+                    'created_at' => $now->subMonths(11),
+                    'updated_at' => $now->subDays(2),
+                ],
+                [
+                    'contract_number' => 'CTR-2026-0003',
+                    'title' => 'AppleCare+ for Enterprise',
+                    'vendor_id' => $vendorIds['VND-AAPL'] ?? null,
+                    'contract_type' => 'support',
+                    'status' => 'active',
+                    'start_date' => $now->subMonths(4)->toDateString(),
+                    'end_date' => $now->addMonths(20)->toDateString(),
+                    'notice_days' => 30,
+                    'auto_renew' => false,
+                    'annual_value' => 520000.00,
+                    'owner_user_id' => $managerId,
+                    'notes' => 'Accidental damage and battery replacement SLA for MacBook fleet.',
+                    'created_at' => $now->subMonths(4),
+                    'updated_at' => $now->subDays(4),
+                ],
+            ]);
+        }
+
+        // Link Employee Self-Service demo account to an actively assigned employee
+        $employeeUserId = User::where('email', 'employee@itfleet.local')->value('id');
+        if ($employeeUserId && Schema::hasColumn('employees', 'user_id')) {
+            $assignedEmployeeId = DB::table('assignments')
+                ->whereNull('unassigned_at')
+                ->orderBy('id')
+                ->value('employee_id');
+
+            $targetEmployeeId = $assignedEmployeeId ?: DB::table('employees')->orderBy('id')->value('id');
+            if ($targetEmployeeId) {
+                DB::table('employees')->where('id', $targetEmployeeId)->update([
+                    'user_id' => $employeeUserId,
+                ]);
+            }
+        }
     }
 
     /**

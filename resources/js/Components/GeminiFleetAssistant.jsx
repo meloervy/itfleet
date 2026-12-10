@@ -285,7 +285,7 @@ export default function GeminiFleetAssistant({ isOpen = false, showFloatingTrigg
     const [aiStatus, setAiStatus] = useState({
         state: 'offline',
         model: 'gemini-4-hydrogen',
-        model_label: 'Gemini 4 Hydrogen',
+        model_label: 'ITFleet AI Copilot',
         label: 'Local DB Engine Active',
         sublabel: 'Offline Mode',
         tooltip: 'Initializing fleet copilot status...',
@@ -602,7 +602,7 @@ export default function GeminiFleetAssistant({ isOpen = false, showFloatingTrigg
 
     const statusBadgeText =
         aiStatus?.state === 'online'
-            ? aiStatus.model_label || 'Gemini 4 Hydrogen'
+            ? aiStatus.model_label || 'ITFleet AI Copilot'
             : aiStatus?.state === 'quota_exceeded' || aiStatus?.state === 'credit_exhausted'
             ? 'Local DB Mode'
             : aiStatus?.label || 'Local DB Engine';

@@ -177,8 +177,8 @@ export default function CommandPalette({
         items.push({
             id: 'action-ai',
             group: 'Quick Actions',
-            title: 'Ask Gemini Fleet Assistant',
-            subtitle: 'Query fleet analytics, financials & compliance via AI (⌘K)',
+            title: 'Open AI Fleet Copilot',
+            subtitle: 'Query fleet analytics, financials & compliance (⌘K)',
             icon: RiSparklingLine,
             action: () => {
                 onClose();

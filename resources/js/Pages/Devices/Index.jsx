@@ -202,11 +202,11 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
             header={
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                            Hardware Fleet Inventory
+                        <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                            Hardware Inventory
                         </h1>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                            Authoritative hardware catalog with warranty status, physical locations, and custodian allocation.
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            Tracked hardware catalog, warranty coverage, stockroom locations, and custodians
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -231,6 +231,13 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
                                         >
                                             <RiDownload2Line className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                                             <span>Export CSV</span>
+                                        </a>
+                                        <a
+                                            href={route('devices.export.depreciation-journal')}
+                                            className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs font-medium rounded-sm text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/80 transition"
+                                        >
+                                            <RiDownload2Line className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400 shrink-0" />
+                                            <span>Depreciation Journal CSV</span>
                                         </a>
                                         <a
                                             href={route('devices.export.pdf')}

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
+use App\Models\Device;
 use App\Models\User;
 use App\Services\DemoPresetService;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +18,41 @@ class DemoController extends Controller
         'manager' => 'manager@itfleet.local',
         'technician' => 'tech@itfleet.local',
         'viewer' => 'auditor@itfleet.local',
+        'employee' => 'employee@itfleet.local',
     ];
+
+    /**
+     * Launch an evaluation session directly from the login page with optional organization preset.
+     */
+    public function launch(Request $request, DemoPresetService $demoPresetService): RedirectResponse
+    {
+        $this->ensureDemoModeEnabled();
+
+        $validated = $request->validate([
+            'role' => ['required', 'string', Rule::in(array_keys(self::ROLE_EMAIL_MAP))],
+            'preset' => ['nullable', 'string', Rule::in(array_keys(DemoPresetService::presets()))],
+        ]);
+
+        $demoPresetService->ensureDemoUsers();
+
+        $requestedPreset = $validated['preset'] ?? null;
+        if ($requestedPreset !== null && ($requestedPreset !== $demoPresetService->getActivePreset() || Device::count() === 0)) {
+            $demoPresetService->applyPreset($requestedPreset);
+        } elseif (Device::count() === 0) {
+            $demoPresetService->applyPreset($demoPresetService->getActivePreset());
+        }
+
+        $targetUser = User::where('email', self::ROLE_EMAIL_MAP[$validated['role']])->firstOrFail();
+
+        Auth::login($targetUser, true);
+        $request->session()->regenerate();
+
+        if ($targetUser->role === UserRole::Employee) {
+            return redirect()->route('self-service.index');
+        }
+
+        return redirect()->route('dashboard');
+    }
 
     /**
      * Switch the active demo user role without manual re-authentication.
@@ -39,6 +75,10 @@ class DemoController extends Controller
 
         $roleTitle = $targetUser->role?->title() ?? ucfirst($validated['role']);
         $flashMessage = "Switched demo role to {$roleTitle} ({$targetUser->email}).";
+
+        if ($targetUser->role === UserRole::Employee) {
+            return redirect()->route('self-service.index')->with('success', $flashMessage);
+        }
 
         $previousPath = (string) parse_url((string) url()->previous(), PHP_URL_PATH);
         $isRestrictedToManagers = str_starts_with($previousPath, '/match')
@@ -75,19 +115,20 @@ class DemoController extends Controller
     /**
      * Reset the currently active demo preset back to its clean seeded state.
      */
-    public function reset(DemoPresetService $demoPresetService): RedirectResponse
+    public function reset(Request $request, DemoPresetService $demoPresetService): RedirectResponse
     {
         $this->ensureDemoModeEnabled();
 
         $activePreset = $demoPresetService->getActivePreset();
         $summary = $demoPresetService->applyPreset($activePreset);
 
-        return redirect()
-            ->route('dashboard')
-            ->with(
-                'success',
-                "Reset {$summary['label']} demo workspace to clean seeded state ({$summary['devices_count']} assets, {$summary['employees_count']} employees)."
-            );
+        $message = "Reset {$summary['label']} demo workspace ({$summary['devices_count']} assets, {$summary['employees_count']} employees).";
+
+        if (! $request->user()) {
+            return redirect()->route('login')->with('status', $message);
+        }
+
+        return redirect()->route('dashboard')->with('success', $message);
     }
 
     private function ensureDemoModeEnabled(): void

@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\Assignment;
+use App\Models\Contract;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\SoftwareLicense;
+use App\Models\Stockroom;
 use App\Models\User;
 use App\Services\DemoPresetService;
 use App\Services\MatchingService;
@@ -18,48 +20,84 @@ class DemoModeAndPresetsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_root_auto_logs_in_as_admin_and_seeds_default_preset_when_demo_mode_enabled(): void
+    public function test_root_redirects_guests_to_login_and_seeds_default_preset_when_demo_mode_enabled(): void
     {
         config()->set('itam.demo_mode', true);
         config()->set('itam.default_demo_preset', DemoPresetService::PRESET_SMALL);
 
         $response = $this->get('/');
 
-        $response->assertRedirect(route('dashboard'));
-        $this->assertAuthenticated();
-        $this->assertEquals('admin@itfleet.local', auth()->user()->email);
-        $this->assertEquals(UserRole::Admin, auth()->user()->role);
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
 
+        $this->assertDatabaseHas('users', ['email' => 'admin@itfleet.local', 'role' => 'admin']);
         $this->assertDatabaseHas('users', ['email' => 'auditor@itfleet.local', 'role' => 'viewer']);
+        $this->assertDatabaseHas('users', ['email' => 'employee@itfleet.local', 'role' => 'employee']);
         $this->assertEquals(37, Device::count());
         $this->assertEquals(15, Employee::count());
         $this->assertEquals(6, SoftwareLicense::count());
+        $this->assertEquals(3, Stockroom::count());
+        $this->assertEquals(3, Contract::count());
         $this->assertEquals(DemoPresetService::PRESET_SMALL, app(DemoPresetService::class)->getActivePreset());
-    }
-
-    public function test_logout_redirects_to_login_page_without_auto_login_loop_in_demo_mode(): void
-    {
-        config()->set('itam.demo_mode', true);
-        $this->get('/');
-        $this->assertAuthenticated();
-
-        $logoutResponse = $this->post('/logout');
-
-        $logoutResponse->assertRedirect(route('login'));
-        $this->assertGuest();
 
         $loginPage = $this->get(route('login'));
         $loginPage->assertOk();
         $loginPage->assertInertia(fn ($page) => $page
             ->component('Auth/Login')
             ->where('showDemoLogin', true)
+            ->where('demo.enabled', true)
+            ->where('demo.active_preset', DemoPresetService::PRESET_SMALL)
+            ->has('demo.presets', 3)
         );
+    }
+
+    public function test_login_page_demo_launch_signs_in_requested_role_and_preset(): void
+    {
+        config()->set('itam.demo_mode', true);
+
+        // Launch Admin with Medium preset directly from Login page
+        $adminLaunch = $this->post(route('demo.launch'), [
+            'role' => 'admin',
+            'preset' => DemoPresetService::PRESET_MEDIUM,
+        ]);
+
+        $adminLaunch->assertRedirect(route('dashboard'));
+        $this->assertAuthenticated();
+        $this->assertEquals('admin@itfleet.local', auth()->user()->email);
+        $this->assertEquals(150, Device::count());
+        $this->assertEquals(3, Stockroom::count());
+        $this->assertEquals(3, Contract::count());
+
+        // Logout returns cleanly to /login without auto-login loop
+        $this->post('/logout')->assertRedirect(route('login'));
+        $this->assertGuest();
+
+        // Launch Employee Portal directly from Login page
+        $employeeLaunch = $this->post(route('demo.launch'), [
+            'role' => 'employee',
+            'preset' => DemoPresetService::PRESET_SMALL,
+        ]);
+
+        $employeeLaunch->assertRedirect(route('self-service.index'));
+        $this->assertAuthenticated();
+        $this->assertEquals('employee@itfleet.local', auth()->user()->email);
+        $this->assertEquals(UserRole::Employee, auth()->user()->role);
+        $this->assertEquals(37, Device::count());
+
+        $this->get(route('self-service.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('SelfService/Index')
+                ->has('assigned_devices')
+            );
     }
 
     public function test_demo_role_switcher_swaps_authenticated_role_and_enforces_rbac(): void
     {
         config()->set('itam.demo_mode', true);
-        $this->get('/');
+        app(DemoPresetService::class)->applyPreset(DemoPresetService::PRESET_SMALL);
+        $admin = User::where('email', 'admin@itfleet.local')->firstOrFail();
+        $this->actingAs($admin);
 
         // Switching from /match to viewer should land safely on /dashboard rather than throwing 403
         $switchToAuditor = $this->from('/match')->post(route('demo.switch-role'), ['role' => 'viewer']);
@@ -142,7 +180,7 @@ class DemoModeAndPresetsTest extends TestCase
         );
     }
 
-    public function test_demo_reset_restores_clean_active_preset_state(): void
+    public function test_demo_reset_restores_clean_active_preset_state_for_guest_and_authenticated(): void
     {
         config()->set('itam.demo_mode', true);
         app(DemoPresetService::class)->applyPreset(DemoPresetService::PRESET_SMALL);
@@ -166,11 +204,14 @@ class DemoModeAndPresetsTest extends TestCase
 
         $this->assertEquals(38, Device::count());
 
-        $response = $this->actingAs($admin)->post(route('demo.reset'));
-        $response->assertRedirect(route('dashboard'));
-
+        // Guest reset from login page
+        $this->post(route('demo.reset'))->assertRedirect(route('login'));
         $this->assertEquals(37, Device::count());
         $this->assertNull(Device::where('asset_tag', 'TEMP-MUTATED-999')->first());
+
+        // Authenticated reset
+        $this->actingAs($admin)->post(route('demo.reset'))->assertRedirect(route('dashboard'));
+        $this->assertEquals(37, Device::count());
         $this->assertEquals(DemoPresetService::PRESET_SMALL, DB::table('app_settings')->where('key', 'active_demo_preset')->value('value'));
     }
 
@@ -181,9 +222,10 @@ class DemoModeAndPresetsTest extends TestCase
 
         $this->get('/')->assertRedirect(route('login'));
 
+        $this->post(route('demo.launch'), ['role' => 'admin'])->assertForbidden();
+        $this->post(route('demo.reset'))->assertForbidden();
         $this->actingAs($admin)->post(route('demo.switch-role'), ['role' => 'viewer'])->assertForbidden();
         $this->actingAs($admin)->post(route('demo.switch-preset'), ['preset' => 'medium'])->assertForbidden();
-        $this->actingAs($admin)->post(route('demo.reset'))->assertForbidden();
 
         $dashboard = $this->actingAs($admin)->get(route('dashboard'));
         $dashboard->assertInertia(fn ($page) => $page
