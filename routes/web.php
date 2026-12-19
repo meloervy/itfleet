@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\ConsumableController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustodyController;
 use App\Http\Controllers\DashboardController;
@@ -118,6 +119,9 @@ Route::middleware('auth')->group(function () {
     // Global Stockrooms & Physical Inventory Hubs (Read-Only)
     Route::get('/stockrooms', [StockroomController::class, 'index'])->name('stockrooms.index');
 
+    // Standalone Consumables & Accessories Inventory (Read-Only)
+    Route::get('/consumables', [ConsumableController::class, 'index'])->name('consumables.index');
+
     // Enterprise Audit Log Trail & CSV Export (Admin, Manager, Auditor)
     Route::middleware('role:admin,manager,viewer')->group(function () {
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
@@ -213,6 +217,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/stockrooms/transfer', [StockroomController::class, 'transfer'])->name('stockrooms.transfer');
         Route::post('/stockrooms/transfers/{transfer}/complete', [StockroomController::class, 'completeTransfer'])->whereNumber('transfer')->name('stockrooms.transfers.complete');
 
+        // Consumables & Accessories CRUD
+        Route::post('/consumables', [ConsumableController::class, 'store'])->name('consumables.store');
+        Route::put('/consumables/{consumable}', [ConsumableController::class, 'update'])->whereNumber('consumable')->name('consumables.update');
+        Route::delete('/consumables/{consumable}', [ConsumableController::class, 'destroy'])->whereNumber('consumable')->name('consumables.destroy');
+
         // Vendors & Purchase Orders (Procurement & Receiving)
         Route::post('/vendors', [ProcurementController::class, 'storeVendor'])->name('vendors.store');
         Route::put('/vendors/{vendor}', [ProcurementController::class, 'updateVendor'])->whereNumber('vendor')->name('vendors.update');
@@ -253,6 +262,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/devices/{id}/maintenance', [MaintenanceController::class, 'store'])->whereNumber('id')->name('devices.maintenance.store');
         Route::put('/maintenance/{id}', [MaintenanceController::class, 'update'])->whereNumber('id')->name('maintenance.update');
         Route::post('/stockrooms/scan-audit', [StockroomController::class, 'scanAudit'])->name('stockrooms.scan-audit');
+        Route::post('/consumables/{consumable}/adjust', [ConsumableController::class, 'adjust'])->whereNumber('consumable')->name('consumables.adjust');
     });
 });
 

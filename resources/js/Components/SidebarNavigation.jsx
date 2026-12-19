@@ -31,6 +31,8 @@ import {
     RiShieldUserLine,
     RiSparkling2Fill,
     RiSparkling2Line,
+    RiStackFill,
+    RiStackLine,
     RiStore2Fill,
     RiStore2Line,
     RiTeamFill,
@@ -64,6 +66,7 @@ function buildNavSections({ isAdminOrManager, isAdmin, isTechnician, isEmployee,
     const openMaintenance = navCounts?.open_maintenance ?? 0;
     const overdueCustody = navCounts?.overdue_custody ?? 0;
     const lowStockRooms = navCounts?.low_stock_rooms ?? 0;
+    const lowStockConsumables = navCounts?.low_stock_consumables ?? 0;
 
     return [
         {
@@ -121,6 +124,17 @@ function buildNavSections({ isAdminOrManager, isAdmin, isTechnician, isEmployee,
                     badge: lowStockRooms > 0 ? lowStockRooms : null,
                     badgeTone: 'warning',
                     badgeTitle: lowStockRooms > 0 ? `${lowStockRooms} stockrooms below threshold` : null,
+                },
+                {
+                    key: 'consumables',
+                    label: 'Consumables',
+                    href: route('consumables.index'),
+                    active: route().current('consumables.*'),
+                    icon: RiStackLine,
+                    activeIcon: RiStackFill,
+                    badge: lowStockConsumables > 0 ? lowStockConsumables : null,
+                    badgeTone: 'warning',
+                    badgeTitle: lowStockConsumables > 0 ? `${lowStockConsumables} consumables at or below threshold` : null,
                 },
                 {
                     key: 'licenses',

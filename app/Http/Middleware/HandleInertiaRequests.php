@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Assignment;
+use App\Models\Consumable;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\MaintenanceLog;
@@ -114,6 +115,7 @@ class HandleInertiaRequests extends Middleware
                                 ['available', 'needs_repair', 'retired']
                             )
                             ->count(),
+                        'low_stock_consumables' => Consumable::whereColumn('qty_on_hand', '<=', 'min_threshold')->count(),
                     ];
                 });
             },
