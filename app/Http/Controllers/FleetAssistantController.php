@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\Contract;
+use App\Models\PurchaseOrder;
+use App\Models\SoftwareLicense;
+use App\Models\Stockroom;
 use App\Services\FleetAiAssistantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,6 +63,11 @@ class FleetAssistantController extends Controller
         $snapshot = $this->assistantService->aggregateContextSnapshot();
         $metrics = $snapshot['metrics'];
 
+        $metrics['stockrooms_count'] = Stockroom::count();
+        $metrics['open_pos_count'] = PurchaseOrder::whereNotIn('status', ['received', 'cancelled'])->count();
+        $metrics['active_contracts_count'] = Contract::whereIn('status', ['active', 'expiring_soon'])->count();
+        $metrics['active_licenses_count'] = SoftwareLicense::where('status', 'active')->count();
+
         if ($user && $user->role === UserRole::Technician) {
             unset(
                 $metrics['total_acquisition_cost'],
@@ -74,6 +83,7 @@ class FleetAssistantController extends Controller
             'metrics' => $metrics,
             'starter_followups' => $this->assistantService->getDefaultFollowups($user),
             'ai_status' => $this->assistantService->getAiStatus($user),
+            'index_stats' => $this->assistantService->getIndexStats(),
             'conversations' => $user ? $this->assistantService->listConversations($user) : [],
         ]);
     }

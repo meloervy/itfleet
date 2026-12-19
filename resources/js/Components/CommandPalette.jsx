@@ -177,8 +177,8 @@ export default function CommandPalette({
         items.push({
             id: 'action-ai',
             group: 'Quick Actions',
-            title: 'Open AI Fleet Copilot',
-            subtitle: 'Query fleet analytics, financials & compliance (⌘K)',
+            title: 'Open Fleet Assistant',
+            subtitle: 'Ask about IT assets, custody, stockrooms, licenses & contracts (⌘K)',
             icon: RiSparklingLine,
             action: () => {
                 onClose();

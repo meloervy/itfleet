@@ -37,6 +37,20 @@ class GeminiHealthGuard
     }
 
     /**
+     * Get the configured failover Gemini model used when the primary model spikes 503.
+     */
+    public function fallbackModel(): ?string
+    {
+        $fallback = trim((string) config('ai.providers.gemini.fallback_model', 'gemini-3.5-flash-lite'));
+
+        if ($fallback === '' || $fallback === $this->model()) {
+            return null;
+        }
+
+        return $fallback;
+    }
+
+    /**
      * Format a Gemini model identifier into a human-friendly display label.
      */
     public function modelLabel(?string $model = null): string
@@ -45,6 +59,10 @@ class GeminiHealthGuard
 
         if ($raw === 'gemini-4-hydrogen') {
             return 'Gemini 4 Hydrogen';
+        }
+
+        if ($raw === 'gemini-3.5-flash-lite') {
+            return 'Gemini 3.5 Flash Lite';
         }
 
         return ucwords(str_replace(['-', '_'], ' ', $raw));
@@ -66,6 +84,14 @@ class GeminiHealthGuard
     public function baseUrl(): string
     {
         return rtrim((string) config('ai.providers.gemini.url', 'https://generativelanguage.googleapis.com/v1beta/'), '/');
+    }
+
+    /**
+     * Get the configured Gemini Interactions API endpoint URL without a trailing slash.
+     */
+    public function interactionsUrl(): string
+    {
+        return rtrim((string) config('ai.providers.gemini.interactions_url', 'https://generativelanguage.googleapis.com/v1/interactions'), '/');
     }
 
     /**
@@ -137,7 +163,7 @@ class GeminiHealthGuard
     }
 
     /**
-     * Determine whether an exception represents a transient HTTP 503 overload spike.
+     * Determine whether an exception represents a transient HTTP 503 overload or network timeout spike.
      */
     public function isTransientOverload(Throwable $e): bool
     {
@@ -151,7 +177,10 @@ class GeminiHealthGuard
             || str_contains($msg, 'high demand')
             || str_contains($msg, 'unavailable')
             || str_contains($msg, 'overloaded')
-            || str_contains($msg, 'overload');
+            || str_contains($msg, 'overload')
+            || str_contains($msg, 'curl error 28')
+            || str_contains($msg, 'timed out')
+            || str_contains($msg, 'connection reset');
     }
 
     /**
@@ -203,7 +232,7 @@ class GeminiHealthGuard
             || str_contains($msg, 'unavailable')
             || str_contains($msg, 'overload')
         ) {
-            Cache::put(self::CACHE_TEMPORARY_OVERLOAD, true, now()->addSeconds(20));
+            Cache::put(self::CACHE_TEMPORARY_OVERLOAD, true, now()->addSeconds(15));
 
             return 'service_unavailable';
         }
@@ -214,14 +243,14 @@ class GeminiHealthGuard
     }
 
     /**
-     * Execute a live Gemini call with a single short retry on transient HTTP 503 overloads.
+     * Execute a live Gemini call with short stepped retries on transient HTTP 503 overloads.
      *
      * @template T
      *
      * @param  callable(): T  $callback
      * @return T
      */
-    public function runWithTransientRetry(callable $callback, int $maxRetries = 1, int $retryDelayMs = 450): mixed
+    public function runWithTransientRetry(callable $callback, int $maxRetries = 2, int $retryDelayMs = 450): mixed
     {
         $attempt = 0;
 
@@ -235,7 +264,7 @@ class GeminiHealthGuard
                 if ($attempt < $maxRetries && $this->isTransientOverload($e)) {
                     $attempt++;
                     if ($retryDelayMs > 0) {
-                        usleep($retryDelayMs * 1000);
+                        usleep($retryDelayMs * $attempt * 1000);
                     }
 
                     continue;
@@ -256,6 +285,7 @@ class GeminiHealthGuard
      *     provider: string,
      *     model: string,
      *     model_label: string,
+     *     thinking_level: string,
      *     label: string,
      *     sublabel: string,
      *     tooltip: string,
@@ -268,6 +298,7 @@ class GeminiHealthGuard
         $provider = (string) config('ai.default', 'gemini');
         $targetModel = $this->model();
         $modelLabel = $this->modelLabel($targetModel);
+        $thinkingLevel = $this->thinkingLevel();
         $apiKey = $this->apiKey();
         $forceOffline = $this->isOfflineForced();
 
@@ -277,6 +308,7 @@ class GeminiHealthGuard
                 'provider' => $provider,
                 'model' => $targetModel,
                 'model_label' => $modelLabel,
+                'thinking_level' => $thinkingLevel,
                 'label' => 'Local DB Engine Active',
                 'sublabel' => 'Offline Mode',
                 'tooltip' => $apiKey === null
@@ -293,6 +325,7 @@ class GeminiHealthGuard
                 'provider' => $provider,
                 'model' => $targetModel,
                 'model_label' => $modelLabel,
+                'thinking_level' => $thinkingLevel,
                 'label' => "{$modelLabel}: Quota Reached",
                 'sublabel' => 'Local DB Engine Active',
                 'tooltip' => 'Gemini Free Tier rate or quota limit reached. Local DB Engine is answering queries with 100% accuracy.',
@@ -307,6 +340,7 @@ class GeminiHealthGuard
                 'provider' => $provider,
                 'model' => $targetModel,
                 'model_label' => $modelLabel,
+                'thinking_level' => $thinkingLevel,
                 'label' => "{$modelLabel}: Temporary Overload",
                 'sublabel' => 'Local DB Engine Active',
                 'tooltip' => 'Gemini API returned a temporary high-demand spike (503). Local DB Engine is handling queries seamlessly.',
@@ -321,6 +355,7 @@ class GeminiHealthGuard
                 'provider' => $provider,
                 'model' => $targetModel,
                 'model_label' => $modelLabel,
+                'thinking_level' => $thinkingLevel,
                 'label' => 'Gemini Auth Invalid',
                 'sublabel' => 'Local DB Engine Active',
                 'tooltip' => 'Gemini API rejected the configured GEMINI_API_KEY (401/403). Local DB Engine is active.',
@@ -334,9 +369,10 @@ class GeminiHealthGuard
             'provider' => $provider,
             'model' => $targetModel,
             'model_label' => $modelLabel,
+            'thinking_level' => $thinkingLevel,
             'label' => "{$modelLabel} Active",
-            'sublabel' => 'Tool-Calling Online',
-            'tooltip' => "{$modelLabel} via Laravel AI SDK is online with read-only database tools".($user?->role === UserRole::Technician ? ' (financial metrics redacted for Technician)' : '.'),
+            'sublabel' => 'Interactions API · '.ucfirst($thinkingLevel),
+            'tooltip' => "{$modelLabel} ({$thinkingLevel} thinking) via Interactions API is online with read-only database tools".($user?->role === UserRole::Technician ? ' (financial metrics redacted for Technician)' : '.'),
             'is_fallback' => false,
             'needs_api_key' => false,
         ];

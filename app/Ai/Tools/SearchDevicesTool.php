@@ -35,7 +35,7 @@ class SearchDevicesTool implements Tool
         $limit = max(1, min(25, (int) ($request['limit'] ?? 12)));
         $search = trim((string) ($request['query'] ?? ''));
 
-        $baseQuery = Device::with(['activeAssignment.employee.roleProfile']);
+        $baseQuery = Device::with(['activeAssignment.employee.roleProfile', 'stockroom']);
 
         if (! empty($request['device_id'])) {
             $baseQuery->where('id', (int) $request['device_id']);
@@ -66,6 +66,9 @@ class SearchDevicesTool implements Tool
             $loc = trim((string) $request['location']);
             $baseQuery->where('location', 'like', "%{$loc}%");
         }
+        if (! empty($request['lifecycle_stage'])) {
+            $baseQuery->where('lifecycle_stage', strtolower(trim((string) $request['lifecycle_stage'])));
+        }
 
         $matchedCount = (clone $baseQuery)->count();
         $devices = (clone $baseQuery)
@@ -95,6 +98,7 @@ class SearchDevicesTool implements Tool
             $item = [
                 'id' => $device->id,
                 'asset_tag' => $device->asset_tag,
+                'serial_number' => $device->serial_number,
                 'brand' => $device->brand,
                 'model' => $device->model,
                 'device_type' => $device->device_type,
@@ -102,6 +106,10 @@ class SearchDevicesTool implements Tool
                 'condition' => $device->condition,
                 'lifecycle_stage' => $device->lifecycle_stage,
                 'location' => $device->location,
+                'stockroom' => $device->stockroom ? [
+                    'name' => $device->stockroom->name,
+                    'code' => $device->stockroom->code,
+                ] : null,
                 'cpu' => $device->cpu,
                 'cpu_tier' => $device->cpu_tier,
                 'ram_gb' => $device->ram_gb,
@@ -185,6 +193,7 @@ class SearchDevicesTool implements Tool
             'cpu_tier' => $schema->string()->enum(['entry', 'mid', 'high', 'workstation'])->description('Filter compute hardware by CPU tier.'),
             'min_ram_gb' => $schema->integer()->description('Minimum RAM in GB (e.g., 16, 32, 64).'),
             'location' => $schema->string()->description('Filter by hub or city name (e.g., BGC, Makati, Ortigas, Cebu).'),
+            'lifecycle_stage' => $schema->string()->description('Filter by lifecycle stage (e.g., acquisition, staging, deployment, maintenance, reclaimed, retired).'),
             'device_id' => $schema->integer()->description('Exact database device ID when inspecting a single asset.'),
             'limit' => $schema->integer()->description('Maximum records to return (1-25, default 12).'),
         ];

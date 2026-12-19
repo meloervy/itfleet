@@ -5,14 +5,20 @@ namespace App\Services;
 use App\Ai\Agents\FleetAnalyticsAgent;
 use App\Enums\UserRole;
 use App\Models\Assignment;
+use App\Models\Contract;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\MaintenanceLog;
+use App\Models\PurchaseOrder;
 use App\Models\SoftwareLicense;
+use App\Models\Stockroom;
 use App\Models\User;
+use App\Services\Ai\A2uiSurfaceBuilder;
 use App\Services\Ai\GeminiHealthGuard;
+use App\Services\Ai\GeminiInteractionsService;
 use App\Services\FleetAssistant\DeterministicFleetQueryResolver;
 use App\Services\FleetAssistant\FleetContextBuilder;
+use App\Services\FleetAssistant\FleetIndexService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +39,9 @@ class FleetAiAssistantService
         'inspect_maintenance_and_warranties' => 'Maintenance & Warranties',
         'inspect_mismatches_and_capacity' => 'Mismatches & Stock',
         'inspect_fleet_financials' => 'Fleet Financials',
+        'inspect_stockrooms_and_transfers' => 'Stockrooms & Transfers',
+        'inspect_procurement_and_contracts' => 'Procurement & Contracts',
+        'inspect_audit_activity' => 'Audit Trail',
     ];
 
     private readonly FleetContextBuilder $contextBuilder;
@@ -41,15 +50,37 @@ class FleetAiAssistantService
 
     private readonly GeminiHealthGuard $healthGuard;
 
+    private readonly GeminiInteractionsService $interactionsService;
+
+    private readonly FleetIndexService $indexService;
+
+    private readonly A2uiSurfaceBuilder $a2uiBuilder;
+
     public function __construct(
         protected MatchingService $matchingService,
         ?FleetContextBuilder $contextBuilder = null,
         ?DeterministicFleetQueryResolver $queryResolver = null,
         ?GeminiHealthGuard $healthGuard = null,
+        ?GeminiInteractionsService $interactionsService = null,
+        ?FleetIndexService $indexService = null,
+        ?A2uiSurfaceBuilder $a2uiBuilder = null,
     ) {
         $this->contextBuilder = $contextBuilder ?? new FleetContextBuilder($matchingService);
         $this->queryResolver = $queryResolver ?? new DeterministicFleetQueryResolver($this->contextBuilder);
         $this->healthGuard = $healthGuard ?? new GeminiHealthGuard;
+        $this->a2uiBuilder = $a2uiBuilder ?? new A2uiSurfaceBuilder;
+        $this->interactionsService = $interactionsService ?? new GeminiInteractionsService($this->healthGuard, $this->a2uiBuilder);
+        $this->indexService = $indexService ?? new FleetIndexService($matchingService, app(ItamTrackingService::class));
+    }
+
+    /**
+     * Get metadata for the pre-indexed Fleet JSON file backing Gemini queries.
+     *
+     * @return array<string, mixed>
+     */
+    public function getIndexStats(): array
+    {
+        return $this->indexService->getIndexStats();
     }
 
     /**
@@ -164,15 +195,19 @@ class FleetAiAssistantService
 
         if ($canUseLiveAi) {
             try {
-                $liveResult = $this->runLiveAnalyticsAgent($prompt, $user, $verifiedConversationId, $pageContext);
+                $liveResult = $this->runLiveAnalyticsAgent($prompt, $user, $verifiedConversationId, $pageContext, $history);
                 if ($liveResult !== null) {
                     if ($responseCacheKey !== null && ! empty($liveResult['success'])) {
                         Cache::put($responseCacheKey, [
                             'success' => true,
                             'answer' => $liveResult['answer'],
+                            'a2ui' => $liveResult['a2ui'] ?? null,
                             'category' => $liveResult['category'],
                             'source' => $liveResult['source'],
                             'model_label' => $liveResult['model_label'] ?? $this->formatModelDisplayName(),
+                            'thinking_level' => $liveResult['thinking_level'] ?? $this->healthGuard->thinkingLevel(),
+                            'failover_used' => (bool) ($liveResult['failover_used'] ?? false),
+                            'usage' => $liveResult['usage'] ?? null,
                             'tool_trace' => $liveResult['tool_trace'] ?? [],
                             'data_cards' => $liveResult['data_cards'] ?? [],
                             'suggested_followups' => $liveResult['suggested_followups'] ?? [],
@@ -182,7 +217,7 @@ class FleetAiAssistantService
                     return $liveResult;
                 }
             } catch (Throwable $e) {
-                Log::warning('FleetAiAssistantService: Laravel AI agent invocation failed, falling back to Local DB Engine: '.$e->getMessage());
+                Log::warning('FleetAiAssistantService: Gemini live invocation failed, falling back to Local DB Engine: '.$e->getMessage());
             }
         }
 
@@ -196,12 +231,14 @@ class FleetAiAssistantService
 
         $fallback = $this->executeDeterministicFallback($prompt, $snapshot, $catalog, $effectiveHistory, $user, $pageContext);
         $fallback['source'] = 'local_db_engine';
+        $fallback['failover_used'] = false;
         $fallback['tool_trace'] = $fallback['tool_trace'] ?? [[
             'tool' => 'local_db_engine',
             'label' => 'Local DB Engine',
             'summary' => 'Direct live DB query',
             'mode' => 'local_db',
         ]];
+        $fallback['a2ui'] = $this->a2uiBuilder->fromFallbackResponse($fallback);
 
         if ($user && Schema::hasTable($this->conversationsTable())) {
             $savedConvId = $this->persistConversationTurn($user, $verifiedConversationId, $prompt, $fallback);
@@ -306,6 +343,7 @@ class FleetAiAssistantService
         $messages = $rows->map(function (ConversationMessage $row): array {
             $meta = is_array($row->meta) ? $row->meta : [];
             $isUser = $row->role === 'user';
+            $source = $meta['source'] ?? $this->healthGuard->model();
 
             return [
                 'id' => $row->id,
@@ -313,7 +351,12 @@ class FleetAiAssistantService
                 'text' => $isUser ? $row->content : null,
                 'answer' => $isUser ? null : $row->content,
                 'category' => $meta['category'] ?? 'general_itam',
-                'source' => $meta['source'] ?? $this->healthGuard->model(),
+                'source' => $source,
+                'model_label' => $meta['model_label'] ?? ($source !== 'local_db_engine' ? $this->formatModelDisplayName($source) : 'Local DB Engine'),
+                'thinking_level' => $meta['thinking_level'] ?? $this->healthGuard->thinkingLevel(),
+                'failover_used' => (bool) ($meta['failover_used'] ?? false),
+                'usage' => $meta['usage'] ?? null,
+                'a2ui' => $meta['a2ui'] ?? null,
                 'tool_trace' => $meta['tool_trace'] ?? [],
                 'data_cards' => $meta['data_cards'] ?? [],
                 'suggested_followups' => $meta['suggested_followups'] ?? [],
@@ -360,13 +403,19 @@ class FleetAiAssistantService
     }
 
     /**
-     * Execute the tool-calling Laravel AI agent and normalize structured traces & cards.
+     * Execute the tool-calling Fleet Assistant agent via Gemini Interactions API (or faked Laravel AI agent in tests).
      *
      * @param  array<string, mixed>  $pageContext
+     * @param  array<int, array<string, mixed>>  $history
      * @return array<string, mixed>|null
      */
-    protected function runLiveAnalyticsAgent(string $prompt, User $user, ?string $conversationId, array $pageContext): ?array
-    {
+    protected function runLiveAnalyticsAgent(
+        string $prompt,
+        User $user,
+        ?string $conversationId,
+        array $pageContext,
+        array $history = [],
+    ): ?array {
         $presetMeta = DemoPresetService::presets()[app(DemoPresetService::class)->getActivePreset()] ?? null;
         $presetLabel = $presetMeta ? "{$presetMeta['label']} — {$presetMeta['company_name']}" : '';
 
@@ -376,53 +425,123 @@ class FleetAiAssistantService
             activePresetLabel: $presetLabel,
         );
 
-        if ($conversationId !== null) {
-            $agent->continue($conversationId, $user);
-        } elseif (Schema::hasTable($this->conversationsTable())) {
-            $agent->forUser($user);
+        if (FleetAnalyticsAgent::isFaked()) {
+            if ($conversationId !== null) {
+                $agent->continue($conversationId, $user);
+            } elseif (Schema::hasTable($this->conversationsTable())) {
+                $agent->forUser($user);
+            }
+
+            /** @var AgentResponse $response */
+            $response = $this->healthGuard->runWithTransientRetry(
+                fn (): AgentResponse => $agent->prompt($prompt),
+                retryDelayMs: 0,
+            );
+
+            $answer = trim((string) $response->text);
+            if ($answer === '') {
+                return null;
+            }
+
+            [$toolTrace, $cards, $inferredCategory] = $this->extractToolsAndCardsFromResponse($response);
+
+            $usedModel = $response->meta->model ?: $this->healthGuard->model();
+            $followups = $this->followupsForCategory($inferredCategory, $user);
+            $resolvedConversationId = $response->conversationId ?? $agent->currentConversation();
+
+            $a2ui = $this->a2uiBuilder->fromFallbackResponse([
+                'answer' => $answer,
+                'category' => $inferredCategory,
+                'data_cards' => $cards,
+            ]);
+
+            if ($resolvedConversationId && Schema::hasTable($this->messagesTable())) {
+                $this->enrichLatestAssistantMessageMeta($resolvedConversationId, [
+                    'category' => $inferredCategory,
+                    'source' => $usedModel,
+                    'model_label' => $this->formatModelDisplayName($usedModel),
+                    'thinking_level' => $this->healthGuard->thinkingLevel(),
+                    'a2ui' => $a2ui,
+                    'tool_trace' => $toolTrace,
+                    'data_cards' => $cards,
+                    'suggested_followups' => $followups,
+                ]);
+            }
+
+            return [
+                'success' => true,
+                'answer' => $answer,
+                'a2ui' => $a2ui,
+                'category' => $inferredCategory,
+                'source' => $usedModel,
+                'model_label' => $this->formatModelDisplayName($usedModel),
+                'thinking_level' => $this->healthGuard->thinkingLevel(),
+                'failover_used' => false,
+                'conversation_id' => $resolvedConversationId,
+                'tool_trace' => $toolTrace,
+                'data_cards' => $cards,
+                'suggested_followups' => $followups,
+                'ai_status' => $this->getAiStatus($user),
+            ];
         }
 
-        $retryDelayMs = FleetAnalyticsAgent::isFaked() ? 0 : 450;
+        $previousInteractionId = $conversationId !== null
+            ? $this->loadLatestInteractionId($conversationId)
+            : null;
+        $fallbackHistory = $conversationId !== null
+            ? $this->loadConversationHistoryArray($conversationId)
+            : $history;
 
-        /** @var AgentResponse $response */
-        $response = $this->healthGuard->runWithTransientRetry(
-            fn (): AgentResponse => $agent->prompt($prompt),
-            retryDelayMs: $retryDelayMs,
+        $fleetIndex = $this->indexService->getIndexForUser($user);
+
+        $turnResult = $this->interactionsService->runIndexedA2uiTurn(
+            user: $user,
+            prompt: $prompt,
+            fleetIndex: $fleetIndex,
+            pageContext: $pageContext,
+            previousInteractionId: $previousInteractionId,
+            fallbackHistory: $fallbackHistory,
         );
 
-        $answer = trim((string) $response->text);
+        $answer = trim((string) ($turnResult['answer'] ?? ''));
         if ($answer === '') {
             return null;
         }
 
-        [$toolTrace, $cards, $inferredCategory] = $this->extractToolsAndCardsFromResponse($response);
+        $inferredCategory = (string) ($turnResult['category'] ?? 'general_itam');
+        $usedModel = (string) ($turnResult['model'] ?? $this->healthGuard->model());
+        $modelLabel = $this->formatModelDisplayName($usedModel);
+        $thinkingLevel = (string) ($turnResult['thinking_level'] ?? $this->healthGuard->thinkingLevel());
+        $failoverUsed = (bool) ($turnResult['failover_used'] ?? false);
+        $followups = ! empty($turnResult['suggested_followups'])
+            ? $turnResult['suggested_followups']
+            : $this->followupsForCategory($inferredCategory, $user);
 
-        $usedModel = $response->meta->model ?: $this->healthGuard->model();
-        $followups = $this->followupsForCategory($inferredCategory, $user);
-        $resolvedConversationId = $response->conversationId ?? $agent->currentConversation();
-
-        if ($resolvedConversationId && Schema::hasTable($this->messagesTable())) {
-            $this->enrichLatestAssistantMessageMeta($resolvedConversationId, [
-                'category' => $inferredCategory,
-                'source' => $usedModel,
-                'tool_trace' => $toolTrace,
-                'data_cards' => $cards,
-                'suggested_followups' => $followups,
-            ]);
-        }
-
-        return [
+        $payload = [
             'success' => true,
             'answer' => $answer,
+            'a2ui' => $turnResult['a2ui'] ?? null,
             'category' => $inferredCategory,
             'source' => $usedModel,
-            'model_label' => $this->formatModelDisplayName($usedModel),
-            'conversation_id' => $resolvedConversationId,
-            'tool_trace' => $toolTrace,
-            'data_cards' => $cards,
+            'model_label' => $modelLabel,
+            'thinking_level' => $thinkingLevel,
+            'failover_used' => $failoverUsed,
+            'interaction_id' => $turnResult['interaction_id'] ?? null,
+            'usage' => $turnResult['usage'] ?? null,
+            'tool_trace' => $turnResult['tool_trace'] ?? [],
+            'data_cards' => $turnResult['data_cards'] ?? [],
             'suggested_followups' => $followups,
-            'ai_status' => $this->getAiStatus($user),
         ];
+
+        if (Schema::hasTable($this->conversationsTable())) {
+            $payload['conversation_id'] = $this->persistConversationTurn($user, $conversationId, $prompt, $payload);
+        } else {
+            $payload['conversation_id'] = $conversationId;
+        }
+
+        $payload['ai_status'] = $this->getAiStatus($user);
+
+        return $payload;
     }
 
     /**
@@ -481,6 +600,9 @@ class FleetAiAssistantService
 
         $category = match (true) {
             in_array('inspect_fleet_financials', $toolNames, true) => 'financials',
+            in_array('inspect_procurement_and_contracts', $toolNames, true) => 'procurement_contracts',
+            in_array('inspect_stockrooms_and_transfers', $toolNames, true) => 'stockrooms',
+            in_array('inspect_audit_activity', $toolNames, true) => 'governance_audit',
             in_array('inspect_software_licenses', $toolNames, true) => 'software_licenses',
             in_array('inspect_mismatches_and_capacity', $toolNames, true) => 'fleet_mismatches',
             in_array('inspect_maintenance_and_warranties', $toolNames, true) => 'maintenance_health',
@@ -540,14 +662,20 @@ class FleetAiAssistantService
             'attachments' => '[]',
             'tool_calls' => '[]',
             'tool_results' => '[]',
-            'usage' => '[]',
-            'meta' => (string) json_encode([
+            'usage' => (string) json_encode($result['usage'] ?? []),
+            'meta' => (string) json_encode(array_filter([
                 'category' => $result['category'] ?? 'general_itam',
                 'source' => $result['source'] ?? 'local_db_engine',
+                'model_label' => $result['model_label'] ?? null,
+                'thinking_level' => $result['thinking_level'] ?? null,
+                'failover_used' => (bool) ($result['failover_used'] ?? false),
+                'interaction_id' => $result['interaction_id'] ?? null,
+                'usage' => $result['usage'] ?? null,
+                'a2ui' => $result['a2ui'] ?? null,
                 'tool_trace' => $result['tool_trace'] ?? [],
                 'data_cards' => $result['data_cards'] ?? [],
                 'suggested_followups' => $result['suggested_followups'] ?? [],
-            ]),
+            ], static fn (mixed $v): bool => $v !== null)),
             'approval_state' => null,
             'created_at' => $now->copy()->addMillisecond(),
             'updated_at' => $now->copy()->addMillisecond(),
@@ -606,6 +734,32 @@ class FleetAiAssistantService
             ->all();
     }
 
+    /**
+     * Load the most recent valid Gemini Interactions API ID from a thread (retained for 24h on free tier).
+     */
+    protected function loadLatestInteractionId(string $conversationId): ?string
+    {
+        if (! Schema::hasTable($this->messagesTable())) {
+            return null;
+        }
+
+        $latest = ConversationMessage::query()
+            ->where('conversation_id', $conversationId)
+            ->where('role', 'assistant')
+            ->where('created_at', '>=', now()->subHours(20))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $latest || ! is_array($latest->meta)) {
+            return null;
+        }
+
+        $interactionId = $latest->meta['interaction_id'] ?? null;
+
+        return is_string($interactionId) && trim($interactionId) !== '' ? trim($interactionId) : null;
+    }
+
     protected function verifyOwnedConversationId(User $user, string $conversationId): ?string
     {
         if (! Schema::hasTable($this->conversationsTable())) {
@@ -631,6 +785,21 @@ class FleetAiAssistantService
         }
 
         return match ($category) {
+            'stockrooms' => [
+                'Which stockrooms are currently below minimum stock threshold?',
+                'Are there any hardware transfers currently in transit?',
+                'How many idle devices do we currently have in inventory?',
+            ],
+            'procurement_contracts' => [
+                'Which contracts are expiring within the next 60 days?',
+                'Show open or pending purchase orders and vendor status',
+                'What is our total fleet acquisition cost and current book value?',
+            ],
+            'governance_audit' => [
+                'Show recent audit trail changes in the last 7 days',
+                'Which employees are using low end specs?',
+                'Which contracts are expiring within the next 60 days?',
+            ],
             'software_licenses' => [
                 'Which software licenses are expiring soon?',
                 'Which employees are using low end specs?',
@@ -642,9 +811,9 @@ class FleetAiAssistantService
                 'Show software license seat utilization and upcoming renewals',
             ],
             'financials' => [
+                'Show open or pending purchase orders and vendor status',
                 'Show software license seat utilization and upcoming renewals',
                 'Which employees are using low end specs?',
-                'How many idle devices do we currently have in inventory?',
             ],
             default => $this->getDefaultFollowups($user),
         };
@@ -677,7 +846,15 @@ class FleetAiAssistantService
     protected function buildFleetDataFingerprint(): string
     {
         $parts = [];
-        foreach ([Device::class, Employee::class, SoftwareLicense::class, MaintenanceLog::class] as $modelClass) {
+        foreach ([
+            Device::class,
+            Employee::class,
+            SoftwareLicense::class,
+            MaintenanceLog::class,
+            Stockroom::class,
+            Contract::class,
+            PurchaseOrder::class,
+        ] as $modelClass) {
             $stats = $modelClass::query()
                 ->selectRaw('COUNT(*) as total_count, MAX(id) as max_id, MAX(updated_at) as last_updated')
                 ->first();

@@ -3,9 +3,14 @@
 namespace App\Services\FleetAssistant;
 
 use App\Enums\UserRole;
+use App\Models\Contract;
 use App\Models\Device;
+use App\Models\PurchaseOrder;
 use App\Models\SoftwareLicense;
+use App\Models\Stockroom;
+use App\Models\StockroomTransfer;
 use App\Models\User;
+use App\Models\Vendor;
 
 class DeterministicFleetQueryResolver
 {
@@ -56,6 +61,20 @@ class DeterministicFleetQueryResolver
 
         if ($this->matchesKeywords($lower, ['license', 'licenses', 'saas', 'subscription', 'seat', 'seats', 'figma', 'microsoft 365', 'adobe', 'jetbrains', 'slack', 'github', 'crowdstrike', 'okta'])) {
             return $this->resolveSoftwareLicensesQuery($lower, $canViewFinancials, $user);
+        }
+
+        if ($this->matchesKeywords($lower, ['stockrooms', 'stockroom', 'low stock', 'low-stock', 'transfer', 'transfers', 'in transit', 'in-transit'])) {
+            if (! str_contains($lower, 'idle devices') && ! str_contains($lower, 'how many idle')) {
+                return $this->resolveStockroomsAndTransfersQuery($user);
+            }
+        }
+
+        if ($this->matchesKeywords($lower, ['purchase order', 'purchase orders', 'vendor', 'vendors', 'procurement']) && ! str_contains($lower, 'book value') && ! str_contains($lower, 'acquisition cost')) {
+            return $this->resolveProcurementQuery($canViewFinancials, $user);
+        }
+
+        if ($this->matchesKeywords($lower, ['contract', 'contracts', 'msa', 'ela', 'auto-renew', 'opt-out', 'notice window']) && ! $this->matchesKeywords($lower, ['warranty', 'warranties'])) {
+            return $this->resolveContractsQuery($canViewFinancials, $user);
         }
 
         $categoryResolution = $this->resolveCategoryQuery($lower, $catalog, $user);
@@ -1842,5 +1861,202 @@ class DeterministicFleetQueryResolver
         }
 
         return false;
+    }
+
+    protected function resolveStockroomsAndTransfersQuery(?User $user = null): array
+    {
+        $stockrooms = Stockroom::query()
+            ->withCount([
+                'devices',
+                'devices as available_devices_count' => fn ($q) => $q
+                    ->where('status', 'available')
+                    ->whereNotIn('condition', ['needs_repair', 'retired']),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        $transfers = StockroomTransfer::with(['device', 'fromStockroom', 'toStockroom'])
+            ->where('status', 'in_transit')
+            ->orderByDesc('shipped_at')
+            ->limit(6)
+            ->get();
+
+        $lowStockCount = 0;
+        $rows = [];
+        $cards = [];
+
+        foreach ($stockrooms as $hub) {
+            $available = (int) ($hub->available_devices_count ?? 0);
+            $threshold = (int) $hub->min_stock_threshold;
+            $isLow = (bool) $hub->is_active && $available < $threshold;
+            if ($isLow) {
+                $lowStockCount++;
+            }
+
+            $statusBadge = $isLow ? 'Low Stock' : 'Healthy';
+            $rows[] = "| {$hub->name} (`{$hub->code}`) | {$hub->location} | {$available} / {$hub->devices_count} | {$threshold} | {$statusBadge} |";
+
+            if (count($cards) < 6) {
+                $cards[] = [
+                    'type' => 'stockroom',
+                    'id' => $hub->id,
+                    'asset_tag' => $hub->code ?: 'HUB',
+                    'name' => $hub->name,
+                    'specs' => "{$available} available / {$hub->devices_count} total · Min {$threshold}",
+                    'location' => $hub->location,
+                    'status' => $isLow ? 'low_stock' : 'healthy',
+                    'action_url' => '/stockrooms',
+                    'meta' => $statusBadge,
+                ];
+            }
+        }
+
+        $answer = "### Physical Stockrooms & Transfers\n\n"
+            ."Tracking **{$stockrooms->count()} stockroom hubs** ({$lowStockCount} below minimum threshold) and **{$transfers->count()} active in-transit transfers**.\n\n";
+
+        if (! empty($rows)) {
+            $answer .= "| Hub | Location | Available / Total | Min Threshold | Health |\n"
+                ."| --- | --- | --- | --- | --- |\n"
+                .implode("\n", $rows);
+        }
+
+        if ($transfers->isNotEmpty()) {
+            $answer .= "\n\n**In-Transit Hardware Transfers:**\n";
+            foreach ($transfers as $t) {
+                $tag = $t->device?->asset_tag ?? 'Asset';
+                $from = $t->fromStockroom?->name ?? 'Origin';
+                $to = $t->toStockroom?->name ?? 'Destination';
+                $answer .= "- `{$tag}`: {$from} → {$to}\n";
+            }
+        }
+
+        return $this->withToolTrace([
+            'success' => true,
+            'answer' => trim($answer),
+            'category' => 'stockrooms',
+            'data_cards' => $cards,
+            'suggested_followups' => [
+                'How many idle devices do we currently have in inventory?',
+                'Show open or pending purchase orders and vendor status',
+                'Which contracts are expiring within the next 60 days?',
+            ],
+        ], 'inspect_stockrooms_and_transfers', 'Local DB · Stockrooms & Transfers', "{$stockrooms->count()} hubs · {$transfers->count()} in transit");
+    }
+
+    protected function resolveProcurementQuery(bool $canViewFinancials, ?User $user = null): array
+    {
+        $orders = PurchaseOrder::with(['vendor', 'items'])
+            ->orderByDesc('order_date')
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+
+        $vendorCount = Vendor::count();
+        $openCount = PurchaseOrder::whereNotIn('status', ['received', 'cancelled'])->count();
+        $rows = [];
+        $cards = [];
+
+        foreach ($orders as $po) {
+            $ordered = (int) $po->items->sum('quantity');
+            $received = (int) $po->items->sum('received_quantity');
+            $amountCell = $canViewFinancials ? '₱'.number_format((float) $po->total_amount, 2) : 'Restricted';
+            $statusLabel = ucwords(str_replace('_', ' ', (string) $po->status));
+
+            $rows[] = "| `{$po->po_number}` | {$po->title} | ".($po->vendor?->name ?? '—')." | {$received}/{$ordered} | {$statusLabel} | {$amountCell} |";
+
+            if (count($cards) < 6) {
+                $cards[] = [
+                    'type' => 'procurement',
+                    'id' => $po->id,
+                    'asset_tag' => $po->po_number,
+                    'name' => $po->title,
+                    'specs' => ($po->vendor?->name ?? 'Vendor')." · {$received}/{$ordered} received",
+                    'location' => $po->department ?: 'Procurement',
+                    'status' => $po->status,
+                    'action_url' => '/procurement',
+                    'meta' => $statusLabel,
+                ];
+            }
+        }
+
+        $answer = "### Procurement & Approved Vendors\n\n"
+            ."Tracking **{$orders->count()} recent purchase orders** (**{$openCount} open**) across **{$vendorCount} vendors**.\n\n";
+
+        if (! empty($rows)) {
+            $answer .= "| PO # | Title | Vendor | Received | Status | Amount |\n"
+                ."| --- | --- | --- | --- | --- | --- |\n"
+                .implode("\n", $rows);
+        }
+
+        return $this->withToolTrace([
+            'success' => true,
+            'answer' => trim($answer),
+            'category' => 'procurement_contracts',
+            'data_cards' => $cards,
+            'suggested_followups' => [
+                'Which contracts are expiring within the next 60 days?',
+                'Which stockrooms are currently below minimum stock threshold?',
+                'How many idle devices do we currently have in inventory?',
+            ],
+        ], 'inspect_procurement_and_contracts', 'Local DB · Procurement', "{$openCount} open POs · {$vendorCount} vendors");
+    }
+
+    protected function resolveContractsQuery(bool $canViewFinancials, ?User $user = null): array
+    {
+        $contracts = Contract::with('vendor')
+            ->orderBy('end_date')
+            ->orderBy('id')
+            ->limit(12)
+            ->get();
+
+        $expiringCount = $contracts->filter(
+            fn (Contract $c): bool => $c->days_until_expiry !== null && $c->days_until_expiry >= 0 && $c->days_until_expiry <= 60
+        )->count();
+
+        $rows = [];
+        $cards = [];
+
+        foreach ($contracts as $c) {
+            $days = $c->days_until_expiry;
+            $termLabel = $c->end_date ? $c->end_date->toDateString().($days !== null ? " ({$days}d)" : '') : 'Open term';
+            $valCell = $canViewFinancials ? '₱'.number_format((float) $c->annual_value, 2) : 'Restricted';
+
+            $rows[] = "| `{$c->contract_number}` | {$c->title} | ".strtoupper((string) $c->contract_type)." | {$termLabel} | ".ucfirst(str_replace('_', ' ', (string) $c->status))." | {$valCell} |";
+
+            if (count($cards) < 6) {
+                $cards[] = [
+                    'type' => 'contract',
+                    'id' => $c->id,
+                    'asset_tag' => $c->contract_number,
+                    'name' => $c->title,
+                    'specs' => ($c->vendor?->name ?? 'Vendor').' · '.strtoupper((string) $c->contract_type),
+                    'location' => $c->end_date ? "Ends {$c->end_date->toDateString()}" : 'Open term',
+                    'status' => $c->status,
+                    'action_url' => '/contracts',
+                    'meta' => $days !== null ? ($days < 0 ? abs($days).'d overdue' : "{$days}d left") : 'Active',
+                ];
+            }
+        }
+
+        $answer = "### Vendor & Support Contracts\n\n"
+            ."Tracking **{$contracts->count()} enterprise contracts** (**{$expiringCount} expiring within 60 days**).\n\n";
+
+        if (! empty($rows)) {
+            $answer .= "| Contract # | Title | Type | End Date | Status | Annual Value |\n"
+                ."| --- | --- | --- | --- | --- | --- |\n"
+                .implode("\n", $rows);
+        }
+
+        return $this->withToolTrace([
+            'success' => true,
+            'answer' => trim($answer),
+            'category' => 'procurement_contracts',
+            'data_cards' => $cards,
+            'suggested_followups' => [
+                'Show open or pending purchase orders and vendor status',
+                'Which hardware warranties expire in the next 60 days?',
+                'Show software license seat utilization and upcoming renewals',
+            ],
+        ], 'inspect_procurement_and_contracts', 'Local DB · Contracts', "{$contracts->count()} contracts · {$expiringCount} renewing");
     }
 }

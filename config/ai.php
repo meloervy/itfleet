@@ -107,7 +107,9 @@ return [
             'driver' => 'gemini',
             'key' => env('GEMINI_API_KEY'),
             'url' => env('GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta/'),
+            'interactions_url' => env('GEMINI_INTERACTIONS_URL', 'https://generativelanguage.googleapis.com/v1/interactions'),
             'thinking_level' => env('GEMINI_THINKING_LEVEL', 'low'),
+            'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
             'models' => [
                 'text' => [
                     'default' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),

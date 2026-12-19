@@ -254,11 +254,11 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                                     <button
                                         type="button"
                                         onClick={openAssistant}
-                                        aria-label="Open AI Assistant"
+                                        aria-label="Open Fleet Assistant"
                                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#026eff]/50 dark:hover:border-sky-500/40 transition cursor-pointer"
                                     >
                                         <RiSparklingLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400 shrink-0" />
-                                        <span className="hidden sm:inline">AI Copilot</span>
+                                        <span className="hidden sm:inline">Fleet Assistant</span>
                                         <kbd className="hidden md:inline text-[10px] font-mono px-1 py-0.2 rounded bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-400">
                                             ⌘K
                                         </kbd>
