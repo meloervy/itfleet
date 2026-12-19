@@ -8,11 +8,13 @@ use App\Models\Employee;
 use App\Models\LifecycleEvent;
 use App\Services\AuditLogService;
 use App\Services\MatchingService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CustodyController extends Controller
 {
@@ -301,5 +303,28 @@ class CustodyController extends Controller
         );
 
         return redirect()->back()->with('success', "{$device->asset_tag} checked in and moved to ".str_replace('_', ' ', $validated['return_destination']).'.');
+    }
+
+    /**
+     * Download a printable PDF Custody & Handover Receipt for a specific assignment.
+     */
+    public function receiptPdf(Assignment $assignment): HttpResponse
+    {
+        $assignment->load([
+            'device:id,asset_tag,serial_number,barcode,brand,model,device_type,location,condition,status,warranty_expiry',
+            'employee:id,name,department,role_profile_id',
+            'employee.roleProfile:id,name',
+            'checkedOutBy:id,name',
+            'checkedInBy:id,name',
+        ]);
+
+        $pdf = Pdf::loadView('reports.custody_receipt', [
+            'assignment' => $assignment,
+            'generatedAt' => now()->format('F j, Y, g:i A'),
+        ])->setPaper('a4', 'portrait');
+
+        $tag = preg_replace('/[^A-Za-z0-9\-_]/', '', (string) ($assignment->device?->asset_tag ?? 'asset'));
+
+        return $pdf->download("itfleet-custody-receipt-{$tag}-{$assignment->id}.pdf");
     }
 }

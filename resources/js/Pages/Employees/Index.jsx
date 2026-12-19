@@ -786,6 +786,11 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                                                                     (GDPR Anonymized)
                                                                 </span>
                                                             )}
+                                                            {emp.offboarded_at && (
+                                                                <span className="px-1.5 py-0.5 rounded-sm border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-[10px] font-medium text-zinc-600 dark:text-zinc-300">
+                                                                    Offboarded
+                                                                </span>
+                                                            )}
                                                         </div>
                                                         {emp.notes && (
                                                             <div
@@ -867,6 +872,23 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                                                                 </button>
                                                             )}
                                                         </div>
+                                                    </div>
+                                                ) : emp.offboarded_at ? (
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
+                                                            Offboarded
+                                                        </span>
+                                                        {activeLicenses.length > 0 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setCustodyTargetId(emp.id)}
+                                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                                                            >
+                                                                <RiKey2Line className="w-3 h-3" />
+                                                                <span>{activeLicenses.length} lic</span>
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     <div className="flex flex-wrap items-center gap-2">

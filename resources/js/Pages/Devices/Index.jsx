@@ -564,6 +564,14 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
                                                         <div className="font-medium text-zinc-900 dark:text-zinc-100 text-xs truncate max-w-[185px]">
                                                             {device.active_assignment.employee.name}
                                                         </div>
+                                                    ) : device.status === 'retired' ? (
+                                                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                                                            <span>Decommissioned</span>
+                                                        </span>
+                                                    ) : device.status === 'in_repair' ? (
+                                                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                                                            <span>In Maintenance</span>
+                                                        </span>
                                                     ) : (
                                                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                                                             <RiCheckboxCircleLine className="w-3.5 h-3.5 shrink-0" />
@@ -689,6 +697,14 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
                                             {device.active_assignment?.employee ? (
                                                 <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate block max-w-[160px]">
                                                     {device.active_assignment.employee.name}
+                                                </span>
+                                            ) : device.status === 'retired' ? (
+                                                <span className="text-zinc-500 dark:text-zinc-400 font-medium">
+                                                    Decommissioned
+                                                </span>
+                                            ) : device.status === 'in_repair' ? (
+                                                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                                    In Maintenance
                                                 </span>
                                             ) : (
                                                 <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">

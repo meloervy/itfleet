@@ -391,6 +391,7 @@ class DeviceController extends Controller
         Gate::authorize('retire', $device);
 
         $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'in:end_of_life,hardware_failure,lost_or_stolen,sold_or_donated,other'],
             'sanitization_certificate' => ['nullable', 'string', 'max:255'],
             'loss_incident_id' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -416,12 +417,30 @@ class DeviceController extends Controller
 
         $device->update($updates);
 
+        $reasonLabel = match ($validated['reason'] ?? null) {
+            'end_of_life' => 'End of Life / Refresh Cycle',
+            'hardware_failure' => 'Hardware Failure (Beyond Economical Repair)',
+            'lost_or_stolen' => 'Lost / Stolen Write-Off',
+            'sold_or_donated' => 'Sold / Donated / E-Waste Recycled',
+            'other' => 'Other Decommission',
+            default => null,
+        };
+
+        $noteParts = array_filter([
+            $reasonLabel ? "Reason: {$reasonLabel}." : null,
+            ! empty($validated['sanitization_certificate']) ? "Sanitization Cert: {$validated['sanitization_certificate']}." : null,
+            ! empty($validated['loss_incident_id']) ? "Incident/Disposal Ref: {$validated['loss_incident_id']}." : null,
+            ! empty($validated['notes']) ? trim((string) $validated['notes']) : null,
+        ]);
+
         LifecycleEvent::create([
             'device_id' => $device->id,
             'from_stage' => $oldStage,
             'to_stage' => 'retirement',
             'changed_by_user_id' => auth()->id(),
-            'notes' => $validated['notes'] ?? 'Asset decommissioned and retired from active fleet.',
+            'notes' => $noteParts !== []
+                ? implode(' ', $noteParts)
+                : 'Asset decommissioned and retired from active fleet.',
         ]);
 
         return back()->with('success', "Device {$device->asset_tag} has been retired.");

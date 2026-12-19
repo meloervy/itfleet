@@ -13,6 +13,7 @@ import {
     RiCloseLine,
     RiComputerLine,
     RiExchangeBoxLine,
+    RiFileDownloadLine,
     RiHistoryLine,
     RiLoginBoxLine,
     RiLogoutBoxLine,
@@ -363,12 +364,19 @@ export default function CustodyIndex({
                                                     <td className="py-3 px-4">
                                                         {asg.device ? (
                                                             <>
-                                                                <Link
-                                                                    href={route('devices.show', asg.device.id)}
-                                                                    className="font-mono font-semibold text-[#026eff] dark:text-sky-400 hover:underline"
-                                                                >
-                                                                    {asg.device.asset_tag}
-                                                                </Link>
+                                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                                    <Link
+                                                                        href={route('devices.show', asg.device.id)}
+                                                                        className="font-mono font-semibold text-[#026eff] dark:text-sky-400 hover:underline"
+                                                                    >
+                                                                        {asg.device.asset_tag}
+                                                                    </Link>
+                                                                    {asg.device.status === 'in_repair' && (
+                                                                        <span className="px-1.5 py-0.5 rounded-sm border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-[10px] font-medium">
+                                                                            In Repair
+                                                                        </span>
+                                                                    )}
+                                                                </div>
                                                                 <div className="font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
                                                                     {asg.device.brand} {asg.device.model}
                                                                 </div>
@@ -445,14 +453,24 @@ export default function CustodyIndex({
 
                                                     <td className="py-3 px-4 text-right">
                                                         {isAdminOrManager ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openCheckinModal(asg)}
-                                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition cursor-pointer"
-                                                            >
-                                                                <RiLoginBoxLine className="w-3.5 h-3.5" />
-                                                                <span>Check In</span>
-                                                            </button>
+                                                            <div className="inline-flex items-center gap-1.5">
+                                                                <a
+                                                                    href={route('custody.receipt', asg.id)}
+                                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-500 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition"
+                                                                    title="Download Custody Receipt PDF"
+                                                                >
+                                                                    <RiFileDownloadLine className="w-3.5 h-3.5" />
+                                                                    <span>Receipt</span>
+                                                                </a>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openCheckinModal(asg)}
+                                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition cursor-pointer"
+                                                                >
+                                                                    <RiLoginBoxLine className="w-3.5 h-3.5" />
+                                                                    <span>Check In</span>
+                                                                </button>
+                                                            </div>
                                                         ) : (
                                                             <Link
                                                                 href={asg.device ? route('devices.show', asg.device.id) : '#'}
@@ -485,12 +503,13 @@ export default function CustodyIndex({
                                         <th className="py-2.5 px-4">Checked Out</th>
                                         <th className="py-2.5 px-4">Checked In</th>
                                         <th className="py-2.5 px-4">Return Inspection</th>
+                                        {isAdminOrManager && <th className="py-2.5 px-4 text-right">Action</th>}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                                     {recent_history.length === 0 ? (
                                         <tr>
-                                            <td colSpan="5" className="py-12 text-center text-zinc-400">
+                                            <td colSpan={isAdminOrManager ? 6 : 5} className="py-12 text-center text-zinc-400">
                                                 No completed check-ins recorded yet.
                                             </td>
                                         </tr>
@@ -541,6 +560,18 @@ export default function CustodyIndex({
                                                         <div className="text-[11px] text-zinc-400 mt-1">{item.checkin_notes}</div>
                                                     )}
                                                 </td>
+                                                {isAdminOrManager && (
+                                                    <td className="py-3 px-4 text-right">
+                                                        <a
+                                                            href={route('custody.receipt', item.id)}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-500 text-xs font-medium text-zinc-700 dark:text-zinc-200 transition"
+                                                            title="Download Return Custody Receipt PDF"
+                                                        >
+                                                            <RiFileDownloadLine className="w-3.5 h-3.5" />
+                                                            <span>Receipt</span>
+                                                        </a>
+                                                    </td>
+                                                )}
                                             </tr>
                                         ))
                                     )}

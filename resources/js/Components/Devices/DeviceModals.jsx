@@ -3,7 +3,7 @@ import CustomSelect from '@/Components/CustomSelect';
 import { Link } from '@inertiajs/react';
 import axios from 'axios';
 import { useEffect, useState } from 'react';
-import { RiAlertLine, RiCheckLine, RiCloseLine, RiExchangeLine, RiSparklingLine } from 'react-icons/ri';
+import { RiAlertLine, RiArchiveLine, RiCheckLine, RiCloseLine, RiExchangeLine, RiSparklingLine } from 'react-icons/ri';
 
 const inputClasses =
     'mt-1.5 w-full text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0 transition';
@@ -572,6 +572,142 @@ export function ReclaimDeviceModal({ show, device, onClose, onSuccess }) {
                         </div>
                     </div>
                 )}
+            </div>
+        </div>
+    );
+}
+
+export function RetireDeviceModal({
+    show,
+    device,
+    data,
+    setData,
+    errors = {},
+    processing,
+    onClose,
+    onSubmit,
+}) {
+    if (!show) return null;
+
+    return (
+        <div className="fixed inset-0 z-50 bg-zinc-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-zinc-900 rounded-sm max-w-lg w-full p-6 border border-zinc-300 dark:border-zinc-700 text-xs">
+                <div className="flex items-start justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800 gap-3">
+                    <div>
+                        <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                            <RiArchiveLine className="w-4 h-4 text-rose-500" />
+                            <span>Retire &amp; Decommission Asset</span>
+                        </h3>
+                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            {device.asset_tag} &bull; {device.brand} {device.model}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close retire modal"
+                        className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition cursor-pointer p-1 rounded-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    >
+                        <RiCloseLine className="w-4 h-4" />
+                    </button>
+                </div>
+
+                <form onSubmit={onSubmit} className="space-y-4 mt-4">
+                    <div className="p-3 rounded-sm bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
+                        Retiring releases any active custodian assignment, marks the asset decommissioned, and preserves its full financial and audit history.
+                    </div>
+
+                    <div>
+                        <label htmlFor="retire-reason" className={labelClasses}>
+                            Retirement Reason *
+                        </label>
+                        <select
+                            id="retire-reason"
+                            name="reason"
+                            value={data.reason}
+                            onChange={(e) => setData('reason', e.target.value)}
+                            className={inputClasses}
+                            required
+                        >
+                            <option value="end_of_life">End of Life / Refresh Cycle</option>
+                            <option value="hardware_failure">Hardware Failure (Beyond Repair)</option>
+                            <option value="lost_or_stolen">Lost / Stolen Write-Off</option>
+                            <option value="sold_or_donated">Sold / Donated / E-Waste Recycled</option>
+                            <option value="other">Other Decommission</option>
+                        </select>
+                        {errors.reason && <p className="text-rose-600 mt-1">{errors.reason}</p>}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label htmlFor="retire-cert" className={labelClasses}>
+                                Sanitization Certificate
+                            </label>
+                            <input
+                                id="retire-cert"
+                                name="sanitization_certificate"
+                                type="text"
+                                value={data.sanitization_certificate}
+                                onChange={(e) => setData('sanitization_certificate', e.target.value)}
+                                placeholder="e.g. NIST-800-88-2026-042"
+                                className={inputClasses}
+                            />
+                            {errors.sanitization_certificate && (
+                                <p className="text-rose-600 mt-1">{errors.sanitization_certificate}</p>
+                            )}
+                        </div>
+                        <div>
+                            <label htmlFor="retire-incident" className={labelClasses}>
+                                Disposal / Incident Ref
+                            </label>
+                            <input
+                                id="retire-incident"
+                                name="loss_incident_id"
+                                type="text"
+                                value={data.loss_incident_id}
+                                onChange={(e) => setData('loss_incident_id', e.target.value)}
+                                placeholder="e.g. EWASTE-2026-12"
+                                className={inputClasses}
+                            />
+                            {errors.loss_incident_id && (
+                                <p className="text-rose-600 mt-1">{errors.loss_incident_id}</p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label htmlFor="retire-notes" className={labelClasses}>
+                            Retirement &amp; Disposal Notes
+                        </label>
+                        <textarea
+                            id="retire-notes"
+                            name="notes"
+                            rows={3}
+                            value={data.notes}
+                            onChange={(e) => setData('notes', e.target.value)}
+                            placeholder="e.g. Swollen battery; drive wiped and chassis handed over to certified e-waste recycler..."
+                            className={inputClasses}
+                        />
+                        {errors.notes && <p className="text-rose-600 mt-1">{errors.notes}</p>}
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-3.5 py-2 rounded-sm border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 font-medium transition cursor-pointer"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="px-4 py-2 rounded-sm border border-rose-600 bg-rose-600 hover:bg-rose-700 text-white font-medium transition cursor-pointer disabled:opacity-50"
+                        >
+                            {processing ? 'Retiring...' : 'Confirm Retirement'}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     );

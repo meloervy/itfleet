@@ -9,12 +9,14 @@ use App\Models\LifecycleEvent;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\SoftwareLicense;
+use App\Models\Stockroom;
 use App\Models\Vendor;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -107,6 +109,11 @@ class ProcurementController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'code', 'category']);
 
+        $stockroomOptions = Stockroom::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'location']);
+
         $stats = [
             'open_orders' => PurchaseOrder::whereIn('status', ['draft', 'submitted', 'approved', 'ordered', 'partially_received'])->count(),
             'pending_approval' => PurchaseOrder::where('status', 'submitted')->count(),
@@ -122,6 +129,7 @@ class ProcurementController extends Controller
             'orders' => $orders,
             'vendors' => $vendors,
             'vendor_options' => $allVendors,
+            'stockroom_options' => $stockroomOptions,
             'stats' => $stats,
             'filters' => [
                 'tab' => $tab,
@@ -335,12 +343,29 @@ class ProcurementController extends Controller
         $validated = $request->validate([
             'quantities' => ['nullable', 'array'],
             'quantities.*' => ['integer', 'min:0'],
+            'stockroom_id' => ['nullable', 'integer', 'exists:stockrooms,id'],
             'location' => ['nullable', 'string', 'max:120'],
+            'serials' => ['nullable', 'array'],
+            'serials.*' => ['nullable', 'array'],
+            'serials.*.*' => ['nullable', 'string', 'max:120'],
+            'barcodes' => ['nullable', 'array'],
+            'barcodes.*' => ['nullable', 'array'],
+            'barcodes.*.*' => ['nullable', 'string', 'max:120'],
         ]);
 
         $purchaseOrder->load(['items', 'vendor']);
-        $location = trim((string) ($validated['location'] ?? 'Central Receiving Stockroom')) ?: 'Central Receiving Stockroom';
+        $stockroom = ! empty($validated['stockroom_id'])
+            ? Stockroom::find((int) $validated['stockroom_id'])
+            : null;
+        $rawLocation = trim((string) ($validated['location'] ?? ''));
+        $location = ($rawLocation !== '' && ($stockroom === null || $rawLocation !== 'Central Receiving Stockroom'))
+            ? $rawLocation
+            : ($stockroom?->location ?: $stockroom?->name ?: 'Central Receiving Stockroom');
         $requestedQuantities = $validated['quantities'] ?? null;
+        $submittedSerials = $validated['serials'] ?? [];
+        $submittedBarcodes = $validated['barcodes'] ?? [];
+
+        $this->validateUniqueReceivingIdentifiers($purchaseOrder, $requestedQuantities, $submittedSerials, $submittedBarcodes);
 
         $createdAssets = [];
         $createdLicenses = [];
@@ -348,7 +373,10 @@ class ProcurementController extends Controller
         DB::transaction(function () use (
             $purchaseOrder,
             $requestedQuantities,
+            $stockroom,
             $location,
+            $submittedSerials,
+            $submittedBarcodes,
             $request,
             &$createdAssets,
             &$createdLicenses
@@ -376,15 +404,22 @@ class ProcurementController extends Controller
                         : 'laptop';
                     $isCompute = in_array($deviceType, Device::COMPUTE_TYPES, true);
                     $specs = is_array($item->specs) ? $item->specs : [];
+                    $itemSerials = $submittedSerials[(string) $item->id] ?? [];
+                    $itemBarcodes = $submittedBarcodes[(string) $item->id] ?? [];
 
                     for ($i = 0; $i < $toReceive; $i++) {
                         $tag = $this->generateReceivedAssetTag($deviceType);
+                        $unitSerial = trim((string) ($itemSerials[$i] ?? ''));
+                        $unitBarcode = trim((string) ($itemBarcodes[$i] ?? ''));
 
                         $device = Device::create([
                             'asset_tag' => $tag,
+                            'serial_number' => $unitSerial !== '' ? $unitSerial : null,
+                            'barcode' => $unitBarcode !== '' ? $unitBarcode : null,
                             'device_type' => $deviceType,
                             'brand' => $item->brand ?: 'Enterprise OEM',
                             'model' => $item->model,
+                            'stockroom_id' => $stockroom?->id,
                             'location' => $location,
                             'cpu' => $isCompute ? ($specs['cpu'] ?? 'Enterprise Standard Processor') : null,
                             'cpu_tier' => $isCompute ? ($specs['cpu_tier'] ?? 'mid') : null,
@@ -467,6 +502,7 @@ class ProcurementController extends Controller
             subjectLabel: "{$purchaseOrder->po_number} ({$purchaseOrder->title})",
             metadata: [
                 'status' => $purchaseOrder->fresh()->status,
+                'stockroom_id' => $stockroom?->id,
                 'location' => $location,
                 'created_assets' => $createdAssets,
                 'created_licenses' => $createdLicenses,
@@ -478,6 +514,73 @@ class ProcurementController extends Controller
             'success',
             "Received {$purchaseOrder->po_number}: ".count($createdAssets).' hardware asset(s) and '.count($createdLicenses).' license contract(s) added to inventory.'
         );
+    }
+
+    /**
+     * Ensure any optional serial numbers or barcodes submitted at PO receiving are unique in the payload and database.
+     *
+     * @param  array<string|int, int>|null  $requestedQuantities
+     * @param  array<string|int, array<int, string|null>>  $submittedSerials
+     * @param  array<string|int, array<int, string|null>>  $submittedBarcodes
+     */
+    private function validateUniqueReceivingIdentifiers(
+        PurchaseOrder $purchaseOrder,
+        ?array $requestedQuantities,
+        array $submittedSerials,
+        array $submittedBarcodes
+    ): void {
+        $errors = [];
+        $seenSerials = [];
+        $seenBarcodes = [];
+
+        foreach ($purchaseOrder->items as $item) {
+            if ($item->item_type !== 'hardware') {
+                continue;
+            }
+
+            $remaining = max(0, $item->quantity - $item->received_quantity);
+            $toReceive = $requestedQuantities !== null && array_key_exists((string) $item->id, $requestedQuantities)
+                ? min($remaining, (int) $requestedQuantities[(string) $item->id])
+                : $remaining;
+
+            if ($toReceive <= 0) {
+                continue;
+            }
+
+            $itemKey = (string) $item->id;
+            for ($i = 0; $i < $toReceive; $i++) {
+                $serial = trim((string) ($submittedSerials[$itemKey][$i] ?? ''));
+                $barcode = trim((string) ($submittedBarcodes[$itemKey][$i] ?? ''));
+
+                if ($serial !== '') {
+                    $normalized = mb_strtolower($serial);
+                    if (isset($seenSerials[$normalized])) {
+                        $errors["serials.{$itemKey}.{$i}"] = "Duplicate serial number '{$serial}' in receiving batch.";
+                    } else {
+                        $seenSerials[$normalized] = true;
+                        if (Device::where('serial_number', $serial)->exists()) {
+                            $errors["serials.{$itemKey}.{$i}"] = "Serial number '{$serial}' is already registered in inventory.";
+                        }
+                    }
+                }
+
+                if ($barcode !== '') {
+                    $normalized = mb_strtolower($barcode);
+                    if (isset($seenBarcodes[$normalized])) {
+                        $errors["barcodes.{$itemKey}.{$i}"] = "Duplicate barcode '{$barcode}' in receiving batch.";
+                    } else {
+                        $seenBarcodes[$normalized] = true;
+                        if (Device::where('barcode', $barcode)->exists()) {
+                            $errors["barcodes.{$itemKey}.{$i}"] = "Barcode '{$barcode}' is already registered in inventory.";
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 
     private function generatePoNumber(): string

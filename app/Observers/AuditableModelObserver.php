@@ -118,7 +118,12 @@ class AuditableModelObserver
         }
 
         if ($model instanceof MaintenanceLog) {
-            return "#{$model->id} ({$model->maintenance_type})";
+            $detail = trim(implode(' · ', array_filter([
+                $model->type ? ucfirst((string) $model->type) : null,
+                $model->title ?: null,
+            ])));
+
+            return $detail !== '' ? "#{$model->id} ({$detail})" : "#{$model->id}";
         }
 
         return (string) ($model->getAttribute('name') ?? "#{$model->getKey()}");

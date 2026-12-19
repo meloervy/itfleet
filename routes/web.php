@@ -209,6 +209,7 @@ Route::middleware('auth')->group(function () {
         // Custody Check-In / Check-Out Workflows
         Route::post('/custody/checkout', [CustodyController::class, 'checkout'])->name('custody.checkout');
         Route::post('/custody/{assignment}/checkin', [CustodyController::class, 'checkin'])->whereNumber('assignment')->name('custody.checkin');
+        Route::get('/custody/{assignment}/receipt', [CustodyController::class, 'receiptPdf'])->whereNumber('assignment')->name('custody.receipt');
 
         // Stockrooms & Inter-Stockroom Transfers
         Route::post('/stockrooms', [StockroomController::class, 'store'])->name('stockrooms.store');

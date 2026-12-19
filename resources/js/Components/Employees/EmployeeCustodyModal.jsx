@@ -1,7 +1,7 @@
 import Modal from '@/Components/Modal';
 import SecondaryButton from '@/Components/SecondaryButton';
 import { Link, router } from '@inertiajs/react';
-import { RiCloseLine, RiExchangeLine } from 'react-icons/ri';
+import { RiCloseLine, RiExchangeLine, RiFileDownloadLine } from 'react-icons/ri';
 
 export default function EmployeeCustodyModal({
     custodyTarget,
@@ -69,22 +69,44 @@ export default function EmployeeCustodyModal({
                                             <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 truncate">
                                                 {asg.device?.spec_summary}
                                             </div>
+                                            {Array.isArray(asg.accessories) && asg.accessories.length > 0 && (
+                                                <div className="flex flex-wrap gap-1 mt-1.5">
+                                                    {asg.accessories.map((acc) => (
+                                                        <span
+                                                            key={acc}
+                                                            className="px-1.5 py-0.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300"
+                                                        >
+                                                            {acc}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
 
                                         {isAdminOrManager && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.post(
-                                                        route('employees.unassign', custodyTarget.id),
-                                                        { assignment_id: asg.id },
-                                                        { preserveScroll: true }
-                                                    )
-                                                }
-                                                className="px-2.5 py-1 rounded-md border border-rose-500/25 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer shrink-0"
-                                            >
-                                                Unassign
-                                            </button>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                <a
+                                                    href={route('custody.receipt', asg.id)}
+                                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-500 transition"
+                                                    title="Download Custody Receipt PDF"
+                                                >
+                                                    <RiFileDownloadLine className="w-3 h-3" />
+                                                    <span>Receipt</span>
+                                                </a>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            route('employees.unassign', custodyTarget.id),
+                                                            { assignment_id: asg.id },
+                                                            { preserveScroll: true }
+                                                        )
+                                                    }
+                                                    className="px-2.5 py-1 rounded-md border border-rose-500/25 text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
+                                                >
+                                                    Unassign
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 ))}

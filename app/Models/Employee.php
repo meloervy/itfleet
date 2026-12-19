@@ -21,11 +21,13 @@ class Employee extends Model
         'notes',
         'is_anonymized',
         'anonymized_at',
+        'offboarded_at',
     ];
 
     protected $casts = [
         'is_anonymized' => 'boolean',
         'anonymized_at' => 'datetime',
+        'offboarded_at' => 'datetime',
     ];
 
     protected $attributes = [

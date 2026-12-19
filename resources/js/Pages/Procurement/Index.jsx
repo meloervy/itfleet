@@ -39,6 +39,7 @@ export default function ProcurementIndex({
     orders,
     vendors = [],
     vendor_options = [],
+    stockroom_options = [],
     stats = {},
     filters = {},
 }) {
@@ -79,8 +80,11 @@ export default function ProcurementIndex({
     });
 
     const receiveForm = useForm({
-        location: 'Central Receiving Stockroom',
+        stockroom_id: stockroom_options[0] ? String(stockroom_options[0].id) : '',
+        location: stockroom_options[0]?.location || stockroom_options[0]?.name || 'Central Receiving Stockroom',
         quantities: {},
+        serials: {},
+        barcodes: {},
     });
 
     const vendorForm = useForm({
@@ -173,9 +177,13 @@ export default function ProcurementIndex({
             const rem = Math.max(0, Number(item.quantity) - Number(item.received_quantity || 0));
             initialQuantities[String(item.id)] = rem;
         });
+        const defaultStockroom = stockroom_options[0] || null;
         receiveForm.setData({
-            location: 'Central Receiving Stockroom',
+            stockroom_id: defaultStockroom ? String(defaultStockroom.id) : '',
+            location: defaultStockroom?.location || defaultStockroom?.name || 'Central Receiving Stockroom',
             quantities: initialQuantities,
+            serials: {},
+            barcodes: {},
         });
         setReceiveTarget(order);
     };
@@ -727,6 +735,7 @@ export default function ProcurementIndex({
             <ReceiveOrderModal
                 receiveTarget={receiveTarget}
                 receiveForm={receiveForm}
+                stockroomOptions={stockroom_options}
                 onClose={() => setReceiveTarget(null)}
                 onSubmit={submitReceive}
             />

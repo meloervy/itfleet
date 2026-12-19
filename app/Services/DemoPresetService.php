@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Notifications\ItamAlertNotification;
+use App\Services\FleetAssistant\FleetIndexService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -215,6 +216,12 @@ class DemoPresetService
 
         Cache::forget('fleet_catalog_json');
         ItamTrackingService::flushCache();
+
+        try {
+            app(FleetIndexService::class)->getMasterIndex(forceRefresh: true);
+        } catch (\Throwable) {
+            // Keep preset switch resilient even if index path is read-only
+        }
 
         $meta = $presets[$preset];
 

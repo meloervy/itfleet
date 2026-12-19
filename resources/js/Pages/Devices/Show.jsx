@@ -6,6 +6,7 @@ import DeviceLifecycleStepper from '@/Components/Devices/DeviceLifecycleStepper'
 import {
     LogMaintenanceModal,
     ReclaimDeviceModal,
+    RetireDeviceModal,
     TransitionLifecycleModal,
     UpdateMaintenanceLogModal,
 } from '@/Components/Devices/DeviceModals';
@@ -143,6 +144,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
     const [showLifecycleModal, setShowLifecycleModal] = useState(false);
     const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
     const [showReclaimModal, setShowReclaimModal] = useState(false);
+    const [showRetireModal, setShowRetireModal] = useState(false);
     const [selectedLogToUpdate, setSelectedLogToUpdate] = useState(null);
     const [copiedField, setCopiedField] = useState(null);
     const [fetchingPhoto, setFetchingPhoto] = useState(false);
@@ -265,7 +267,19 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
         restore_to_available: true,
     });
 
-    const { post: postRetire } = useForm();
+    const {
+        data: retireData,
+        setData: setRetireData,
+        post: postRetire,
+        processing: retireProcessing,
+        errors: retireErrors,
+        reset: resetRetire,
+    } = useForm({
+        reason: 'end_of_life',
+        sanitization_certificate: device.sanitization_certificate || '',
+        loss_incident_id: device.loss_incident_id || '',
+        notes: '',
+    });
     const {
         data: assignData,
         setData: setAssignData,
@@ -341,9 +355,23 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
     };
 
     const handleRetire = () => {
-        if (confirm(`Are you sure you want to decommission and retire ${device.asset_tag}? This will release any active employee assignment and move asset to Retirement stage.`)) {
-            postRetire(route('devices.retire', device.id));
-        }
+        setRetireData({
+            reason: 'end_of_life',
+            sanitization_certificate: device.sanitization_certificate || '',
+            loss_incident_id: device.loss_incident_id || '',
+            notes: '',
+        });
+        setShowRetireModal(true);
+    };
+
+    const submitRetire = (e) => {
+        e.preventDefault();
+        postRetire(route('devices.retire', device.id), {
+            onSuccess: () => {
+                setShowRetireModal(false);
+                resetRetire();
+            },
+        });
     };
 
     const handleDelete = () => {
@@ -1072,6 +1100,17 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                 device={device}
                 onClose={() => setShowReclaimModal(false)}
                 onSuccess={() => router.reload({ only: ['device'] })}
+            />
+
+            <RetireDeviceModal
+                show={showRetireModal}
+                device={device}
+                data={retireData}
+                setData={setRetireData}
+                errors={retireErrors}
+                processing={retireProcessing}
+                onClose={() => setShowRetireModal(false)}
+                onSubmit={submitRetire}
             />
         </AuthenticatedLayout>
     );

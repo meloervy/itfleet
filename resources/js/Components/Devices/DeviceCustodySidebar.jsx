@@ -2,9 +2,11 @@ import CustomSelect from '@/Components/CustomSelect';
 import { formatDisplayDate, formatPhp } from '@/lib/formatters';
 import { Link } from '@inertiajs/react';
 import {
+    RiArchiveLine,
     RiCheckLine,
     RiEqualizerLine,
     RiExchangeLine,
+    RiToolsLine,
     RiUser3Line,
 } from 'react-icons/ri';
 
@@ -89,6 +91,30 @@ export default function DeviceCustodySidebar({
                                 </button>
                             </div>
                         )}
+                    </div>
+                ) : device.status === 'retired' ? (
+                    <div className="py-2 text-center space-y-2.5">
+                        <div className="w-9 h-9 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 flex items-center justify-center mx-auto">
+                            <RiArchiveLine className="w-4 h-4" />
+                        </div>
+                        <div>
+                            <div className="font-medium text-zinc-900 dark:text-zinc-100 text-sm">Decommissioned</div>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                Asset retired from active circulation and not assignable.
+                            </p>
+                        </div>
+                    </div>
+                ) : device.status === 'in_repair' ? (
+                    <div className="py-2 text-center space-y-2.5">
+                        <div className="w-9 h-9 rounded-md border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+                            <RiToolsLine className="w-4 h-4" />
+                        </div>
+                        <div>
+                            <div className="font-medium text-zinc-900 dark:text-zinc-100 text-sm">Under Servicing</div>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                Currently in maintenance queue and unavailable for checkout.
+                            </p>
+                        </div>
                     </div>
                 ) : (
                     <div className="py-2 text-center space-y-3">

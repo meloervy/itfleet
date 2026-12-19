@@ -277,6 +277,10 @@ class MatchingService
                 ];
             }
 
+            if (in_array((string) ($details['reason'] ?? ''), ['resignation', 'contract_end'], true)) {
+                $employee->update(['offboarded_at' => $now]);
+            }
+
             $primaryFresh = $primaryDevice ? $primaryDevice->fresh() : null;
             $recirculationMatches = $primaryFresh
                 ? $this->bridgeSwapEngine->findRecirculationMatches($primaryFresh, $employeeId)
