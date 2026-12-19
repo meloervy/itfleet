@@ -18,6 +18,7 @@ use App\Http\Controllers\MismatchController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\RoleProfileController;
 use App\Http\Controllers\SelfServiceController;
 use App\Http\Controllers\SoftwareLicenseController;
@@ -48,6 +49,10 @@ Route::get('/', function (DemoPresetService $demoPresetService) {
 
     return redirect()->route('login');
 });
+
+// Progressive Web App: service worker (root scope, build-versioned) and offline fallback page
+Route::get('/sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.service-worker');
+Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
 
 // Login-Page Demo Sandbox Launcher & Reset (Active only when ITFLEET_DEMO_MODE=true)
 Route::post('/demo/launch', [DemoController::class, 'launch'])->name('demo.launch');

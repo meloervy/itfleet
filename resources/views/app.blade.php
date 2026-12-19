@@ -11,6 +11,14 @@
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
         <link rel="icon" type="image/svg+xml" href="/images/itfleet-mark.svg" />
 
+        <!-- PWA -->
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#026eff">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="ITFleet">
+        <link rel="apple-touch-icon" href="/images/pwa/apple-touch-icon.png">
+
         <!-- Scripts -->
         @routes
         @viteReactRefresh

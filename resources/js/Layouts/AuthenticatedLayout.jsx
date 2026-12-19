@@ -2,6 +2,7 @@ import CommandPalette from '@/Components/CommandPalette';
 import ITFleetLogo from '@/Components/ITFleetLogo';
 import NotificationsDropdown from '@/Components/NotificationsDropdown';
 import SidebarNavigation from '@/Components/SidebarNavigation';
+import { warmOfflinePages } from '@/lib/pwa';
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -67,6 +68,23 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [hasOpenedAssistant, setHasOpenedAssistant] = useState(false);
     const [sessionExpiredNotice, setSessionExpiredNotice] = useState(null);
+    const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine);
+
+    useEffect(() => {
+        const goOffline = () => setIsOffline(true);
+        const goOnline = () => {
+            setIsOffline(false);
+            warmOfflinePages();
+        };
+        window.addEventListener('offline', goOffline);
+        window.addEventListener('online', goOnline);
+        warmOfflinePages();
+
+        return () => {
+            window.removeEventListener('offline', goOffline);
+            window.removeEventListener('online', goOnline);
+        };
+    }, []);
 
     const openAssistant = () => {
         setHasOpenedAssistant(true);
@@ -280,6 +298,15 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                         </div>
                     </div>
                 </div>
+
+                {isOffline && (
+                    <div
+                        role="status"
+                        className="w-full border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-center text-xs font-medium text-amber-800 dark:text-amber-300"
+                    >
+                        You're offline. Showing saved pages; changes can't be saved until you reconnect.
+                    </div>
+                )}
 
                 {/* Flash Alerts */}
                 {flash?.success && (

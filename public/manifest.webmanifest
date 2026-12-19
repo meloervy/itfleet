@@ -1,0 +1,23 @@
+{
+    "name": "ITFleet Asset Management",
+    "short_name": "ITFleet",
+    "description": "Enterprise IT asset management: inventory, custody, procurement, licenses and contracts.",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#fafafa",
+    "theme_color": "#026eff",
+    "categories": ["business", "productivity"],
+    "icons": [
+        { "src": "/images/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/images/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/images/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Dashboard", "url": "/dashboard" },
+        { "name": "Inventory", "url": "/devices" },
+        { "name": "Employees", "url": "/employees" }
+    ]
+}
