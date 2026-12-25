@@ -3,6 +3,7 @@
 namespace App\Ai\Tools;
 
 use App\Models\Device;
+use App\Services\Financial\DepreciationService;
 use App\Services\ItamTrackingService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Contracts\Tool;
@@ -37,7 +38,24 @@ class FleetFinancialsTool implements Tool
         $licenses = $tracking->getSoftwareLicenseSummary();
         $categories = $tracking->getCategoryBreakdown();
 
-        $devices = Device::all(['id', 'asset_tag', 'device_type', 'brand', 'model', 'location', 'purchase_cost', 'purchase_date', 'year_acquired', 'depreciation_rate_percent', 'lifecycle_stage']);
+        $depreciationService = app(DepreciationService::class);
+        $devices = Device::where('status', '!=', 'retired')->get([
+            'id',
+            'asset_tag',
+            'device_type',
+            'brand',
+            'model',
+            'location',
+            'purchase_cost',
+            'purchase_date',
+            'year_acquired',
+            'depreciation_rate_percent',
+            'depreciation_method',
+            'useful_life_years',
+            'salvage_value',
+            'status',
+            'lifecycle_stage',
+        ]);
 
         $locationBreakdown = [];
         $categoryValuation = [];
@@ -45,8 +63,8 @@ class FleetFinancialsTool implements Tool
         foreach ($devices as $device) {
             $loc = $device->location ?: 'Unassigned Location';
             $locKey = trim(explode('-', $loc)[0]);
-            $cost = (float) ($device->purchase_cost ?? config('itam.default_purchase_cost', 65000.00));
-            $book = (float) $device->current_book_value;
+            $cost = $depreciationService->resolveAcquisitionCost($device);
+            $book = $depreciationService->calculateBookValue($device);
 
             if (! isset($locationBreakdown[$locKey])) {
                 $locationBreakdown[$locKey] = ['location' => $locKey, 'units' => 0, 'acquisition_php' => 0.0, 'book_value_php' => 0.0];

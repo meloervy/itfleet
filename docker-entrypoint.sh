@@ -50,11 +50,21 @@ php artisan view:cache
 SERVER_PORT="${PORT:-8080}"
 echo "==> ITFleet is ready! Serving on 0.0.0.0:${SERVER_PORT}..."
 
-# Start background queue worker and scheduler unless explicitly disabled
+# Start supervised background queue worker and scheduler loops unless explicitly disabled
 if [ "${RUN_WORKERS:-true}" != "false" ]; then
-    echo "==> Starting Laravel queue worker and scheduler..."
-    php /app/artisan queue:work --sleep=3 --tries=3 --max-time=3600 &
-    php /app/artisan schedule:work &
+    echo "==> Starting supervised Laravel queue worker and scheduler loops..."
+    (
+        while true; do
+            php /app/artisan queue:work --sleep=3 --tries=3 --max-time=3600 || true
+            sleep 2
+        done
+    ) &
+    (
+        while true; do
+            php /app/artisan schedule:work || true
+            sleep 5
+        done
+    ) &
 fi
 
 # Exec FrankenPHP production server

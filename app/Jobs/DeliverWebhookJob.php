@@ -3,10 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\WebhookSubscription;
+use App\Services\AuditLogService;
+use App\Services\Security\WebhookUrlValidator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Throwable;
 
 class DeliverWebhookJob implements ShouldQueue
@@ -27,10 +30,48 @@ class DeliverWebhookJob implements ShouldQueue
         public array $payload,
     ) {}
 
-    public function handle(): void
+    public function handle(?WebhookUrlValidator $urlValidator = null): void
     {
+        $urlValidator ??= app(WebhookUrlValidator::class);
+
         $subscription = WebhookSubscription::find($this->subscriptionId);
         if (! $subscription || ! $subscription->is_active) {
+            return;
+        }
+
+        try {
+            $urlValidator->assertSafe($subscription->url);
+        } catch (InvalidArgumentException $e) {
+            $subscription->update([
+                'last_triggered_at' => now(),
+                'failure_count' => $subscription->failure_count + 1,
+            ]);
+
+            $this->fail($e);
+
+            return;
+        }
+
+        if (config('itam.demo_mode') && ! config('itam.allow_live_webhooks_in_demo')) {
+            $subscription->update([
+                'last_triggered_at' => now(),
+                'last_status_code' => 200,
+                'failure_count' => 0,
+            ]);
+
+            AuditLogService::record(
+                category: 'system',
+                action: 'webhook.demo_simulated',
+                summary: "Simulated webhook delivery for '{$subscription->name}' ({$this->event}) in demo mode",
+                subject: $subscription,
+                subjectLabel: $subscription->name,
+                metadata: [
+                    'event' => $this->event,
+                    'url' => $subscription->url,
+                    'simulated' => true,
+                ],
+            );
+
             return;
         }
 
@@ -46,6 +87,7 @@ class DeliverWebhookJob implements ShouldQueue
 
         try {
             $response = Http::timeout(10)
+                ->withoutRedirecting()
                 ->withHeaders([
                     'X-ITFleet-Event' => $this->event,
                     'X-ITFleet-Signature' => 'sha256='.$signature,

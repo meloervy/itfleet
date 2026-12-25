@@ -9,6 +9,7 @@ use App\Models\LifecycleEvent;
 use App\Services\Matching\BridgeSwapEngine;
 use App\Services\Matching\DeviceScoringEngine;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MatchingService
 {
@@ -117,13 +118,39 @@ class MatchingService
      */
     public function assignDevice(int $deviceId, int $employeeId, string $source = 'manual_override', ?float $score = null): Assignment
     {
-        return DB::transaction(function () use ($deviceId, $employeeId, $source, $score) {
+        $result = DB::transaction(function () use ($deviceId, $employeeId, $source, $score): array {
             $now = now();
-            $device = Device::findOrFail($deviceId);
+            $device = Device::whereKey($deviceId)->lockForUpdate()->firstOrFail();
 
-            Assignment::where('device_id', $deviceId)
+            if (in_array($device->status, ['retired', 'in_repair'], true) || $device->lifecycle_stage === 'retirement') {
+                throw new \InvalidArgumentException("Cannot assign device {$device->asset_tag}: current status is '{$device->status}'.");
+            }
+
+            $employee = Employee::findOrFail($employeeId);
+
+            if ($employee->offboarded_at !== null || $employee->is_anonymized) {
+                throw new \InvalidArgumentException("Cannot assign hardware to offboarded or anonymized employee {$employee->name}.");
+            }
+
+            $previousHolders = Assignment::with('employee')
+                ->where('device_id', $deviceId)
                 ->whereNull('unassigned_at')
-                ->update(['unassigned_at' => $now]);
+                ->get();
+
+            foreach ($previousHolders as $prevHolder) {
+                $prevHolder->update(['unassigned_at' => $now]);
+
+                if ((int) $prevHolder->employee_id !== $employeeId) {
+                    $prevName = $prevHolder->employee?->name ?? 'previous custodian';
+                    LifecycleEvent::create([
+                        'device_id' => $device->id,
+                        'from_stage' => $device->lifecycle_stage,
+                        'to_stage' => $device->lifecycle_stage,
+                        'changed_by_user_id' => auth()->id(),
+                        'notes' => "Reassigned away from {$prevName} to {$employee->name}.",
+                    ]);
+                }
+            }
 
             if ($device->isComputeDevice()) {
                 $previousComputeAssignments = Assignment::with('device')
@@ -136,22 +163,69 @@ class MatchingService
                 foreach ($previousComputeAssignments as $prevAssignment) {
                     $prevAssignment->update(['unassigned_at' => $now]);
                     if ($prevAssignment->device && $prevAssignment->device->status === 'assigned') {
-                        $prevAssignment->device->update(['status' => 'available']);
+                        $prevStage = $prevAssignment->device->lifecycle_stage;
+                        $prevAssignment->device->update([
+                            'status' => 'available',
+                            'lifecycle_stage' => 'reclaimed',
+                        ]);
+
+                        LifecycleEvent::create([
+                            'device_id' => $prevAssignment->device->id,
+                            'from_stage' => $prevStage,
+                            'to_stage' => 'reclaimed',
+                            'changed_by_user_id' => auth()->id(),
+                            'notes' => "Released from {$employee->name} upon assignment of {$device->asset_tag}.",
+                        ]);
                     }
                 }
             }
 
-            $device->update(['status' => 'assigned']);
+            $fromStage = $device->lifecycle_stage;
+            $updates = ['status' => 'assigned'];
+            if (in_array($fromStage, ['acquisition', 'reclaimed'], true)) {
+                $updates['lifecycle_stage'] = 'deployment';
+            }
+            $device->update($updates);
 
-            return Assignment::create([
+            if (isset($updates['lifecycle_stage']) && $updates['lifecycle_stage'] !== $fromStage) {
+                LifecycleEvent::create([
+                    'device_id' => $device->id,
+                    'from_stage' => $fromStage,
+                    'to_stage' => $updates['lifecycle_stage'],
+                    'changed_by_user_id' => auth()->id(),
+                    'notes' => "Assigned to {$employee->name} ({$source}).",
+                ]);
+            }
+
+            $assignment = Assignment::create([
                 'device_id' => $deviceId,
                 'employee_id' => $employeeId,
                 'assigned_at' => $now,
                 'unassigned_at' => null,
                 'match_score' => $score,
                 'assignment_source' => $source,
+                'checked_out_by_user_id' => auth()->id(),
             ]);
+
+            return ['assignment' => $assignment, 'device' => $device, 'employee' => $employee];
         });
+
+        AuditLogService::record(
+            category: 'custody',
+            action: 'custody.assigned',
+            summary: "Assigned {$result['device']->asset_tag} ({$result['device']->brand} {$result['device']->model}) to {$result['employee']->name}",
+            subject: $result['device'],
+            subjectLabel: "{$result['device']->asset_tag} ({$result['device']->brand} {$result['device']->model})",
+            metadata: [
+                'assignment_id' => $result['assignment']->id,
+                'employee_id' => $result['employee']->id,
+                'employee_name' => $result['employee']->name,
+                'assignment_source' => $source,
+                'match_score' => $score,
+            ],
+        );
+
+        return $result['assignment'];
     }
 
     /**
@@ -221,7 +295,7 @@ class MatchingService
                 ? $employee->activeLicenseAssignments
                 : collect();
 
-            if ($activeAssignments->isEmpty() && $activeLicenseAssignments->isEmpty()) {
+            if ($activeAssignments->isEmpty() && $activeLicenseAssignments->isEmpty() && empty($details['allow_empty_offboard'])) {
                 throw new \InvalidArgumentException("Employee {$employee->name} has no active hardware assignments or software license seats to reclaim.");
             }
 
@@ -279,6 +353,16 @@ class MatchingService
 
             if (in_array((string) ($details['reason'] ?? ''), ['resignation', 'contract_end'], true)) {
                 $employee->update(['offboarded_at' => $now]);
+
+                $linkedUser = $employee->user_id ? $employee->user : null;
+                if ($linkedUser) {
+                    $linkedUser->update(['is_active' => false]);
+                    $linkedUser->tokens()->delete();
+
+                    if (Schema::hasTable('sessions')) {
+                        DB::table('sessions')->where('user_id', $linkedUser->id)->delete();
+                    }
+                }
             }
 
             $primaryFresh = $primaryDevice ? $primaryDevice->fresh() : null;
@@ -302,6 +386,19 @@ class MatchingService
             } else {
                 $message = $baseMessage;
             }
+
+            AuditLogService::record(
+                category: 'custody',
+                action: 'custody.employee_offboarded',
+                summary: "Offboarded {$employee->name}: reclaimed {$reclaimedCount} device(s), revoked {$revokedCount} license seat(s)",
+                subject: $employee,
+                subjectLabel: $employee->name,
+                metadata: [
+                    'reason' => (string) ($details['reason'] ?? 'other'),
+                    'reclaimed_asset_tags' => array_map(fn ($d) => $d?->asset_tag, $reclaimedDevices),
+                    'revoked_licenses_count' => $revokedCount,
+                ],
+            );
 
             return [
                 'success' => true,

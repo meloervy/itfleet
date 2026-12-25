@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Models\Consumable;
 use App\Models\ConsumableTransaction;
 use App\Models\Employee;
@@ -21,7 +20,7 @@ class ConsumableController extends Controller
 {
     public function index(Request $request): Response
     {
-        $canViewFinancials = $request->user()?->role !== UserRole::Technician;
+        $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
         $search = trim((string) $request->input('search', ''));
         $category = (string) $request->input('category', '');
         $stockroomId = (string) $request->input('stockroom_id', '');

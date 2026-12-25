@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\LifecycleEvent;
+use App\Services\AuditLogService;
 use Illuminate\Support\Facades\DB;
 
 class BridgeSwapEngine
@@ -200,8 +201,21 @@ class BridgeSwapEngine
             $now = now();
             $donor = Employee::with('roleProfile')->findOrFail($donorEmployeeId);
             $requester = Employee::with('roleProfile')->findOrFail($requesterEmployeeId);
-            $bridgeDevice = Device::findOrFail($bridgeDeviceId);
-            $donorDevice = Device::findOrFail($donorDeviceId);
+
+            if ($donor->offboarded_at !== null || $donor->is_anonymized || $requester->offboarded_at !== null || $requester->is_anonymized) {
+                throw new \InvalidArgumentException('Cannot execute bridge swap involving offboarded or anonymized employees.');
+            }
+
+            $lockedIds = [$bridgeDeviceId, $donorDeviceId];
+            sort($lockedIds);
+            $lockedDevices = Device::whereIn('id', $lockedIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+            $bridgeDevice = $lockedDevices->get($bridgeDeviceId);
+            $donorDevice = $lockedDevices->get($donorDeviceId);
+
+            if (! $bridgeDevice || ! $donorDevice) {
+                throw new \InvalidArgumentException('Bridge or donor device could not be found.');
+            }
 
             if (! $bridgeDevice->isComputeDevice() || $bridgeDevice->status !== 'available') {
                 throw new \InvalidArgumentException("Bridge device {$bridgeDevice->asset_tag} is not an available compute unit.");
@@ -323,6 +337,22 @@ class BridgeSwapEngine
                 'notes' => "Cascade reallocated from {$donor->name} to {$requester->name} via Dynamic Inventory Bridge Swap (CapEx Avoided: ₱".number_format($this->scorer->estimateDeviceValuePhp($donorDevice), 2).').',
             ]);
 
+            AuditLogService::record(
+                category: 'custody',
+                action: 'custody.bridge_swap_executed',
+                summary: "Bridge swap: deployed {$bridgeDevice->asset_tag} to {$donor->name} and reallocated {$donorDevice->asset_tag} to {$requester->name}",
+                subject: $donorDevice,
+                subjectLabel: "{$donorDevice->asset_tag} ({$donorDevice->brand} {$donorDevice->model})",
+                metadata: [
+                    'bridge_device_id' => $bridgeDeviceId,
+                    'bridge_asset_tag' => $bridgeDevice->asset_tag,
+                    'donor_employee_id' => $donorEmployeeId,
+                    'donor_name' => $donor->name,
+                    'requester_employee_id' => $requesterEmployeeId,
+                    'requester_name' => $requester->name,
+                ],
+            );
+
             return [
                 'success' => true,
                 'donor_assignment' => $donorAssignment,
@@ -346,7 +376,9 @@ class BridgeSwapEngine
         }
 
         $query = Employee::with(['roleProfile', 'activeAssignment.device'])
-            ->whereNotNull('role_profile_id');
+            ->whereNotNull('role_profile_id')
+            ->whereNull('offboarded_at')
+            ->where('is_anonymized', false);
 
         if ($excludeEmployeeId) {
             $query->where('id', '!=', $excludeEmployeeId);

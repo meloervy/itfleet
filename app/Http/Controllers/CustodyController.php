@@ -12,6 +12,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -135,31 +136,49 @@ class CustodyController extends Controller
             'checkout_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $device = Device::findOrFail($validated['device_id']);
         $employee = Employee::with('roleProfile')->findOrFail($validated['employee_id']);
 
-        if ($device->status !== 'available' || $device->activeAssignment()->exists()) {
-            return redirect()->back()->with('error', "Device {$device->asset_tag} is not available for check-out.");
-        }
-
-        if (in_array($device->condition, ['needs_repair', 'retired'], true)) {
-            return redirect()->back()->with('error', "Device {$device->asset_tag} cannot be checked out while in {$device->condition} condition.");
-        }
-
-        $matchScore = null;
-        if ($device->isComputeDevice() && $employee->roleProfile) {
-            $matchScore = round($matchingService->scoreDeviceAgainstRequirements($device, [
-                'cpu_tier' => $employee->roleProfile->min_cpu_tier,
-                'ram_gb' => $employee->roleProfile->min_ram_gb,
-                'storage_gb' => $employee->roleProfile->min_storage_gb,
-                'storage_type' => $employee->roleProfile->preferred_storage_type,
-                'gpu_tier' => $employee->roleProfile->min_gpu_tier,
-            ])['score'], 4);
+        if ($employee->offboarded_at !== null || $employee->is_anonymized) {
+            return redirect()->back()->with('error', "Cannot check out hardware to offboarded or anonymized employee {$employee->name}.");
         }
 
         $accessories = array_values(array_unique(array_filter($validated['accessories'] ?? [])));
+        $device = null;
+        $checkoutError = null;
 
-        $assignment = DB::transaction(function () use ($device, $employee, $validated, $matchScore, $accessories, $request): Assignment {
+        $assignment = DB::transaction(function () use ($validated, $employee, $matchingService, $accessories, $request, &$device, &$checkoutError): ?Assignment {
+            $device = Device::with('stockroom')->whereKey($validated['device_id'])->lockForUpdate()->firstOrFail();
+
+            Gate::authorize('update', $device);
+
+            if ($device->status !== 'available' || $device->activeAssignment()->exists()) {
+                $checkoutError = "Device {$device->asset_tag} is not available for check-out.";
+
+                return null;
+            }
+
+            if (in_array($device->condition, ['needs_repair', 'retired'], true)) {
+                $checkoutError = "Device {$device->asset_tag} cannot be checked out while in {$device->condition} condition.";
+
+                return null;
+            }
+
+            if ($device->stockroomTransfers()->where('status', 'in_transit')->exists()) {
+                $checkoutError = "Device {$device->asset_tag} cannot be checked out while a stockroom transfer is in transit.";
+
+                return null;
+            }
+
+            $matchScore = null;
+            if ($device->isComputeDevice() && $employee->roleProfile) {
+                $matchScore = round($matchingService->scoreDeviceAgainstRequirements($device, [
+                    'cpu_tier' => $employee->roleProfile->min_cpu_tier,
+                    'ram_gb' => $employee->roleProfile->min_ram_gb,
+                    'storage_gb' => $employee->roleProfile->min_storage_gb,
+                    'gpu_tier' => $employee->roleProfile->min_gpu_tier,
+                ])['score'], 4);
+            }
+
             $fromStage = $device->lifecycle_stage;
 
             $device->update([
@@ -204,6 +223,10 @@ class CustodyController extends Controller
             return $assignment;
         });
 
+        if ($checkoutError !== null || ! $assignment || ! $device) {
+            return redirect()->back()->with('error', $checkoutError ?? 'Unable to check out device.');
+        }
+
         AuditLogService::record(
             category: 'custody',
             action: 'custody.checked_out',
@@ -236,18 +259,33 @@ class CustodyController extends Controller
             'checkin_notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $assignment->load(['device', 'employee']);
-        $device = $assignment->device;
-        $employee = $assignment->employee;
+        $device = null;
+        $employee = null;
+        $checkinError = null;
 
-        if (! $device) {
-            return redirect()->back()->with('error', 'Associated hardware asset was not found.');
-        }
+        DB::transaction(function () use ($assignment, $validated, $request, &$device, &$employee, &$checkinError): void {
+            $lockedAssignment = Assignment::whereKey($assignment->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($assignment, $device, $employee, $validated, $request): void {
+            if ($lockedAssignment->unassigned_at !== null) {
+                $checkinError = 'This assignment has already been checked in.';
+
+                return;
+            }
+
+            $device = Device::with('stockroom')->whereKey($lockedAssignment->device_id)->lockForUpdate()->first();
+            $employee = Employee::find($lockedAssignment->employee_id);
+
+            if (! $device) {
+                $checkinError = 'Associated hardware asset was not found.';
+
+                return;
+            }
+
+            Gate::authorize('update', $device);
+
             $fromStage = $device->lifecycle_stage;
 
-            $assignment->update([
+            $lockedAssignment->update([
                 'unassigned_at' => now(),
                 'checked_in_by_user_id' => $request->user()?->id,
                 'checkin_condition' => $validated['checkin_condition'],
@@ -285,6 +323,10 @@ class CustodyController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        if ($checkinError !== null || ! $device) {
+            return redirect()->back()->with('error', $checkinError ?? 'Unable to check in assignment.');
+        }
 
         AuditLogService::record(
             category: 'custody',

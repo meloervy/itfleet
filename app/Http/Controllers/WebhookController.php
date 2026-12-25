@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\DeliverWebhookJob;
 use App\Models\WebhookSubscription;
 use App\Services\AuditLogService;
-use App\Services\WebhookDispatcher;
+use App\Services\Security\WebhookUrlValidator;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class WebhookController extends Controller
 {
@@ -27,11 +30,22 @@ class WebhookController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, WebhookUrlValidator $urlValidator): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'url' => ['required', 'url', 'max:500'],
+            'url' => [
+                'required',
+                'url',
+                'max:500',
+                function (string $attribute, mixed $value, Closure $fail) use ($urlValidator): void {
+                    try {
+                        $urlValidator->assertSafe((string) $value);
+                    } catch (InvalidArgumentException $e) {
+                        $fail($e->getMessage());
+                    }
+                },
+            ],
             'secret' => ['nullable', 'string', 'min:16', 'max:255'],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['string', Rule::in(WebhookSubscription::SUPPORTED_EVENTS)],
@@ -65,11 +79,22 @@ class WebhookController extends Controller
             ->with('webhook_secret', $secret);
     }
 
-    public function update(Request $request, WebhookSubscription $webhook): RedirectResponse
+    public function update(Request $request, WebhookSubscription $webhook, WebhookUrlValidator $urlValidator): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'url' => ['required', 'url', 'max:500'],
+            'url' => [
+                'required',
+                'url',
+                'max:500',
+                function (string $attribute, mixed $value, Closure $fail) use ($urlValidator): void {
+                    try {
+                        $urlValidator->assertSafe((string) $value);
+                    } catch (InvalidArgumentException $e) {
+                        $fail($e->getMessage());
+                    }
+                },
+            ],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['string', Rule::in(WebhookSubscription::SUPPORTED_EVENTS)],
             'is_active' => ['boolean'],
@@ -103,7 +128,7 @@ class WebhookController extends Controller
 
     public function test(WebhookSubscription $webhook): RedirectResponse
     {
-        WebhookDispatcher::dispatch('asset.state_changed', [
+        DeliverWebhookJob::dispatch($webhook->id, 'asset.state_changed', [
             'test' => true,
             'subscription_id' => $webhook->id,
             'message' => 'ITFleet webhook connectivity test payload.',

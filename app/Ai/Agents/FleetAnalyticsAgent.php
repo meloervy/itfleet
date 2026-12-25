@@ -12,7 +12,6 @@ use App\Ai\Tools\ProcurementAndContractsTool;
 use App\Ai\Tools\SearchDevicesTool;
 use App\Ai\Tools\SoftwareLicensesTool;
 use App\Ai\Tools\StockroomsAndTransfersTool;
-use App\Enums\UserRole;
 use App\Models\User;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\MaxTokens;
@@ -50,7 +49,15 @@ class FleetAnalyticsAgent implements Agent, HasProviderOptions, HasTools, Rememb
      */
     public function canViewFinancials(): bool
     {
-        return $this->user->role !== UserRole::Technician;
+        return $this->user->canViewFinancials();
+    }
+
+    /**
+     * Determine whether the active user role may inspect enterprise audit logs.
+     */
+    public function canViewAuditLogs(): bool
+    {
+        return $this->user->canViewAuditLogs();
     }
 
     /**
@@ -130,6 +137,9 @@ INSTRUCTIONS;
 
         if ($canViewFinancials) {
             $tools[] = new FleetFinancialsTool;
+        }
+
+        if ($this->canViewAuditLogs()) {
             $tools[] = new AuditActivityTool;
         }
 

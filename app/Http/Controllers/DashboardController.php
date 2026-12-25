@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Models\Assignment;
 use App\Models\Device;
 use App\Models\Employee;
@@ -16,7 +15,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request, MatchingService $matchingService, ItamTrackingService $itamService): Response
     {
-        $canViewFinancials = $request->user()?->role !== UserRole::Technician;
+        $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
 
         $totalDevices = Device::where('status', '!=', 'retired')->count();
         $idleDevices = Device::where('status', 'available')->count();

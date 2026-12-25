@@ -1,0 +1,1 @@
+import{n as e}from"./app-D903sFgt.js";var t=e();function n({value:e,className:n=``,required:r=!1,children:i,...a}){return(0,t.jsxs)(`label`,{...a,className:`block text-xs font-medium text-zinc-700 dark:text-zinc-300 `+n,children:[e||i,r&&(0,t.jsx)(`span`,{className:`text-rose-500 ml-0.5`,children:`*`})]})}export{n as t};

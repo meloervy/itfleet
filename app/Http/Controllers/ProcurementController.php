@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Http\Requests\StorePurchaseOrderRequest;
 use App\Models\Device;
 use App\Models\LifecycleEvent;
@@ -24,7 +23,7 @@ class ProcurementController extends Controller
 {
     public function index(Request $request): Response
     {
-        $canViewFinancials = $request->user()?->role !== UserRole::Technician;
+        $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
         $tab = in_array($request->input('tab'), ['orders', 'vendors'], true)
             ? (string) $request->input('tab')
             : 'orders';
@@ -365,10 +364,9 @@ class ProcurementController extends Controller
         $submittedSerials = $validated['serials'] ?? [];
         $submittedBarcodes = $validated['barcodes'] ?? [];
 
-        $this->validateUniqueReceivingIdentifiers($purchaseOrder, $requestedQuantities, $submittedSerials, $submittedBarcodes);
-
         $createdAssets = [];
         $createdLicenses = [];
+        $receiveError = null;
 
         DB::transaction(function () use (
             $purchaseOrder,
@@ -379,12 +377,32 @@ class ProcurementController extends Controller
             $submittedBarcodes,
             $request,
             &$createdAssets,
-            &$createdLicenses
+            &$createdLicenses,
+            &$receiveError
         ): void {
-            $now = now();
-            $vendorName = $purchaseOrder->vendor?->name ?? 'Enterprise Vendor';
+            $lockedPo = PurchaseOrder::with('vendor')
+                ->whereKey($purchaseOrder->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            foreach ($purchaseOrder->items as $item) {
+            if (! in_array($lockedPo->status, ['approved', 'ordered', 'partially_received'], true)) {
+                $receiveError = "Purchase Order {$lockedPo->po_number} must be approved or ordered before receiving into inventory.";
+
+                return;
+            }
+
+            $lockedItems = PurchaseOrderItem::where('purchase_order_id', $lockedPo->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $lockedPo->setRelation('items', $lockedItems);
+
+            $this->validateUniqueReceivingIdentifiers($lockedPo, $requestedQuantities, $submittedSerials, $submittedBarcodes);
+
+            $now = now();
+            $vendorName = $lockedPo->vendor?->name ?? 'Enterprise Vendor';
+
+            foreach ($lockedItems as $item) {
                 $remaining = max(0, $item->quantity - $item->received_quantity);
                 if ($remaining === 0) {
                     continue;
@@ -437,11 +455,11 @@ class ProcurementController extends Controller
                             'warranty_expiry' => $item->warranty_months
                                 ? $now->copy()->addMonths($item->warranty_months)->toDateString()
                                 : null,
-                            'contract_sla' => $purchaseOrder->vendor?->contract_sla,
+                            'contract_sla' => $lockedPo->vendor?->contract_sla,
                             'condition' => 'excellent',
                             'status' => 'available',
                             'lifecycle_stage' => 'acquisition',
-                            'notes' => "Received via {$purchaseOrder->po_number} ({$purchaseOrder->title}).",
+                            'notes' => "Received via {$lockedPo->po_number} ({$lockedPo->title}).",
                         ]);
 
                         LifecycleEvent::create([
@@ -449,7 +467,7 @@ class ProcurementController extends Controller
                             'from_stage' => 'procurement',
                             'to_stage' => 'acquisition',
                             'changed_by_user_id' => $request->user()?->id,
-                            'notes' => "Received from {$vendorName} under {$purchaseOrder->po_number}.",
+                            'notes' => "Received from {$vendorName} under {$lockedPo->po_number}.",
                             'created_at' => $now,
                         ]);
 
@@ -469,7 +487,7 @@ class ProcurementController extends Controller
                             ? $now->copy()->addMonths($item->warranty_months)->toDateString()
                             : $now->copy()->addYear()->toDateString(),
                         'status' => 'active',
-                        'notes' => "Provisioned via {$purchaseOrder->po_number} ({$purchaseOrder->title}).",
+                        'notes' => "Provisioned via {$lockedPo->po_number} ({$lockedPo->title}).",
                     ]);
 
                     $createdLicenses[] = "{$license->name} ({$toReceive} seats)";
@@ -478,16 +496,20 @@ class ProcurementController extends Controller
                 $item->increment('received_quantity', $toReceive);
             }
 
-            $purchaseOrder->refresh()->load('items');
-            $allReceived = $purchaseOrder->items->every(
+            $lockedItems = PurchaseOrderItem::where('purchase_order_id', $lockedPo->id)->get();
+            $allReceived = $lockedItems->every(
                 fn (PurchaseOrderItem $item): bool => $item->received_quantity >= $item->quantity
             );
 
-            $purchaseOrder->update([
+            $lockedPo->update([
                 'status' => $allReceived ? 'received' : 'partially_received',
-                'received_at' => $allReceived ? $now : $purchaseOrder->received_at,
+                'received_at' => $allReceived ? $now : $lockedPo->received_at,
             ]);
         });
+
+        if ($receiveError !== null) {
+            return redirect()->back()->with('error', $receiveError);
+        }
 
         $receivedTotal = count($createdAssets) + count($createdLicenses);
         if ($receivedTotal === 0) {

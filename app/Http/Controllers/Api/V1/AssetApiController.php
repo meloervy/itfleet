@@ -3,17 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\DeviceLifecycleStage;
+use App\Exceptions\InvalidLifecycleTransitionException;
 use App\Http\Controllers\Controller;
-use App\Models\Assignment;
 use App\Models\Device;
-use App\Models\Employee;
 use App\Models\LifecycleEvent;
 use App\Models\Stockroom;
 use App\Services\AuditLogService;
-use App\Services\WebhookDispatcher;
+use App\Services\Lifecycle\DeviceLifecycleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class AssetApiController extends Controller
 {
@@ -41,16 +41,36 @@ class AssetApiController extends Controller
             });
         }
 
-        return response()->json(
-            $query->orderBy('asset_tag')->paginate((int) min(100, max(1, (int) $request->input('per_page', 25))))
-        );
+        $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
+
+        $paginator = $query->orderBy('asset_tag')->paginate((int) min(100, max(1, (int) $request->input('per_page', 25))));
+
+        if (! $canViewFinancials) {
+            $paginator->getCollection()->transform(fn (Device $device): Device => $this->redactDeviceFinancials($device));
+        }
+
+        return response()->json($paginator);
     }
 
-    public function show(Device $device): JsonResponse
+    public function show(Request $request, Device $device): JsonResponse
     {
         $device->load(['stockroom:id,name,code,location', 'activeAssignment.employee:id,name,department', 'lifecycleEvents']);
 
+        if (! ($request->user()?->canViewFinancials() ?? false)) {
+            $this->redactDeviceFinancials($device);
+        }
+
         return response()->json(['data' => $device]);
+    }
+
+    private function redactDeviceFinancials(Device $device): Device
+    {
+        $device->setAttribute('purchase_cost', null);
+        $device->setAttribute('depreciation_rate_percent', null);
+        $device->setAttribute('salvage_value', null);
+        $device->makeHidden(['purchase_cost', 'current_book_value', 'depreciation_rate_percent', 'salvage_value']);
+
+        return $device;
     }
 
     public function store(Request $request): JsonResponse
@@ -58,7 +78,7 @@ class AssetApiController extends Controller
         $validated = $request->validate([
             'asset_tag' => ['required', 'string', 'max:50', 'unique:devices,asset_tag'],
             'serial_number' => ['nullable', 'string', 'max:100', 'unique:devices,serial_number'],
-            'barcode' => ['nullable', 'string', 'max:100'],
+            'barcode' => ['nullable', 'string', 'max:100', 'unique:devices,barcode'],
             'device_type' => ['required', 'in:laptop,desktop,monitor,mobile,peripheral'],
             'brand' => ['required', 'string', 'max:100'],
             'model' => ['required', 'string', 'max:100'],
@@ -101,9 +121,12 @@ class AssetApiController extends Controller
 
     public function update(Request $request, Device $device): JsonResponse
     {
+        $device->loadMissing('stockroom');
+        Gate::authorize('update', $device);
+
         $validated = $request->validate([
             'serial_number' => ['nullable', 'string', 'max:100', 'unique:devices,serial_number,'.$device->id],
-            'barcode' => ['nullable', 'string', 'max:100'],
+            'barcode' => ['nullable', 'string', 'max:100', 'unique:devices,barcode,'.$device->id],
             'brand' => ['sometimes', 'required', 'string', 'max:100'],
             'model' => ['sometimes', 'required', 'string', 'max:100'],
             'location' => ['nullable', 'string', 'max:150'],
@@ -114,6 +137,12 @@ class AssetApiController extends Controller
             'notes' => ['nullable', 'string'],
         ]);
 
+        if ($device->lifecycle_stage === 'retirement' && array_key_exists('condition', $validated) && $validated['condition'] !== 'retired') {
+            throw ValidationException::withMessages([
+                'condition' => 'Cannot change condition of a retired asset.',
+            ]);
+        }
+
         $device->update($validated);
 
         return response()->json(['data' => $device->fresh()]);
@@ -122,8 +151,11 @@ class AssetApiController extends Controller
     /**
      * Transition asset lifecycle stage with strict Section 2.2 invariants (INV-LIFE-01, INV-LIFE-02).
      */
-    public function transitionLifecycle(Request $request, Device $device): JsonResponse
+    public function transitionLifecycle(Request $request, Device $device, DeviceLifecycleService $lifecycleService): JsonResponse
     {
+        $device->loadMissing('stockroom');
+        Gate::authorize('updateLifecycle', $device);
+
         $validated = $request->validate([
             'to_stage' => ['required', 'in:acquisition,deployment,reclaimed,maintenance,retirement'],
             'sanitization_certificate' => ['nullable', 'string', 'max:255'],
@@ -134,117 +166,23 @@ class AssetApiController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $fromStage = (string) $device->lifecycle_stage;
-        $fromEnum = DeviceLifecycleStage::tryFrom($fromStage);
-        $toEnum = DeviceLifecycleStage::from($validated['to_stage']);
-
-        if ($fromEnum && ! $fromEnum->canTransitionTo($toEnum)) {
-            return response()->json([
-                'message' => "Invalid lifecycle transition from '{$fromStage}' to '{$toEnum->value}'.",
-            ], 409);
+        try {
+            $updated = $lifecycleService->transition(
+                device: $device,
+                toStage: DeviceLifecycleStage::from($validated['to_stage']),
+                options: [
+                    ...$validated,
+                    'assignment_source' => 'api_v1',
+                    'notes' => $validated['notes'] ?? 'Lifecycle transition via REST API v1.',
+                ],
+                actorUserId: $request->user()?->id,
+                enforceComplianceInvariants: true,
+            );
+        } catch (InvalidLifecycleTransitionException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
         }
 
-        // INV-LIFE-01: Transition to retirement requires NIST 800-88 sanitization cert or Loss/Theft Incident ID
-        if ($toEnum === DeviceLifecycleStage::Retirement) {
-            $cert = trim((string) ($validated['sanitization_certificate'] ?? $device->sanitization_certificate ?? ''));
-            $lossId = trim((string) ($validated['loss_incident_id'] ?? $device->loss_incident_id ?? ''));
-
-            if ($cert === '' && $lossId === '') {
-                return response()->json([
-                    'message' => 'INV-LIFE-01: Transition to retirement requires a sanitization_certificate or loss_incident_id.',
-                    'errors' => [
-                        'sanitization_certificate' => ['A NIST 800-88 sanitization_certificate or loss_incident_id is required.'],
-                    ],
-                ], 422);
-            }
-        }
-
-        // INV-LIFE-02: Transition to deployment requires assigned_to_employee_id or assigned location/stockroom
-        if ($toEnum === DeviceLifecycleStage::Deployment) {
-            $employeeId = $validated['assigned_to_employee_id'] ?? $device->activeAssignment?->employee_id;
-            $location = trim((string) ($validated['location'] ?? $device->location ?? ''));
-            $stockroomId = $validated['stockroom_id'] ?? $device->stockroom_id;
-
-            if (! $employeeId && $location === '' && ! $stockroomId) {
-                return response()->json([
-                    'message' => 'INV-LIFE-02: Transition to deployment requires assigned_to_employee_id or a valid location/stockroom_id.',
-                    'errors' => [
-                        'assigned_to_employee_id' => ['Provide assigned_to_employee_id, location, or stockroom_id to deploy an asset.'],
-                    ],
-                ], 422);
-            }
-        }
-
-        DB::transaction(function () use ($request, $device, $validated, $fromStage, $toEnum): void {
-            $newStatus = $device->status;
-            if ($toEnum === DeviceLifecycleStage::Maintenance) {
-                $newStatus = 'in_repair';
-            } elseif ($toEnum === DeviceLifecycleStage::Retirement) {
-                $newStatus = 'retired';
-                if ($device->activeAssignment) {
-                    $device->activeAssignment->update(['unassigned_at' => now()]);
-                }
-            } elseif ($toEnum === DeviceLifecycleStage::Reclaimed) {
-                $newStatus = 'available';
-                if ($device->activeAssignment) {
-                    $device->activeAssignment->update(['unassigned_at' => now()]);
-                }
-            } elseif ($toEnum === DeviceLifecycleStage::Deployment) {
-                if (! empty($validated['assigned_to_employee_id']) && ! $device->activeAssignment) {
-                    $employee = Employee::findOrFail((int) $validated['assigned_to_employee_id']);
-                    Assignment::create([
-                        'device_id' => $device->id,
-                        'employee_id' => $employee->id,
-                        'assigned_at' => now(),
-                        'assignment_source' => 'api_v1',
-                        'checked_out_by_user_id' => $request->user()?->id,
-                    ]);
-                    $newStatus = 'assigned';
-                } elseif ($device->status === 'in_repair') {
-                    $newStatus = $device->activeAssignment ? 'assigned' : 'available';
-                }
-            }
-
-            $updates = [
-                'lifecycle_stage' => $toEnum->value,
-                'status' => $newStatus,
-                'condition' => $toEnum === DeviceLifecycleStage::Retirement ? 'retired' : $device->condition,
-            ];
-
-            if (! empty($validated['sanitization_certificate'])) {
-                $updates['sanitization_certificate'] = $validated['sanitization_certificate'];
-            }
-            if (! empty($validated['loss_incident_id'])) {
-                $updates['loss_incident_id'] = $validated['loss_incident_id'];
-            }
-            if (! empty($validated['location'])) {
-                $updates['location'] = $validated['location'];
-            }
-            if (! empty($validated['stockroom_id'])) {
-                $updates['stockroom_id'] = $validated['stockroom_id'];
-            }
-
-            $device->update($updates);
-
-            LifecycleEvent::create([
-                'device_id' => $device->id,
-                'from_stage' => $fromStage,
-                'to_stage' => $toEnum->value,
-                'changed_by_user_id' => $request->user()?->id,
-                'notes' => $validated['notes'] ?? 'Lifecycle transition via REST API v1.',
-            ]);
-        });
-
-        WebhookDispatcher::dispatch('asset.state_changed', [
-            'device_id' => $device->id,
-            'asset_tag' => $device->asset_tag,
-            'asset_uuid' => $device->asset_uuid,
-            'from_stage' => $fromStage,
-            'to_stage' => $toEnum->value,
-            'status' => $device->fresh()->status,
-        ]);
-
-        return response()->json(['data' => $device->fresh(['activeAssignment.employee', 'stockroom'])]);
+        return response()->json(['data' => $updated]);
     }
 
     /**
@@ -273,10 +211,12 @@ class AssetApiController extends Controller
         }
 
         $expectedStockroomId = $device->stockroom_id;
+        $custodyMismatch = $device->status === 'assigned';
         $locationMismatch = $expectedStockroomId !== null && (int) $expectedStockroomId !== (int) $stockroom->id;
+        $didReconcile = $reconcile && ! $custodyMismatch;
 
         $updates = ['last_audited_at' => now()];
-        if ($reconcile) {
+        if ($didReconcile) {
             $updates['stockroom_id'] = $stockroom->id;
             $updates['location'] = $stockroom->location;
         }
@@ -286,23 +226,27 @@ class AssetApiController extends Controller
         AuditLogService::record(
             category: 'stockroom',
             action: 'stockroom.api_audit_scan',
-            summary: "API audit scan of {$device->asset_tag} at {$stockroom->name}",
+            summary: $custodyMismatch
+                ? "API audit scan of assigned asset {$device->asset_tag} at {$stockroom->name} (custody mismatch flagged)"
+                : "API audit scan of {$device->asset_tag} at {$stockroom->name}",
             subject: $device,
             subjectLabel: $device->asset_tag,
             metadata: [
                 'identifier' => $identifier,
                 'expected_stockroom_id' => $expectedStockroomId,
                 'actual_stockroom_id' => $stockroom->id,
+                'custody_mismatch' => $custodyMismatch,
                 'location_mismatch' => $locationMismatch,
-                'reconciled' => $reconcile,
+                'reconciled' => $didReconcile,
             ],
             request: $request,
         );
 
         return response()->json([
             'data' => $device->fresh('stockroom:id,name,code'),
+            'custody_mismatch' => $custodyMismatch,
             'location_mismatch' => $locationMismatch,
-            'reconciled' => $reconcile,
+            'reconciled' => $didReconcile,
         ]);
     }
 }

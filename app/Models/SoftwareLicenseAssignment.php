@@ -13,6 +13,7 @@ class SoftwareLicenseAssignment extends Model
     protected $fillable = [
         'software_license_id',
         'employee_id',
+        'device_id',
         'assigned_at',
         'revoked_at',
         'assigned_by_user_id',
@@ -32,6 +33,11 @@ class SoftwareLicenseAssignment extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
+    }
+
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
     }
 
     public function assignedBy(): BelongsTo

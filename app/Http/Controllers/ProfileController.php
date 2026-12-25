@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,18 +38,23 @@ class ProfileController extends Controller
     {
         $validated = $request->validated();
 
+        $allowedExtensions = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+
         if ($request->hasFile('avatar_file')) {
             $file = $request->file('avatar_file');
-            $filename = 'user_'.time().'_'.Str::random(8).'.'.$file->getClientOriginalExtension();
-            $destination = public_path('user/uploads');
-            if (! file_exists($destination)) {
-                mkdir($destination, 0755, true);
+            $guessedExt = strtolower((string) $file->extension());
+            $clientExt = strtolower((string) $file->getClientOriginalExtension());
+            $ext = in_array($guessedExt, $allowedExtensions, true)
+                ? $guessedExt
+                : (in_array($clientExt, $allowedExtensions, true) ? $clientExt : null);
+
+            if ($ext === null) {
+                throw ValidationException::withMessages([
+                    'avatar_file' => 'Only PNG, JPG, JPEG, WebP, or GIF image files are allowed.',
+                ]);
             }
-            $file->move($destination, $filename);
-            $validated['avatar'] = 'public/user/uploads/'.$filename;
-        } elseif ($request->hasFile('avatar')) {
-            $file = $request->file('avatar');
-            $filename = 'user_'.time().'_'.Str::random(8).'.'.$file->getClientOriginalExtension();
+
+            $filename = 'user_'.time().'_'.Str::random(8).'.'.$ext;
             $destination = public_path('user/uploads');
             if (! file_exists($destination)) {
                 mkdir($destination, 0755, true);

@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Models\Device;
 use App\Models\LifecycleEvent;
 use App\Models\MaintenanceLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,7 +19,7 @@ class MaintenanceController extends Controller
      */
     private function canViewFinancials(Request $request): bool
     {
-        return $request->user()?->role !== UserRole::Technician;
+        return $request->user()?->canViewFinancials() ?? false;
     }
 
     /**
@@ -189,35 +190,45 @@ class MaintenanceController extends Controller
                 : now()->toDateString();
         }
 
-        $device->maintenanceLogs()->create([
-            'type' => $validated['type'],
-            'title' => $validated['title'],
-            'description' => $validated['description'],
-            'cost' => $canViewFinancials ? (float) $validated['cost'] : 0.0,
-            'performed_by' => $validated['performed_by'] ?? null,
-            'started_at' => $validated['started_at'],
-            'completed_at' => $completedAt,
-            'performance_assessment' => $validated['performance_assessment'] ?? null,
-            'status' => $validated['status'],
-        ]);
+        DB::transaction(function () use ($deviceId, $validated, $canViewFinancials, $completedAt): void {
+            $lockedDevice = Device::whereKey($deviceId)->lockForUpdate()->firstOrFail();
 
-        if (! empty($validated['send_to_maintenance_stage']) || in_array($validated['status'], ['scheduled', 'in_progress'], true)) {
-            if ($device->lifecycle_stage !== 'maintenance') {
-                $oldStage = $device->lifecycle_stage;
-                $device->update([
-                    'lifecycle_stage' => 'maintenance',
-                    'status' => 'in_repair',
-                ]);
-
-                LifecycleEvent::create([
-                    'device_id' => $device->id,
-                    'from_stage' => $oldStage,
-                    'to_stage' => 'maintenance',
-                    'changed_by_user_id' => auth()->id(),
-                    'notes' => "Initiated {$validated['type']}: {$validated['title']}",
+            if ($lockedDevice->status === 'retired' || $lockedDevice->lifecycle_stage === 'retirement') {
+                throw ValidationException::withMessages([
+                    'device_id' => "Cannot log maintenance on retired asset {$lockedDevice->asset_tag}.",
                 ]);
             }
-        }
+
+            $lockedDevice->maintenanceLogs()->create([
+                'type' => $validated['type'],
+                'title' => $validated['title'],
+                'description' => $validated['description'],
+                'cost' => $canViewFinancials ? (float) $validated['cost'] : 0.0,
+                'performed_by' => $validated['performed_by'] ?? null,
+                'started_at' => $validated['started_at'],
+                'completed_at' => $completedAt,
+                'performance_assessment' => $validated['performance_assessment'] ?? null,
+                'status' => $validated['status'],
+            ]);
+
+            if (! empty($validated['send_to_maintenance_stage']) || in_array($validated['status'], ['scheduled', 'in_progress'], true)) {
+                if ($lockedDevice->lifecycle_stage !== 'maintenance') {
+                    $oldStage = $lockedDevice->lifecycle_stage;
+                    $lockedDevice->update([
+                        'lifecycle_stage' => 'maintenance',
+                        'status' => 'in_repair',
+                    ]);
+
+                    LifecycleEvent::create([
+                        'device_id' => $lockedDevice->id,
+                        'from_stage' => $oldStage,
+                        'to_stage' => 'maintenance',
+                        'changed_by_user_id' => auth()->id(),
+                        'notes' => "Initiated {$validated['type']}: {$validated['title']}",
+                    ]);
+                }
+            }
+        });
 
         return back()->with('success', "Maintenance log recorded for {$device->asset_tag}.");
     }
@@ -227,7 +238,6 @@ class MaintenanceController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        $log = MaintenanceLog::with('device')->findOrFail($id);
         $canViewFinancials = $this->canViewFinancials($request);
 
         $validated = $request->validate([
@@ -238,41 +248,52 @@ class MaintenanceController extends Controller
             'restore_to_available' => ['nullable', 'boolean'],
         ]);
 
-        $updateData = [
-            'status' => $validated['status'],
-            'performance_assessment' => $validated['performance_assessment'] ?? null,
-            'completed_at' => $validated['status'] === 'completed'
-                ? (! empty($validated['completed_at']) ? $validated['completed_at'] : now()->toDateString())
-                : null,
-        ];
+        DB::transaction(function () use ($id, $validated, $canViewFinancials): void {
+            $log = MaintenanceLog::whereKey($id)->lockForUpdate()->firstOrFail();
 
-        if ($canViewFinancials) {
-            $updateData['cost'] = (float) $validated['cost'];
-        }
+            $updateData = [
+                'status' => $validated['status'],
+                'performance_assessment' => $validated['performance_assessment'] ?? null,
+                'completed_at' => $validated['status'] === 'completed'
+                    ? (! empty($validated['completed_at']) ? $validated['completed_at'] : now()->toDateString())
+                    : null,
+            ];
 
-        $log->update($updateData);
-
-        if ($validated['status'] === 'completed' && ! empty($validated['restore_to_available'])) {
-            $device = $log->device;
-            if ($device && $device->lifecycle_stage === 'maintenance') {
-                $device->update([
-                    'lifecycle_stage' => 'deployment',
-                    'status' => $device->activeAssignment ? 'assigned' : 'available',
-                ]);
-
-                $assessmentNote = ! empty($validated['performance_assessment'])
-                    ? " Performance: {$validated['performance_assessment']}"
-                    : '';
-
-                LifecycleEvent::create([
-                    'device_id' => $device->id,
-                    'from_stage' => 'maintenance',
-                    'to_stage' => 'deployment',
-                    'changed_by_user_id' => auth()->id(),
-                    'notes' => "Completed {$log->type}: {$log->title}.{$assessmentNote}",
-                ]);
+            if ($canViewFinancials) {
+                $updateData['cost'] = (float) $validated['cost'];
             }
-        }
+
+            $log->update($updateData);
+
+            if ($validated['status'] === 'completed' && ! empty($validated['restore_to_available'])) {
+                $device = Device::with('activeAssignment')->whereKey($log->device_id)->lockForUpdate()->first();
+                $hasOtherOpenLogs = $device
+                    ? $device->maintenanceLogs()
+                        ->whereKeyNot($log->id)
+                        ->whereIn('status', ['scheduled', 'in_progress'])
+                        ->exists()
+                    : false;
+
+                if ($device && $device->lifecycle_stage === 'maintenance' && ! $hasOtherOpenLogs) {
+                    $device->update([
+                        'lifecycle_stage' => 'deployment',
+                        'status' => $device->activeAssignment ? 'assigned' : 'available',
+                    ]);
+
+                    $assessmentNote = ! empty($validated['performance_assessment'])
+                        ? " Performance: {$validated['performance_assessment']}"
+                        : '';
+
+                    LifecycleEvent::create([
+                        'device_id' => $device->id,
+                        'from_stage' => 'maintenance',
+                        'to_stage' => 'deployment',
+                        'changed_by_user_id' => auth()->id(),
+                        'notes' => "Completed {$log->type}: {$log->title}.{$assessmentNote}",
+                    ]);
+                }
+            }
+        });
 
         return back()->with('success', 'Maintenance log updated successfully.');
     }

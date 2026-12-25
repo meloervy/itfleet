@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Models\Contract;
 use App\Models\PurchaseOrder;
 use App\Models\SoftwareLicense;
@@ -68,7 +67,7 @@ class FleetAssistantController extends Controller
         $metrics['active_contracts_count'] = Contract::whereIn('status', ['active', 'expiring_soon'])->count();
         $metrics['active_licenses_count'] = SoftwareLicense::where('status', 'active')->count();
 
-        if ($user && $user->role === UserRole::Technician) {
+        if (! $user || ! $user->canViewFinancials()) {
             unset(
                 $metrics['total_acquisition_cost'],
                 $metrics['current_book_value'],

@@ -24,7 +24,8 @@ import {
 
 export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_token = null }) {
     const user = usePage().props.auth.user;
-    const [activeTab, setActiveTab] = useState(new_token ? 'api' : 'general'); // 'general' | 'security' | 'api' | 'danger'
+    const isEmployee = user?.role === 'employee';
+    const [activeTab, setActiveTab] = useState(!isEmployee && new_token ? 'api' : 'general'); // 'general' | 'security' | 'api' | 'danger'
 
     const formattedJoinDate = user.created_at
         ? new Date(user.created_at).toLocaleDateString('en-US', {
@@ -40,10 +41,10 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
                     <div>
                         <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500 mb-1">
                             <Link
-                                href={route('dashboard')}
+                                href={isEmployee ? route('self-service.index') : route('dashboard')}
                                 className="hover:text-zinc-700 dark:hover:text-zinc-200 transition"
                             >
-                                Dashboard
+                                {isEmployee ? 'My Assets' : 'Dashboard'}
                             </Link>
                             <RiArrowRightSLine className="w-3.5 h-3.5" />
                             <span>Settings</span>
@@ -160,18 +161,20 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
                         <span>Security &amp; Password</span>
                     </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('api')}
-                        className={`inline-flex items-center gap-2 pb-2.5 text-xs font-medium border-b transition cursor-pointer shrink-0 ${
-                            activeTab === 'api'
-                                ? 'border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100'
-                                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-                        }`}
-                    >
-                        <RiKey2Line className="w-3.5 h-3.5" />
-                        <span>API Tokens</span>
-                    </button>
+                    {!isEmployee && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('api')}
+                            className={`inline-flex items-center gap-2 pb-2.5 text-xs font-medium border-b transition cursor-pointer shrink-0 ${
+                                activeTab === 'api'
+                                    ? 'border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100'
+                                    : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                            }`}
+                        >
+                            <RiKey2Line className="w-3.5 h-3.5" />
+                            <span>API Tokens</span>
+                        </button>
+                    )}
 
                     <button
                         type="button"
@@ -286,7 +289,7 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
                         </div>
                     )}
 
-                    {activeTab === 'api' && (
+                    {!isEmployee && activeTab === 'api' && (
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                             <div className="lg:col-span-8 bg-white dark:bg-zinc-900 p-6 rounded-sm border border-zinc-200 dark:border-zinc-800">
                                 <ManageApiTokensForm apiTokens={api_tokens} newToken={new_token} />

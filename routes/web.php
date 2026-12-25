@@ -17,6 +17,7 @@ use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MatchingController;
 use App\Http\Controllers\MismatchController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OnboardingKitController;
 use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PwaController;
@@ -56,8 +57,8 @@ Route::get('/sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.service
 Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
 
 // Login-Page Demo Sandbox Launcher & Reset (Active only when ITFLEET_DEMO_MODE=true)
-Route::post('/demo/launch', [DemoController::class, 'launch'])->name('demo.launch');
-Route::post('/demo/reset', [DemoController::class, 'reset'])->name('demo.reset');
+Route::post('/demo/launch', [DemoController::class, 'launch'])->middleware('throttle:20,1')->name('demo.launch');
+Route::post('/demo/reset', [DemoController::class, 'reset'])->middleware('throttle:6,1')->name('demo.reset');
 
 // Session Keep-Alive & Auth Health Heartbeat
 Route::get('/session-keepalive', function () {
@@ -72,83 +73,93 @@ Route::get('/session-keepalive', function () {
     ]);
 })->name('session.keepalive');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     // ------------------------------------------------------------------------
-    // Read-Only & Universal Staff Routes (All Authenticated Roles)
+    // Universal Authenticated Routes (All Active Roles, Including Employee)
     // ------------------------------------------------------------------------
-
-    // Dashboard
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-    // Devices (Listing & Detail Read-Only)
-    Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
-    Route::get('/devices/{id}', [DeviceController::class, 'show'])->whereNumber('id')->name('devices.show');
-
-    // Employees (Listing Read-Only)
-    Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
-
-    // Central Maintenance Log (Read-Only)
-    Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
-
-    // Software Licenses & SaaS Directory (Read-Only)
-    Route::get('/licenses', [SoftwareLicenseController::class, 'index'])->name('licenses.index');
-
-    // Role Profiles (Read-Only)
-    Route::get('/role-profiles', [RoleProfileController::class, 'index'])->name('role-profiles.index');
-
-    // Mismatch Detection & Fleet Audit (Read-Only)
-    Route::get('/mismatches', [MismatchController::class, 'index'])->name('mismatches.index');
-
-    // Global Quick Search (Command Palette API)
-    Route::get('/search/quick', [GlobalSearchController::class, 'quick'])->name('search.quick');
-
-    // Enterprise Check-In / Check-Out Custody Hub (Read-Only)
-    Route::get('/custody', [CustodyController::class, 'index'])->name('custody.index');
-
-    // Procurement & Vendor Directory (Read-Only)
-    Route::get('/procurement', [ProcurementController::class, 'index'])->name('procurement.index');
-
-    // Contract Lifecycle Management (Read-Only)
-    Route::get('/contracts', [ContractController::class, 'index'])->name('contracts.index');
 
     // Employee Self-Service Portal
     Route::get('/my-assets', [SelfServiceController::class, 'index'])->name('self-service.index');
     Route::post('/my-assets/{device}/attest', [SelfServiceController::class, 'attest'])->whereNumber('device')->name('self-service.attest');
     Route::post('/my-assets/{device}/report-lost', [SelfServiceController::class, 'reportLostStolen'])->whereNumber('device')->name('self-service.report-lost');
 
-    // Global Stockrooms & Physical Inventory Hubs (Read-Only)
-    Route::get('/stockrooms', [StockroomController::class, 'index'])->name('stockrooms.index');
-
-    // Standalone Consumables & Accessories Inventory (Read-Only)
-    Route::get('/consumables', [ConsumableController::class, 'index'])->name('consumables.index');
-
-    // Enterprise Audit Log Trail & CSV Export (Admin, Manager, Auditor)
-    Route::middleware('role:admin,manager,viewer')->group(function () {
-        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
-        Route::get('/audit-logs/export/csv', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export.csv');
-    });
-
-    // AI Fleet Assistant ("Talk to your Fleet" - Read-Only Analytics & Conversations)
-    Route::get('/fleet-assistant/context', [FleetAssistantController::class, 'context'])->name('fleet-assistant.context');
-    Route::post('/fleet-assistant/query', [FleetAssistantController::class, 'query'])->name('fleet-assistant.query');
-    Route::get('/fleet-assistant/conversations', [FleetAssistantController::class, 'conversations'])->name('fleet-assistant.conversations.index');
-    Route::get('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'showConversation'])->name('fleet-assistant.conversations.show');
-    Route::delete('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'destroyConversation'])->name('fleet-assistant.conversations.destroy');
-
-    // Personal Account Profile & API Token Management
+    // Personal Account Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::match(['patch', 'post'], '/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])->name('profile.api-tokens.store');
-    Route::delete('/profile/api-tokens/{tokenId}', [ApiTokenController::class, 'destroy'])->whereNumber('tokenId')->name('profile.api-tokens.destroy');
 
     // In-App Governance & Alert Notifications
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 
     // Demo Role & Preset Switchers (Active only when ITFLEET_DEMO_MODE=true)
-    Route::post('/demo/switch-role', [DemoController::class, 'switchRole'])->name('demo.switch-role');
-    Route::post('/demo/switch-preset', [DemoController::class, 'switchPreset'])->name('demo.switch-preset');
+    Route::post('/demo/switch-role', [DemoController::class, 'switchRole'])->middleware('throttle:30,1')->name('demo.switch-role');
+    Route::post('/demo/switch-preset', [DemoController::class, 'switchPreset'])->middleware('throttle:10,1')->name('demo.switch-preset');
+
+    // ------------------------------------------------------------------------
+    // Staff Read-Only & API Token Routes (Admin, Manager, Technician, Auditor)
+    // ------------------------------------------------------------------------
+    Route::middleware('role:admin,manager,technician,viewer')->group(function () {
+        // Dashboard
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        // Devices (Listing & Detail Read-Only)
+        Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
+        Route::get('/devices/{id}', [DeviceController::class, 'show'])->whereNumber('id')->name('devices.show');
+
+        // Employees (Listing Read-Only)
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+
+        // Central Maintenance Log (Read-Only)
+        Route::get('/maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
+
+        // Software Licenses & SaaS Directory (Read-Only)
+        Route::get('/licenses', [SoftwareLicenseController::class, 'index'])->name('licenses.index');
+
+        // Role Profiles (Read-Only)
+        Route::get('/role-profiles', [RoleProfileController::class, 'index'])->name('role-profiles.index');
+
+        // Mismatch Detection & Fleet Audit (Read-Only)
+        Route::get('/mismatches', [MismatchController::class, 'index'])->name('mismatches.index');
+
+        // Global Quick Search (Command Palette API)
+        Route::get('/search/quick', [GlobalSearchController::class, 'quick'])->name('search.quick');
+
+        // Enterprise Check-In / Check-Out Custody Hub (Read-Only)
+        Route::get('/custody', [CustodyController::class, 'index'])->name('custody.index');
+
+        // Procurement & Vendor Directory (Read-Only)
+        Route::get('/procurement', [ProcurementController::class, 'index'])->name('procurement.index');
+
+        // Contract Lifecycle Management (Read-Only)
+        Route::get('/contracts', [ContractController::class, 'index'])->name('contracts.index');
+
+        // Global Stockrooms & Physical Inventory Hubs (Read-Only)
+        Route::get('/stockrooms', [StockroomController::class, 'index'])->name('stockrooms.index');
+
+        // Standalone Consumables & Accessories Inventory (Read-Only)
+        Route::get('/consumables', [ConsumableController::class, 'index'])->name('consumables.index');
+
+        // Onboarding Kits Directory (Read-Only)
+        Route::get('/onboarding-kits', [OnboardingKitController::class, 'index'])->name('onboarding-kits.index');
+
+        // AI Fleet Assistant ("Talk to your Fleet" - Read-Only Analytics & Conversations)
+        Route::get('/fleet-assistant/context', [FleetAssistantController::class, 'context'])->name('fleet-assistant.context');
+        Route::post('/fleet-assistant/query', [FleetAssistantController::class, 'query'])->name('fleet-assistant.query');
+        Route::get('/fleet-assistant/conversations', [FleetAssistantController::class, 'conversations'])->name('fleet-assistant.conversations.index');
+        Route::get('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'showConversation'])->name('fleet-assistant.conversations.show');
+        Route::delete('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'destroyConversation'])->name('fleet-assistant.conversations.destroy');
+
+        // Personal API Token Management (Staff Only)
+        Route::post('/profile/api-tokens', [ApiTokenController::class, 'store'])->name('profile.api-tokens.store');
+        Route::delete('/profile/api-tokens/{tokenId}', [ApiTokenController::class, 'destroy'])->whereNumber('tokenId')->name('profile.api-tokens.destroy');
+    });
+
+    // Enterprise Audit Log Trail & CSV Export (Admin, Manager, Auditor)
+    Route::middleware('role:admin,manager,viewer')->group(function () {
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/audit-logs/export/csv', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export.csv');
+    });
 
     // ------------------------------------------------------------------------
     // IT Asset Management & Administrative Operations (Admin & Manager Only)
@@ -159,6 +170,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/devices/export/pdf', [DeviceController::class, 'exportPdf'])->name('devices.export.pdf');
         Route::get('/devices/export/csv', [DeviceController::class, 'exportCsv'])->name('devices.export.csv');
         Route::get('/devices/export/depreciation-journal', [DeviceController::class, 'exportDepreciationJournal'])->name('devices.export.depreciation-journal');
+        Route::post('/devices/import/csv/preview', [DeviceController::class, 'importCsvPreview'])->name('devices.import.csv.preview');
+        Route::post('/devices/import/csv', [DeviceController::class, 'importCsv'])->name('devices.import.csv');
         Route::post('/devices', [DeviceController::class, 'store'])->name('devices.store');
         Route::put('/devices/{id}', [DeviceController::class, 'update'])->whereNumber('id')->name('devices.update');
         Route::delete('/devices/{id}', [DeviceController::class, 'destroy'])->whereNumber('id')->name('devices.destroy');
@@ -187,6 +200,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/role-profiles', [RoleProfileController::class, 'store'])->name('role-profiles.store');
         Route::put('/role-profiles/{id}', [RoleProfileController::class, 'update'])->whereNumber('id')->name('role-profiles.update');
         Route::delete('/role-profiles/{id}', [RoleProfileController::class, 'destroy'])->whereNumber('id')->name('role-profiles.destroy');
+
+        // Onboarding Kits (CRUD & Atomic Provisioning)
+        Route::post('/onboarding-kits', [OnboardingKitController::class, 'store'])->name('onboarding-kits.store');
+        Route::put('/onboarding-kits/{onboardingKit}', [OnboardingKitController::class, 'update'])->whereNumber('onboardingKit')->name('onboarding-kits.update');
+        Route::delete('/onboarding-kits/{onboardingKit}', [OnboardingKitController::class, 'destroy'])->whereNumber('onboardingKit')->name('onboarding-kits.destroy');
+        Route::post('/onboarding-kits/{onboardingKit}/provision', [OnboardingKitController::class, 'provision'])->whereNumber('onboardingKit')->name('onboarding-kits.provision');
 
         // Employees (Directory Mutations & Allocation Actions)
         Route::get('/employees/export/pdf', [EmployeeController::class, 'exportPdf'])->name('employees.export.pdf');
@@ -263,6 +282,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/devices/{id}/maintenance', [MaintenanceController::class, 'store'])->whereNumber('id')->name('devices.maintenance.store');
         Route::put('/maintenance/{id}', [MaintenanceController::class, 'update'])->whereNumber('id')->name('maintenance.update');
         Route::post('/stockrooms/scan-audit', [StockroomController::class, 'scanAudit'])->name('stockrooms.scan-audit');
+        Route::post('/stockrooms/{stockroom}/audits', [StockroomController::class, 'startAudit'])->whereNumber('stockroom')->name('stockrooms.audits.start');
+        Route::post('/stockrooms/audits/{audit}/scan', [StockroomController::class, 'scanAuditItem'])->whereNumber('audit')->name('stockrooms.audits.scan');
+        Route::post('/stockrooms/audits/{audit}/complete', [StockroomController::class, 'completeAudit'])->whereNumber('audit')->name('stockrooms.audits.complete');
         Route::post('/consumables/{consumable}/adjust', [ConsumableController::class, 'adjust'])->whereNumber('consumable')->name('consumables.adjust');
     });
 });

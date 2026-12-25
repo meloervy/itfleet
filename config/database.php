@@ -48,7 +48,7 @@ return [
             'busy_timeout' => (int) env('DB_SQLITE_BUSY_TIMEOUT', 5000),
             'journal_mode' => env('DB_SQLITE_JOURNAL_MODE', 'WAL'),
             'synchronous' => env('DB_SQLITE_SYNCHRONOUS', 'NORMAL'),
-            'transaction_mode' => 'DEFERRED',
+            'transaction_mode' => env('DB_SQLITE_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

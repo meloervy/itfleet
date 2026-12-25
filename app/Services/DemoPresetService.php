@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\ItamAlertNotification;
 use App\Services\FleetAssistant\FleetIndexService;
@@ -243,6 +244,11 @@ class DemoPresetService
     {
         $tables = [
             'audit_logs',
+            'stockroom_audit_items',
+            'stockroom_audits',
+            'onboarding_kits',
+            'consumable_transactions',
+            'consumables',
             'stockroom_transfers',
             'contracts',
             'webhook_subscriptions',
@@ -264,9 +270,22 @@ class DemoPresetService
         ];
 
         foreach ($tables as $table) {
-            if (Schema::hasTable($table)) {
-                DB::table($table)->delete();
+            if (! Schema::hasTable($table)) {
+                continue;
             }
+
+            if ($table === 'audit_logs') {
+                AuditLog::dropSqliteDeleteTrigger();
+                try {
+                    DB::table($table)->delete();
+                } finally {
+                    AuditLog::installSqliteImmutabilityTriggers();
+                }
+
+                continue;
+            }
+
+            DB::table($table)->delete();
         }
 
         if (Schema::hasTable('agent_conversation_messages')) {
@@ -293,11 +312,17 @@ class DemoPresetService
         $deviceIds = [];
         $lifecycleRows = [];
 
-        foreach ($devicesData as $device) {
+        foreach ($devicesData as $idx => $device) {
             $tag = $device['asset_tag'];
             $stage = $device['lifecycle_stage'];
+            $telemetry = $this->buildDetailedTelemetryProfiles($device, $idx + 1, $now);
             $row = $device;
             $row['specifications'] = isset($row['specifications']) ? json_encode($row['specifications']) : null;
+            $row['software_info'] = $telemetry['software_info'] !== null ? json_encode($telemetry['software_info']) : null;
+            $row['system_status'] = $telemetry['system_status'] !== null ? json_encode($telemetry['system_status']) : null;
+            $row['identification_info'] = $telemetry['identification_info'] !== null ? json_encode($telemetry['identification_info']) : null;
+            $row['last_seen_at'] = $telemetry['last_seen_at'];
+            $row['discovery_source'] = $telemetry['discovery_source'];
             $row['created_at'] = $now;
             $row['updated_at'] = $now;
 
@@ -1565,7 +1590,7 @@ class DemoPresetService
             $warrantyExpiry = $purchaseDate->addYears(3)->toDateString();
         }
 
-        return [
+        $row = [
             'asset_tag' => $tag,
             'serial_number' => ($isLarge ? 'LG-' : 'MD-').str_replace('-', '', $tag).'-'.sprintf('%04d', 1000 + $seed),
             'barcode' => "BC-{$tag}",
@@ -1598,6 +1623,15 @@ class DemoPresetService
             'created_at' => $now,
             'updated_at' => $now,
         ];
+
+        $telemetry = $this->buildDetailedTelemetryProfiles($row, $seed + 1, $now);
+        $row['software_info'] = $telemetry['software_info'] !== null ? json_encode($telemetry['software_info']) : null;
+        $row['system_status'] = $telemetry['system_status'] !== null ? json_encode($telemetry['system_status']) : null;
+        $row['identification_info'] = $telemetry['identification_info'] !== null ? json_encode($telemetry['identification_info']) : null;
+        $row['last_seen_at'] = $telemetry['last_seen_at'];
+        $row['discovery_source'] = $telemetry['discovery_source'];
+
+        return $row;
     }
 
     /**
@@ -1644,7 +1678,7 @@ class DemoPresetService
             ? $now->addDays(18 + ($idx % 30))->toDateString()
             : $purchaseDate->addYears(3)->toDateString();
 
-        return [
+        $baseRow = [
             'asset_tag' => $tag,
             'serial_number' => strtoupper(substr($type, 0, 3)).'-'.str_replace('-', '', $tag).'-'.sprintf('%03d', $idx + 100),
             'barcode' => "BC-{$tag}",
@@ -1661,7 +1695,7 @@ class DemoPresetService
             'storage_gb' => null,
             'gpu' => null,
             'gpu_tier' => 'none',
-            'specifications' => json_encode($specs),
+            'specifications' => $specs,
             'year_acquired' => (int) $purchaseDate->format('Y'),
             'purchase_cost' => $cost,
             'purchase_date' => $purchaseDate->toDateString(),
@@ -1676,6 +1710,452 @@ class DemoPresetService
             'notes' => null,
             'created_at' => $now,
             'updated_at' => $now,
+        ];
+
+        $telemetry = $this->buildDetailedTelemetryProfiles($baseRow, $idx + 1, $now);
+        $baseRow['specifications'] = json_encode($specs);
+        $baseRow['software_info'] = $telemetry['software_info'] !== null ? json_encode($telemetry['software_info']) : null;
+        $baseRow['system_status'] = $telemetry['system_status'] !== null ? json_encode($telemetry['system_status']) : null;
+        $baseRow['identification_info'] = $telemetry['identification_info'] !== null ? json_encode($telemetry['identification_info']) : null;
+        $baseRow['last_seen_at'] = $telemetry['last_seen_at'];
+        $baseRow['discovery_source'] = $telemetry['discovery_source'];
+
+        return $baseRow;
+    }
+
+    /**
+     * Build deterministic software, system status, and identification telemetry profiles for a device.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array{software_info: array<string, mixed>|null, system_status: array<string, mixed>|null, identification_info: array<string, mixed>|null, last_seen_at: mixed, discovery_source: string|null}
+     */
+    private function buildDetailedTelemetryProfiles(array $row, int $seed, CarbonImmutable $now): array
+    {
+        $tag = (string) ($row['asset_tag'] ?? 'AST-001');
+        $type = (string) ($row['device_type'] ?? 'laptop');
+        $brand = (string) ($row['brand'] ?? 'Generic');
+        $model = (string) ($row['model'] ?? 'Standard Model');
+        $status = (string) ($row['status'] ?? 'available');
+        $stage = (string) ($row['lifecycle_stage'] ?? 'deployment');
+        $condition = (string) ($row['condition'] ?? 'good');
+        $year = (int) ($row['year_acquired'] ?? (int) $now->format('Y'));
+        $cpuTier = (string) ($row['cpu_tier'] ?? 'mid');
+        $ramGb = (int) ($row['ram_gb'] ?? 16);
+        $storageGb = (int) ($row['storage_gb'] ?? 512);
+        $storageType = (string) ($row['storage_type'] ?? 'SSD');
+        $specs = is_array($row['specifications'] ?? null) ? $row['specifications'] : [];
+        $location = (string) ($row['location'] ?? 'Manila Hub');
+
+        $sitePrefix = match (true) {
+            str_contains($location, 'Makati') => 'MKT',
+            str_contains($location, 'Ortigas') || str_contains($location, 'Pasig') => 'ORT',
+            str_contains($location, 'Quezon') || str_contains($location, 'Eastwood') => 'QCT',
+            str_contains($location, 'Alabang') => 'ALB',
+            str_contains($location, 'Cebu') => 'CEB',
+            str_contains($location, 'Davao') => 'DVO',
+            str_contains($location, 'Pasay') => 'PSY',
+            default => 'MNL',
+        };
+
+        $manufacturerMap = [
+            'Apple' => 'Apple Inc.',
+            'Dell' => 'Dell Technologies Inc.',
+            'Lenovo' => 'Lenovo Group Limited',
+            'HP' => 'HP Inc.',
+            'Acer' => 'Acer Inc.',
+            'ASUS' => 'ASUSTeK Computer Inc.',
+            'Samsung' => 'Samsung Electronics Co., Ltd.',
+            'Google' => 'Google LLC',
+            'LG' => 'LG Electronics Inc.',
+            'Microsoft' => 'Microsoft Corporation',
+            'Logitech' => 'Logitech International S.A.',
+            'CalDigit' => 'CalDigit, Inc.',
+            'Keychron' => 'Keychron Technology',
+            'Jabra' => 'GN Audio (Jabra)',
+            'Custom' => 'Gigabyte Technology Co., Ltd.',
+        ];
+        $manufacturer = $manufacturerMap[$brand] ?? $brand;
+
+        $deviceName = strtoupper("{$sitePrefix}-{$tag}");
+        $subnet = 10 + ($seed % 40);
+        $octet = 15 + (($seed * 17) % 220);
+        $macHash = strtoupper(substr(md5("{$tag}-{$seed}"), 0, 8));
+        $macPrefix = match ($brand) {
+            'Apple' => 'A4:83',
+            'Dell' => 'B8:CA',
+            'Lenovo' => '54:E1',
+            'HP' => '3C:D9',
+            'Custom' => '74:D4',
+            default => '00:1A',
+        };
+        $macAddress = sprintf(
+            '%s:%s:%s:%s:%s',
+            $macPrefix,
+            substr($macHash, 0, 2),
+            substr($macHash, 2, 2),
+            substr($macHash, 4, 2),
+            substr($macHash, 6, 2)
+        );
+
+        if (in_array($type, ['monitor', 'peripheral'], true)) {
+            $categoryLabel = $specs['category'] ?? ($type === 'monitor' ? 'External Display' : 'Office Peripheral');
+
+            return [
+                'software_info' => null,
+                'system_status' => null,
+                'identification_info' => [
+                    'device_name' => $deviceName,
+                    'computer_type' => $categoryLabel,
+                    'manufacturer' => $manufacturer,
+                    'bios_version' => sprintf('FW v%d.%d.%d', 1 + ($seed % 3), 2 + ($seed % 7), $seed % 9),
+                ],
+                'last_seen_at' => null,
+                'discovery_source' => 'manual',
+            ];
+        }
+
+        if ($type === 'mobile') {
+            $osRaw = (string) ($specs['os'] ?? ($brand === 'Apple' ? 'iOS 17' : 'Android 14'));
+            $isAppleMobile = $brand === 'Apple';
+            $isIpad = str_contains(strtolower($model), 'ipad');
+            $mdmPlatform = (string) ($specs['mdm_enrolled'] ?? ($isAppleMobile ? 'Yes (Jamf Pro)' : 'Yes (Intune Knox)'));
+            $osVersion = $isAppleMobile ? ($isIpad ? '17.6.1 (21G93)' : '17.6.1 (21G93)') : '14.0 (UP1A.231005.007)';
+            $isOffline = $status === 'retired' || $status === 'in_repair';
+            $uptimeHours = $isOffline ? 0 : (18 + (($seed * 19) % 160));
+            $uptimeMinutes = $isOffline ? 0 : ($seed * 7) % 60;
+            $lastBoot = $isOffline ? $now->subDays(4 + ($seed % 6)) : $now->subHours($uptimeHours)->subMinutes($uptimeMinutes);
+            $lastSeen = $isOffline ? $now->subDays(3 + ($seed % 5)) : $now->subMinutes(8 + ($seed % 50));
+
+            $mobileApps = $isAppleMobile
+                ? [
+                    ['name' => 'Microsoft Authenticator', 'version' => '6.8.14', 'vendor' => 'Microsoft Corp.'],
+                    ['name' => 'Slack for Enterprise', 'version' => '24.11.10', 'vendor' => 'Salesforce'],
+                    ['name' => 'Microsoft Outlook', 'version' => '4.2442.0', 'vendor' => 'Microsoft Corp.'],
+                    ['name' => 'Jamf Self Service', 'version' => '11.9.0', 'vendor' => 'Jamf Software'],
+                    ['name' => 'Cloudflare Zero Trust', 'version' => '6.35.0', 'vendor' => 'Cloudflare'],
+                ]
+                : [
+                    ['name' => 'Microsoft Intune Company Portal', 'version' => '5.0.6311', 'vendor' => 'Microsoft Corp.'],
+                    ['name' => 'Microsoft Authenticator', 'version' => '6.2409.6122', 'vendor' => 'Microsoft Corp.'],
+                    ['name' => 'Slack Enterprise', 'version' => '24.10.20', 'vendor' => 'Salesforce'],
+                    ['name' => 'Microsoft Teams', 'version' => '1416/1.0.0', 'vendor' => 'Microsoft Corp.'],
+                    ['name' => 'Cloudflare One Agent', 'version' => '3.9.4', 'vendor' => 'Cloudflare'],
+                ];
+
+            return [
+                'software_info' => [
+                    'os_name' => $osRaw,
+                    'os_edition' => $isAppleMobile ? 'Enterprise Managed (ABM)' : 'Android Enterprise Work Profile',
+                    'os_version' => $osVersion,
+                    'os_architecture' => 'ARM64',
+                    'os_serial' => strtoupper(substr(md5("OS-{$tag}"), 0, 5).'-'.substr(md5("OS-{$tag}"), 5, 5).'-MDM'),
+                    'installations_count' => 18 + ($seed % 20),
+                    'dependencies_count' => 4 + ($seed % 6),
+                    'description' => "Corporate managed mobile endpoint enrolled in {$mdmPlatform}.",
+                    'installed_apps' => $mobileApps,
+                ],
+                'system_status' => [
+                    'connectivity' => $isOffline ? 'offline' : 'online',
+                    'agent_version' => $isAppleMobile ? 'Jamf MDM 11.9.0' : 'Intune Agent 5.0.63',
+                    'last_report_label' => $isOffline ? 'Reported '.(3 + ($seed % 5)).' days ago' : 'Reported '.(8 + ($seed % 45)).' min ago',
+                    'antivirus_enabled' => $status !== 'retired',
+                    'antivirus_name' => $isAppleMobile ? 'Jamf Protect Mobile' : 'Microsoft Defender for Endpoint',
+                    'firewall_enabled' => $status !== 'retired',
+                    'firewall_name' => $isAppleMobile ? 'Zero Trust Tunnel VPN' : 'Samsung Knox Firewall',
+                    'encryption_enabled' => $status !== 'retired',
+                    'encryption_name' => $isAppleMobile ? 'iOS Data Protection (AES-256)' : 'File-Based Encryption (Knox)',
+                    'health_status' => $status === 'retired' || $status === 'in_repair' ? 'critical' : 'healthy',
+                    'health_summary' => $status === 'retired' ? 'Decommissioned — MDM profile removed' : ($status === 'in_repair' ? '1 of 5 conditions not met' : 'All 5 compliance checks passed'),
+                    'health_alerts' => $status === 'in_repair' ? ['Endpoint offline — awaiting service return'] : ($status === 'retired' ? ['MDM enrollment revoked on retirement'] : []),
+                    'policy_rule' => 'Mobile Endpoints',
+                    'uptime_hours' => $uptimeHours,
+                    'uptime_label' => "{$uptimeHours}h {$uptimeMinutes}m",
+                    'last_boot_at' => $lastBoot->toIso8601String(),
+                    'timezone_caption' => '(UTC+08:00) Manila, Singapore, Kuala Lumpur',
+                    'timezone_utc_offset' => '+8 hours 0 minutes',
+                    'last_updated_at' => $lastSeen->toIso8601String(),
+                ],
+                'identification_info' => [
+                    'device_name' => $deviceName,
+                    'dns_name' => strtolower($deviceName).'.mdm.itfleet.ph',
+                    'ip_address' => "10.32.{$subnet}.{$octet}",
+                    'network_address' => "10.32.{$subnet}.0/24",
+                    'mac_address' => $macAddress,
+                    'domain_workgroup' => $isAppleMobile ? 'abm.apple.itfleet.ph' : 'intune.itfleet.ph',
+                    'computer_type' => $isIpad ? 'Tablet' : 'Smartphone',
+                    'hypervisor' => false,
+                    'virtual_machine' => false,
+                    'manufacturer' => $manufacturer,
+                ],
+                'last_seen_at' => $lastSeen,
+                'discovery_source' => 'mdm',
+            ];
+        }
+
+        // Compute endpoints (laptop / desktop)
+        $isApple = $brand === 'Apple';
+        $isLinuxRig = ($tag === 'DSK-003') || str_contains(strtolower($model), 'ai studio rig');
+        $isWindows10 = ! $isApple && ! $isLinuxRig && ($year <= 2021 || in_array($tag, ['LAP-009', 'DSK-008', 'DSK-009', 'DSK-010', 'DSK-011'], true));
+
+        if ($isApple) {
+            $isSequoia = $year >= 2024;
+            $osName = $isSequoia ? 'macOS Sequoia' : 'macOS Sonoma';
+            $osEdition = $isSequoia ? '15.2 (Enterprise ABM)' : '14.7.1 (Enterprise ABM)';
+            $osVersion = $isSequoia ? '15.2 (24C101)' : '14.7.1 (23H222)';
+            $osArch = 'ARM64 (Apple Silicon)';
+            $osSerial = strtoupper(sprintf('C02%s-%s-APPL', substr(md5($tag), 0, 5), substr(md5("MAC-{$seed}"), 0, 4)));
+            $avName = 'Apple XProtect & CrowdStrike Falcon';
+            $fwName = 'macOS Application Firewall';
+            $encName = 'FileVault 2 (XTS-AES-128)';
+            $domain = 'mdm.apple.itfleet.ph';
+            $motherboardVendor = 'Apple';
+            $motherboard = "Apple Silicon Logic Board ({$model})";
+            $biosVersion = $isSequoia ? 'iBoot-11881.61.3' : 'iBoot-10151.140.19';
+            $memVendor = 'Apple';
+            $memDetails = "Apple / {$ramGb} GB Unified Memory";
+            $storageVendor = 'Apple';
+            $storageDetails = "Apple Fabric NVMe / {$storageGb} GB {$storageType}";
+            $discoverySource = 'mdm';
+        } elseif ($isLinuxRig) {
+            $osName = 'Ubuntu 24.04.1 LTS';
+            $osEdition = 'Noble Numbat (Workstation)';
+            $osVersion = '24.04.1 (Kernel 6.8.0-49)';
+            $osArch = '64-bit (x86_64)';
+            $osSerial = strtoupper(sprintf('UBU-2404-%s-%04d', substr(md5($tag), 0, 4), 1000 + $seed));
+            $avName = 'ClamAV Daemon + Wazuh EDR';
+            $fwName = 'UFW / nftables Host Firewall';
+            $encName = 'LUKS2 Full-Disk Encryption';
+            $domain = 'lab.itfleet.ph';
+            $motherboardVendor = 'Gigabyte';
+            $motherboard = 'Gigabyte Technology Co., Ltd. (TRX50 AERO D)';
+            $biosVersion = 'AMI F8b (2024-09-12)';
+            $memVendor = 'Kingston';
+            $memDetails = "Kingston / {$ramGb} GB DDR5-5600 ECC";
+            $storageVendor = 'Samsung';
+            $storageDetails = "Samsung 990 PRO / {$storageGb} GB NVMe {$storageType}";
+            $discoverySource = 'agent';
+        } elseif ($isWindows10) {
+            $osName = 'Windows 10 Pro';
+            $osEdition = '22H2 (Corporate Image)';
+            $osVersion = '10.0.19045.5131';
+            $osArch = '64-bit (x86_64)';
+            $osSerial = sprintf('00330-8%04d-%05d-AAOEM', 1000 + ($seed % 8999), 20000 + (($seed * 37) % 79999));
+            $avName = 'Windows Defender';
+            $fwName = 'Windows Defender Firewall';
+            $encName = 'BitLocker TPM 2.0';
+            $domain = 'corp.itfleet.ph';
+            $discoverySource = 'agent';
+        } else {
+            $is24h2 = $seed % 2 === 0;
+            $osName = 'Windows 11 Pro';
+            $osEdition = $is24h2 ? '24H2 (Corporate Image)' : '23H2 (Corporate Image)';
+            $osVersion = $is24h2 ? '10.0.26100.2454' : '10.0.22631.4460';
+            $osArch = '64-bit (x86_64)';
+            $osSerial = sprintf('00331-2%04d-%05d-AAOEM', 1000 + ($seed % 8999), 30000 + (($seed * 43) % 69999));
+            $avName = 'Windows Defender';
+            $fwName = 'Windows Defender Firewall';
+            $encName = 'BitLocker TPM 2.0';
+            $domain = 'corp.itfleet.ph';
+            $discoverySource = $seed % 3 === 0 ? 'edr' : 'agent';
+        }
+
+        if (! $isApple && ! $isLinuxRig) {
+            $memVendors = ['Kingston', 'Corsair', 'SK Hynix', 'Crucial', 'Samsung'];
+            $storageVendors = ['Samsung', 'Crucial', 'SK Hynix'];
+            $memVendor = $memVendors[$seed % count($memVendors)];
+            $storageVendor = $storageVendors[$seed % count($storageVendors)];
+            $motherboardVendor = match ($brand) {
+                'Dell' => 'Dell',
+                'Lenovo' => 'Lenovo',
+                'HP' => 'HP',
+                'Acer' => 'Acer',
+                'ASUS' => 'ASUS',
+                'MSI' => 'MSI',
+                default => 'Gigabyte',
+            };
+            $motherboard = match ($motherboardVendor) {
+                'Dell' => "Dell Inc. ({$model} System Board)",
+                'Lenovo' => "LENOVO ({$model} Planar)",
+                'HP' => "HP ({$model} Mainboard)",
+                'Acer' => "Acer ({$model} Baseboard)",
+                'ASUS' => "ASUSTeK Computer Inc. ({$model})",
+                default => 'Gigabyte Technology Co., Ltd. (B650M D3HP)',
+            };
+            $biosVersion = sprintf(
+                '%s v%d.%d.%d (%d-%02d-15)',
+                $motherboardVendor === 'Dell' ? 'Dell UEFI' : ($motherboardVendor === 'Lenovo' ? 'ThinkPad UEFI' : 'UEFI BIOS'),
+                1 + ($seed % 2),
+                2 + ($seed % 8),
+                1 + ($seed % 5),
+                max(2020, $year),
+                1 + ($seed % 11)
+            );
+            $ddrSpec = $year >= 2023 ? 'DDR5-5200' : 'DDR4-3200';
+            $dimmLabel = $ramGb >= 32 ? '2x'.intdiv($ramGb, 2).' GB' : ($ramGb >= 16 ? '2x'.intdiv($ramGb, 2).' GB' : '1x'.$ramGb.' GB');
+            $memDetails = "{$memVendor} / {$ramGb} GB {$ddrSpec} ({$dimmLabel})";
+            $storageSeries = match ($storageVendor) {
+                'Samsung' => 'Samsung PM9A1',
+                'Crucial' => 'Crucial T500',
+                default => 'SK Hynix PC801',
+            };
+            $storageDetails = "{$storageSeries} / {$storageGb} GB {$storageType}";
+        }
+
+        // System status, connectivity, and health rules
+        $connectivity = 'online';
+        $avEnabled = true;
+        $fwEnabled = true;
+        $encEnabled = true;
+        $healthStatus = 'healthy';
+        $healthSummary = 'All 7 compliance checks passed';
+        $healthAlerts = [];
+
+        if ($status === 'retired') {
+            $connectivity = 'offline';
+            $avEnabled = false;
+            $fwEnabled = false;
+            $encEnabled = false;
+            $healthStatus = 'critical';
+            $healthSummary = 'Decommissioned — agent unenrolled';
+            $healthAlerts = ['Asset retired from active corporate directory'];
+        } elseif ($status === 'in_repair') {
+            $connectivity = 'offline';
+            $healthStatus = 'critical';
+            $healthSummary = '2 of 7 conditions not met';
+            $healthAlerts = [
+                'Endpoint offline — checked into repair depot',
+                'Battery hardware diagnostics alert active',
+            ];
+        } elseif ($stage === 'acquisition') {
+            $encEnabled = false;
+            $healthStatus = 'warning';
+            $healthSummary = '1 of 7 conditions not met';
+            $healthAlerts = ['Pending corporate disk encryption enrollment'];
+        } elseif ($condition === 'fair' || $isWindows10) {
+            if ($seed % 13 === 0) {
+                $connectivity = 'offline';
+            }
+            $healthStatus = 'warning';
+            $healthAlerts = ['OS security updates pending for over 7 days'];
+            if ($isWindows10) {
+                $healthAlerts[] = 'Windows 10 Extended Support lifecycle review required';
+            }
+            $healthSummary = count($healthAlerts).' of 7 conditions not met';
+        }
+
+        $uptimeHours = $connectivity === 'offline' ? 0 : (6 + (($seed * 23) % 140));
+        $uptimeMinutes = $connectivity === 'offline' ? 0 : (($seed * 13) % 60);
+        $lastBoot = $connectivity === 'offline'
+            ? $now->subDays(5 + ($seed % 10))
+            : $now->subHours($uptimeHours)->subMinutes($uptimeMinutes);
+        $lastSeen = $connectivity === 'offline'
+            ? $now->subDays(4 + ($seed % 9))
+            : $now->subMinutes(4 + ($seed % 42));
+        $lastReportLabel = $connectivity === 'offline'
+            ? 'Reported '.(4 + ($seed % 9)).' days ago'
+            : 'Reported '.(4 + ($seed % 42)).' min ago';
+
+        $computerType = match (true) {
+            $type === 'laptop' => 'Notebook',
+            $cpuTier === 'workstation' => 'Workstation Tower',
+            str_contains(strtolower($model), 'tiny') || str_contains(strtolower($model), 'micro') || str_contains(strtolower($model), 'mini') => 'Mini PC',
+            default => 'Desktop Tower',
+        };
+
+        $installedApps = match (true) {
+            $isApple => [
+                ['name' => 'Google Chrome Enterprise', 'version' => '131.0.6778.86', 'vendor' => 'Google LLC'],
+                ['name' => 'Visual Studio Code', 'version' => '1.96.2', 'vendor' => 'Microsoft Corp.'],
+                ['name' => 'Docker Desktop', 'version' => '4.36.0', 'vendor' => 'Docker Inc.'],
+                ['name' => 'Slack', 'version' => '4.41.97', 'vendor' => 'Salesforce'],
+                ['name' => 'Zoom Workplace', 'version' => '6.2.11', 'vendor' => 'Zoom Video Communications'],
+                ['name' => '1Password', 'version' => '8.10.56', 'vendor' => 'AgileBits Inc.'],
+                ['name' => 'CrowdStrike Falcon Sensor', 'version' => '7.19.18804', 'vendor' => 'CrowdStrike'],
+            ],
+            $isLinuxRig => [
+                ['name' => 'NVIDIA CUDA Toolkit', 'version' => '12.6.2', 'vendor' => 'NVIDIA Corporation'],
+                ['name' => 'Docker Engine', 'version' => '27.3.1', 'vendor' => 'Docker Inc.'],
+                ['name' => 'Python 3.12 (PyTorch 2.5)', 'version' => '3.12.7', 'vendor' => 'Python Software Foundation'],
+                ['name' => 'Visual Studio Code', 'version' => '1.96.2', 'vendor' => 'Microsoft Corp.'],
+                ['name' => 'Google Chrome', 'version' => '131.0.6778.85', 'vendor' => 'Google LLC'],
+                ['name' => 'Wazuh Agent', 'version' => '4.9.2', 'vendor' => 'Wazuh, Inc.'],
+            ],
+            default => [
+                ['name' => 'Microsoft 365 Apps for Enterprise', 'version' => '16.0.18129', 'vendor' => 'Microsoft Corp.'],
+                ['name' => 'Google Chrome Enterprise', 'version' => '131.0.6778.86', 'vendor' => 'Google LLC'],
+                ['name' => 'Microsoft Edge WebView2', 'version' => '131.0.2903.70', 'vendor' => 'Microsoft Corp.'],
+                ['name' => 'Slack', 'version' => '4.41.97', 'vendor' => 'Salesforce'],
+                ['name' => 'Zoom Workplace', 'version' => '6.2.11', 'vendor' => 'Zoom Video Communications'],
+                ['name' => '7-Zip', 'version' => '24.09', 'vendor' => 'Igor Pavlov'],
+                ['name' => 'Cloudflare WARP Client', 'version' => '2024.11.309', 'vendor' => 'Cloudflare'],
+            ],
+        };
+
+        $installationsCount = ($cpuTier === 'workstation' ? 78 : ($cpuTier === 'high' ? 54 : ($cpuTier === 'mid' ? 44 : 29))) + ($seed % 14);
+        $dependenciesCount = 8 + ($seed % 11);
+
+        $description = match (true) {
+            $status === 'retired' => "Decommissioned {$computerType} pending certified recycling.",
+            $status === 'in_repair' => "Standard corporate {$computerType} checked into hardware service bench.",
+            $stage === 'acquisition' => "Newly procured {$computerType} awaiting imaging and encryption.",
+            $cpuTier === 'workstation' => "High-compute {$computerType} provisioned for AI/ML and rendering workloads.",
+            default => "Standard company managed {$computerType} endpoint.",
+        };
+
+        return [
+            'software_info' => [
+                'os_name' => $osName,
+                'os_edition' => $osEdition,
+                'os_version' => $osVersion,
+                'os_architecture' => $osArch,
+                'os_serial' => $osSerial,
+                'installations_count' => $installationsCount,
+                'dependencies_count' => $dependenciesCount,
+                'description' => $description,
+                'installed_apps' => $installedApps,
+            ],
+            'system_status' => [
+                'connectivity' => $connectivity,
+                'agent_version' => $isApple ? 'ITFleet MDM Agent 4.2.1' : 'ITFleet Agent 4.2.1',
+                'last_report_label' => $lastReportLabel,
+                'antivirus_enabled' => $avEnabled,
+                'antivirus_name' => $avName,
+                'firewall_enabled' => $fwEnabled,
+                'firewall_name' => $fwName,
+                'encryption_enabled' => $encEnabled,
+                'encryption_name' => $encName,
+                'health_status' => $healthStatus,
+                'health_summary' => $healthSummary,
+                'health_alerts' => $healthAlerts,
+                'policy_rule' => $cpuTier === 'workstation' ? 'Workstations' : 'Computers',
+                'uptime_hours' => $uptimeHours,
+                'uptime_label' => "{$uptimeHours}h {$uptimeMinutes}m",
+                'last_boot_at' => $lastBoot->toIso8601String(),
+                'timezone_caption' => '(UTC+08:00) Manila, Singapore, Kuala Lumpur',
+                'timezone_utc_offset' => '+8 hours 0 minutes',
+                'last_updated_at' => $lastSeen->toIso8601String(),
+            ],
+            'identification_info' => [
+                'device_name' => $deviceName,
+                'dns_name' => strtolower($deviceName).".{$domain}",
+                'ip_address' => "10.24.{$subnet}.{$octet}",
+                'network_address' => "10.24.{$subnet}.0/24",
+                'mac_address' => $macAddress,
+                'domain_workgroup' => $domain,
+                'computer_type' => $computerType,
+                'hypervisor' => in_array($cpuTier, ['high', 'workstation'], true),
+                'virtual_machine' => false,
+                'manufacturer' => $manufacturer,
+                'motherboard_vendor' => $motherboardVendor,
+                'motherboard' => $motherboard,
+                'bios_version' => $biosVersion,
+                'memory_vendor' => $memVendor,
+                'memory_details' => $memDetails,
+                'storage_vendor' => $storageVendor,
+                'storage_details' => $storageDetails,
+            ],
+            'last_seen_at' => $lastSeen,
+            'discovery_source' => $discoverySource,
         ];
     }
 

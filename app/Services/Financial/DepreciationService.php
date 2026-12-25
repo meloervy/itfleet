@@ -79,8 +79,24 @@ class DepreciationService
             return round(max($salvageFloor, $cost - $accumulated), 2);
         }
 
-        // Default: Straight-Line matching legacy formula when salvage_value is null
-        $rate = ($device->depreciation_rate_percent ?? 20.00) / 100.0;
+        // Straight-Line: honor explicit salvage_value or explicit non-default useful_life_years
+        if ($device->salvage_value !== null) {
+            $usefulLife = max(1, (int) ($device->useful_life_years ?: 5));
+            $depreciableBase = max(0.0, $cost - $salvageFloor);
+            $depreciated = $cost - ($depreciableBase * (min($yearsElapsed, (float) $usefulLife) / $usefulLife));
+
+            return round(max($salvageFloor, $depreciated), 2);
+        }
+
+        if ($device->useful_life_years !== null
+            && (int) $device->useful_life_years !== 5
+            && ($device->depreciation_rate_percent === null || (float) $device->depreciation_rate_percent === 20.0)
+        ) {
+            $rate = 1.0 / max(1, (int) $device->useful_life_years);
+        } else {
+            $rate = ($device->depreciation_rate_percent ?? 20.00) / 100.0;
+        }
+
         $depreciated = $cost * (1 - ($rate * $yearsElapsed));
 
         return round(max($salvageFloor, $depreciated), 2);

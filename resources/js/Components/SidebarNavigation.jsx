@@ -1,4 +1,3 @@
-import Dropdown from '@/Components/Dropdown';
 import ITFleetLogo from '@/Components/ITFleetLogo';
 import { Link } from '@inertiajs/react';
 import {
@@ -13,7 +12,6 @@ import {
     RiExchangeBoxFill,
     RiExchangeBoxLine,
     RiExpandRightLine,
-    RiExpandUpDownLine,
     RiFileList3Fill,
     RiFileList3Line,
     RiFileTextFill,
@@ -22,7 +20,6 @@ import {
     RiHistoryLine,
     RiKey2Fill,
     RiKey2Line,
-    RiLogoutBoxRLine,
     RiMacbookFill,
     RiMacbookLine,
     RiShieldKeyholeFill,
@@ -39,7 +36,6 @@ import {
     RiTeamLine,
     RiToolsFill,
     RiToolsLine,
-    RiUserLine,
     RiWebhookLine,
 } from 'react-icons/ri';
 
@@ -279,7 +275,6 @@ function SidebarContent({
     const isTechnician = user?.role === 'technician';
     const isEmployee = user?.role === 'employee';
     const sections = buildNavSections({ isAdminOrManager, isAdmin, isTechnician, isEmployee, navCounts });
-    const roleLabel = user?.role_title || user?.role || 'Staff';
 
     return (
         <div className="flex flex-col h-full bg-white dark:bg-zinc-950 select-none">
@@ -394,9 +389,8 @@ function SidebarContent({
                 ))}
             </nav>
 
-            {/* Account Footer */}
-            <div className="border-t border-zinc-200 dark:border-zinc-800 p-2.5 space-y-1.5 shrink-0">
-                {collapsed && !mobile && (
+            {collapsed && !mobile && (
+                <div className="border-t border-zinc-200 dark:border-zinc-800 p-2.5 shrink-0">
                     <button
                         type="button"
                         onClick={onToggleCollapse}
@@ -406,66 +400,8 @@ function SidebarContent({
                     >
                         <RiExpandRightLine className="w-4 h-4" />
                     </button>
-                )}
-
-                <Dropdown>
-                    <Dropdown.Trigger>
-                        <button
-                            type="button"
-                            title={collapsed && !mobile ? `${user.name} (${roleLabel})` : undefined}
-                            className={`w-full flex items-center rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 transition cursor-pointer ${
-                                collapsed && !mobile ? 'justify-center p-1.5' : 'justify-between gap-2.5 px-2 py-1.5 text-left'
-                            }`}
-                        >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-7 h-7 rounded-md overflow-hidden bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center text-xs font-semibold shrink-0">
-                                    {user.avatar_url ? (
-                                        <img src={user.avatar_url} alt={user.name} className="w-full h-full object-cover" />
-                                    ) : (
-                                        <span>{user.name.charAt(0)}</span>
-                                    )}
-                                </div>
-                                {(!collapsed || mobile) && (
-                                    <div className="min-w-0 leading-tight">
-                                        <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                                            {user.name}
-                                        </div>
-                                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                                            {roleLabel}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                            {(!collapsed || mobile) && <RiExpandUpDownLine className="w-3.5 h-3.5 text-zinc-400 shrink-0" />}
-                        </button>
-                    </Dropdown.Trigger>
-
-                    <Dropdown.Content align="left" placement="top" width="56">
-                        <div className="px-3 py-2 border-b border-zinc-100 dark:border-zinc-800 text-xs">
-                            <div className="font-medium text-zinc-900 dark:text-zinc-100 truncate">{user.name}</div>
-                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">{user.email}</div>
-                        </div>
-                        <div className="p-1 space-y-0.5">
-                            <Dropdown.Link
-                                href={route('profile.edit')}
-                                icon={RiUserLine}
-                                onClick={mobile ? onCloseMobile : undefined}
-                            >
-                                Profile &amp; API Tokens
-                            </Dropdown.Link>
-                            <Dropdown.Link
-                                href={route('logout')}
-                                method="post"
-                                as="button"
-                                icon={RiLogoutBoxRLine}
-                                variant="danger"
-                            >
-                                Sign Out
-                            </Dropdown.Link>
-                        </div>
-                    </Dropdown.Content>
-                </Dropdown>
-            </div>
+                </div>
+            )}
         </div>
     );
 }

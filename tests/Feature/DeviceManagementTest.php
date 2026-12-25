@@ -99,7 +99,9 @@ class DeviceManagementTest extends TestCase
             'status' => 'available',
         ]);
 
-        $response = $this->actingAs($this->user)->post("/devices/{$device->id}/retire");
+        $response = $this->actingAs($this->user)->post("/devices/{$device->id}/retire", [
+            'sanitization_certificate' => 'NIST-800-88-TEST-001',
+        ]);
         $response->assertRedirect();
         $this->assertEquals('retired', $device->fresh()->status);
         $this->assertEquals('retired', $device->fresh()->condition);

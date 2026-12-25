@@ -4,10 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Notifications\ItamAlertNotification;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -240,6 +244,71 @@ class UserManagementController extends Controller
 
         $user->update(['is_active' => $nextActive]);
 
+        $heldSummary = null;
+        if (! $nextActive) {
+            $user->tokens()->delete();
+
+            if (Schema::hasTable('sessions')) {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            }
+
+            $linkedEmployee = $user->employee()
+                ->with(['activeAssignments.device:id,asset_tag', 'activeLicenseAssignments:id,employee_id,software_license_id'])
+                ->first();
+
+            if ($linkedEmployee) {
+                $heldTags = $linkedEmployee->activeAssignments
+                    ->map(fn ($a) => $a->device?->asset_tag)
+                    ->filter()
+                    ->values()
+                    ->all();
+                $heldLicenseCount = $linkedEmployee->activeLicenseAssignments->count();
+
+                if ($heldTags !== [] || $heldLicenseCount > 0) {
+                    $heldSummary = sprintf(
+                        ' Flagged for reclamation: %d hardware asset(s)%s and %d software license seat(s).',
+                        count($heldTags),
+                        $heldTags !== [] ? ' ('.implode(', ', $heldTags).')' : '',
+                        $heldLicenseCount
+                    );
+
+                    $recipients = User::query()
+                        ->where('is_active', true)
+                        ->whereIn('role', [UserRole::Admin->value, UserRole::Manager->value])
+                        ->get();
+
+                    if ($recipients->isNotEmpty()) {
+                        Notification::send($recipients, new ItamAlertNotification(
+                            alertType: 'rbac.deactivated_user_holds_assets',
+                            severity: 'warning',
+                            title: "Reclaim Assets: {$linkedEmployee->name} Deactivated",
+                            message: "Account {$user->email} was deactivated while holding ".count($heldTags)." device(s) and {$heldLicenseCount} software license seat(s).",
+                            actionUrl: '/employees?search='.urlencode($linkedEmployee->name),
+                            metadata: [
+                                'employee_id' => $linkedEmployee->id,
+                                'asset_tags' => $heldTags,
+                                'license_count' => $heldLicenseCount,
+                            ],
+                        ));
+                    }
+
+                    AuditLogService::record(
+                        category: 'custody',
+                        action: 'custody.reclamation_flagged',
+                        summary: "Flagged {$linkedEmployee->name} for asset reclamation after user deactivation (".count($heldTags)." devices, {$heldLicenseCount} licenses)",
+                        subject: $linkedEmployee,
+                        subjectLabel: $linkedEmployee->name,
+                        metadata: [
+                            'deactivated_user_id' => $user->id,
+                            'asset_tags' => $heldTags,
+                            'license_count' => $heldLicenseCount,
+                        ],
+                        request: $request,
+                    );
+                }
+            }
+        }
+
         AuditLogService::record(
             category: 'rbac',
             action: $nextActive ? 'user.activated' : 'user.deactivated',
@@ -252,7 +321,7 @@ class UserManagementController extends Controller
 
         return redirect()->back()->with('success', $nextActive
             ? "{$user->name} has been reactivated."
-            : "{$user->name} has been deactivated.");
+            : "{$user->name} has been deactivated.".($heldSummary ?? ''));
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

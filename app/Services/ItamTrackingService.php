@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Device;
 use App\Models\MaintenanceLog;
 use App\Models\SoftwareLicense;
+use App\Services\Financial\DepreciationService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -36,21 +37,35 @@ class ItamTrackingService
     public function getFinancialSummary(): array
     {
         return Cache::remember('itfleet:itam:financial_summary', 60, function (): array {
-            $defaultCost = (float) config('itam.default_purchase_cost', 65000.00);
+            $depreciationService = app(DepreciationService::class);
 
-            $totalAcquisitionCost = (float) Device::query()
-                ->selectRaw('COALESCE(SUM(COALESCE(purchase_cost, ?)), 0) as total_cost', [$defaultCost])
-                ->value('total_cost');
+            $activeDevices = Device::query()
+                ->where('status', '!=', 'retired')
+                ->get([
+                    'id',
+                    'device_type',
+                    'purchase_cost',
+                    'purchase_date',
+                    'year_acquired',
+                    'depreciation_rate_percent',
+                    'depreciation_method',
+                    'useful_life_years',
+                    'salvage_value',
+                    'status',
+                ]);
+
+            $totalAcquisitionCost = $activeDevices->sum(
+                fn (Device $d): float => $depreciationService->resolveAcquisitionCost($d)
+            );
 
             $stageCounts = Device::query()
                 ->selectRaw('lifecycle_stage, COUNT(*) as total')
                 ->groupBy('lifecycle_stage')
                 ->pluck('total', 'lifecycle_stage');
 
-            $currentBookValue = Device::query()
-                ->select(['id', 'device_type', 'purchase_cost', 'purchase_date', 'year_acquired', 'depreciation_rate_percent'])
-                ->get()
-                ->sum(fn ($d) => $d->current_book_value);
+            $currentBookValue = $activeDevices->sum(
+                fn (Device $d): float => $depreciationService->calculateBookValue($d)
+            );
 
             $totalDepreciation = max(0, $totalAcquisitionCost - $currentBookValue);
 

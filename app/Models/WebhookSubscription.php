@@ -14,8 +14,10 @@ class WebhookSubscription extends Model
         'asset.created',
         'asset.state_changed',
         'asset.lost_stolen',
+        'asset.warranty_expiring',
         'stockroom.low_stock',
         'contract.expiring',
+        'license.renewal_alert',
         '*',
     ];
 

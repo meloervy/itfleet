@@ -46,6 +46,12 @@ const licenseTypeOptions = [
     { value: 'volume', label: 'Volume Agreement' },
 ];
 
+const allocationModelOptions = [
+    { value: 'per_user', label: 'Per User' },
+    { value: 'per_device', label: 'Per Device' },
+    { value: 'concurrent', label: 'Concurrent' },
+];
+
 const billingCycleOptions = [
     { value: 'annual', label: 'Annual' },
     { value: 'monthly', label: 'Monthly' },
@@ -91,7 +97,9 @@ const formatSeatRate = (cost, billingCycle) => {
 export default function LicensesIndex({
     licenses,
     employees = [],
+    devices = [],
     summary = {},
+    compliance = null,
     filters = {},
     financials_restricted = false,
 }) {
@@ -121,6 +129,7 @@ export default function LicensesIndex({
         license_key: '',
         category: 'productivity',
         license_type: 'saas',
+        allocation_model: 'per_user',
         billing_cycle: 'annual',
         total_seats: 10,
         cost_per_seat: 0,
@@ -139,6 +148,7 @@ export default function LicensesIndex({
         reset: resetSeatForm,
     } = useForm({
         employee_id: '',
+        device_id: '',
         notes: '',
     });
 
@@ -211,6 +221,7 @@ export default function LicensesIndex({
             license_key: lic.license_key || '',
             category: lic.category || 'productivity',
             license_type: lic.license_type || 'saas',
+            allocation_model: lic.allocation_model || 'per_user',
             billing_cycle: lic.billing_cycle || 'annual',
             total_seats: lic.total_seats || 1,
             cost_per_seat: lic.cost_per_seat ?? 0,
@@ -246,7 +257,10 @@ export default function LicensesIndex({
 
     const handleAssignSeat = (e) => {
         e.preventDefault();
-        if (!seatsLicense || !seatData.employee_id) return;
+        if (!seatsLicense) return;
+        const isPerDevice = (seatsLicense.allocation_model || 'per_user') === 'per_device';
+        if (isPerDevice && !seatData.device_id) return;
+        if (!isPerDevice && !seatData.employee_id) return;
         postSeatAssign(route('licenses.assign', seatsLicense.id), {
             preserveScroll: true,
             onSuccess: () => resetSeatForm(),
@@ -269,8 +283,11 @@ export default function LicensesIndex({
     };
 
     const activeFilterCount = [search, category, licenseType, status, renewalFilter].filter(Boolean).length;
-    const assignedEmployeeIds = new Set((seatsLicense?.active_assignments || []).map((a) => a.employee_id));
+    const assignedEmployeeIds = new Set((seatsLicense?.active_assignments || []).map((a) => a.employee_id).filter(Boolean));
+    const assignedDeviceIds = new Set((seatsLicense?.active_assignments || []).map((a) => a.device_id).filter(Boolean));
     const availableEmployees = employees.filter((e) => !assignedEmployeeIds.has(e.id));
+    const availableDevices = devices.filter((d) => !assignedDeviceIds.has(d.id));
+    const isSeatsPerDevice = (seatsLicense?.allocation_model || 'per_user') === 'per_device';
     const renewalAlertsTotal = (summary.expiring_soon_count ?? 0) + (summary.expired_count ?? 0);
     const isRenewalCardFiltering = renewalFilter === 'needs_attention';
 
@@ -445,6 +462,33 @@ export default function LicensesIndex({
                 </button>
             </div>
 
+            {compliance && ((compliance.over_allocated_count ?? 0) > 0 || (compliance.untracked_apps_count ?? 0) > 0) && (
+                <div className="mb-5 p-4 rounded-sm border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/20 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                        <div className="font-semibold text-amber-900 dark:text-amber-300">
+                            SAM Compliance &amp; Discovery Reconciliation
+                        </div>
+                        <div className="text-amber-800 dark:text-amber-200/90">
+                            {(compliance.over_allocated_count ?? 0) > 0 && (
+                                <span>
+                                    <strong>{compliance.over_allocated_count}</strong> license(s) exceed entitlement by{' '}
+                                    <strong>{compliance.total_true_up_deficit}</strong> seat(s)
+                                    {canViewFinancials && compliance.estimated_true_up_cost_php !== null
+                                        ? ` (Est. true-up: ${formatPhp(compliance.estimated_true_up_cost_php)})`
+                                        : ''}
+                                    .{' '}
+                                </span>
+                            )}
+                            {(compliance.untracked_apps_count ?? 0) > 0 && (
+                                <span>
+                                    <strong>{compliance.untracked_apps_count}</strong> discovered app(s) lack license records.
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Filters */}
             <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 p-4 mb-5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
@@ -581,7 +625,7 @@ export default function LicensesIndex({
                                                     {lic.category}
                                                 </div>
                                                 <div className="text-[11px] text-zinc-400 dark:text-zinc-500 uppercase mt-0.5">
-                                                    {lic.license_type} &bull; {lic.billing_cycle.replace('_', '-')}
+                                                    {lic.license_type} &bull; {(lic.allocation_model || 'per_user').replace('_', '-')} &bull; {lic.billing_cycle.replace('_', '-')}
                                                 </div>
                                             </td>
 
@@ -739,7 +783,16 @@ export default function LicensesIndex({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                                <InputLabel value="Allocation Model *" className="mb-1.5" />
+                                <CustomSelect
+                                    value={data.allocation_model}
+                                    onChange={(v) => setData('allocation_model', v)}
+                                    options={allocationModelOptions}
+                                />
+                                <InputError message={errors.allocation_model} className="mt-1" />
+                            </div>
                             <div>
                                 <InputLabel htmlFor="lic_seats" value="Total Seats *" />
                                 <TextInput
@@ -921,21 +974,43 @@ export default function LicensesIndex({
 
                     {isAdminOrManager && (seatsLicense?.active_assignments?.length || 0) < (seatsLicense?.total_seats || 0) && (
                         <form onSubmit={handleAssignSeat} className="mt-4 p-3.5 border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 space-y-2.5">
-                            <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">Assign Available Seat</div>
+                            <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                                {isSeatsPerDevice ? 'Assign Available Device Seat' : 'Assign Available Seat'}
+                            </div>
                             <div className="flex flex-col sm:flex-row gap-2">
                                 <div className="flex-1">
-                                    <CustomSelect
-                                        value={seatData.employee_id}
-                                        onChange={(val) => setSeatData('employee_id', val)}
-                                        placeholder="Select employee..."
-                                        options={availableEmployees.map((e) => ({
-                                            value: String(e.id),
-                                            label: `${e.name} (${e.department})`,
-                                        }))}
-                                    />
-                                    <InputError message={seatErrors.employee_id} className="mt-1" />
+                                    {isSeatsPerDevice ? (
+                                        <>
+                                            <CustomSelect
+                                                value={seatData.device_id}
+                                                onChange={(val) => setSeatData('device_id', val)}
+                                                placeholder="Select device..."
+                                                options={availableDevices.map((d) => ({
+                                                    value: String(d.id),
+                                                    label: `${d.asset_tag} — ${d.brand} ${d.model}`,
+                                                }))}
+                                            />
+                                            <InputError message={seatErrors.device_id} className="mt-1" />
+                                        </>
+                                    ) : (
+                                        <>
+                                            <CustomSelect
+                                                value={seatData.employee_id}
+                                                onChange={(val) => setSeatData('employee_id', val)}
+                                                placeholder="Select employee..."
+                                                options={availableEmployees.map((e) => ({
+                                                    value: String(e.id),
+                                                    label: `${e.name} (${e.department})`,
+                                                }))}
+                                            />
+                                            <InputError message={seatErrors.employee_id} className="mt-1" />
+                                        </>
+                                    )}
                                 </div>
-                                <PrimaryButton type="submit" disabled={assigningSeat || !seatData.employee_id}>
+                                <PrimaryButton
+                                    type="submit"
+                                    disabled={assigningSeat || (isSeatsPerDevice ? !seatData.device_id : !seatData.employee_id)}
+                                >
                                     {assigningSeat ? 'Assigning...' : 'Assign Seat'}
                                 </PrimaryButton>
                             </div>
@@ -952,10 +1027,10 @@ export default function LicensesIndex({
                                 <div key={asg.id} className="p-3 flex items-center justify-between gap-3 bg-white dark:bg-zinc-900">
                                     <div className="min-w-0">
                                         <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                                            {asg.employee?.name}
+                                            {asg.device ? `${asg.device.asset_tag} — ${asg.device.brand} ${asg.device.model}` : asg.employee?.name}
                                         </div>
                                         <div className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
-                                            {asg.employee?.department} &bull; Assigned{' '}
+                                            {asg.device ? 'Device Seat' : asg.employee?.department} &bull; Assigned{' '}
                                             {asg.assigned_at ? formatDisplayDate(asg.assigned_at) : '—'}
                                         </div>
                                     </div>

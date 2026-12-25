@@ -55,7 +55,7 @@ export function TransitionLifecycleModal({
                     {data.to_stage === 'retirement' && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-sm bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800">
                             <div>
-                                <label className={labelClasses}>Sanitization Certificate (NIST 800-88)</label>
+                                <label className={labelClasses}>Sanitization Certificate (NIST 800-88) *</label>
                                 <input
                                     type="text"
                                     value={data.sanitization_certificate || ''}
@@ -63,6 +63,11 @@ export function TransitionLifecycleModal({
                                     placeholder="e.g. NIST-800-88-2026-01"
                                     className={inputClasses}
                                 />
+                                {errors?.sanitization_certificate && (
+                                    <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                                        {errors.sanitization_certificate}
+                                    </p>
+                                )}
                             </div>
                             <div>
                                 <label className={labelClasses}>Loss / Theft Incident ID</label>
@@ -70,10 +75,18 @@ export function TransitionLifecycleModal({
                                     type="text"
                                     value={data.loss_incident_id || ''}
                                     onChange={(e) => setData('loss_incident_id', e.target.value)}
-                                    placeholder="Optional incident ref"
+                                    placeholder="Or provide incident ref"
                                     className={inputClasses}
                                 />
+                                {errors?.loss_incident_id && (
+                                    <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                                        {errors.loss_incident_id}
+                                    </p>
+                                )}
                             </div>
+                            <p className="sm:col-span-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                                Required: provide either a NIST 800-88 Sanitization Certificate or a Loss / Theft Incident ID.
+                            </p>
                         </div>
                     )}
                     <div>
@@ -614,7 +627,7 @@ export function RetireDeviceModal({
 
                 <form onSubmit={onSubmit} className="space-y-4 mt-4">
                     <div className="p-3 rounded-sm bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300 text-[11px] leading-relaxed">
-                        Retiring releases any active custodian assignment, marks the asset decommissioned, and preserves its full financial and audit history.
+                        Retiring releases any active custodian assignment, marks the asset decommissioned, and preserves its full financial and audit history. Provide either a <strong>Sanitization Certificate</strong> or a <strong>Disposal / Incident Ref</strong> (INV-LIFE-01).
                     </div>
 
                     <div>

@@ -40,6 +40,9 @@ class Device extends Model
         'gpu',
         'gpu_tier',
         'specifications',
+        'software_info',
+        'system_status',
+        'identification_info',
         'year_acquired',
         'purchase_cost',
         'purchase_date',
@@ -72,6 +75,9 @@ class Device extends Model
         'ram_gb' => 'integer',
         'storage_gb' => 'integer',
         'specifications' => 'array',
+        'software_info' => 'array',
+        'system_status' => 'array',
+        'identification_info' => 'array',
         'year_acquired' => 'integer',
         'purchase_cost' => 'float',
         'purchase_date' => 'date',
@@ -142,6 +148,18 @@ class Device extends Model
     public function lifecycleEvents(): HasMany
     {
         return $this->hasMany(LifecycleEvent::class)->orderByDesc('created_at');
+    }
+
+    public function licenseAssignments(): HasMany
+    {
+        return $this->hasMany(SoftwareLicenseAssignment::class)->orderByDesc('assigned_at');
+    }
+
+    public function activeLicenseAssignments(): HasMany
+    {
+        return $this->hasMany(SoftwareLicenseAssignment::class)
+            ->whereNull('revoked_at')
+            ->orderByDesc('assigned_at');
     }
 
     public function scopeAvailable($query)

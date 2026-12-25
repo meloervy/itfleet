@@ -26,6 +26,17 @@ const statusOptions = [
     { value: 'retired', label: 'Decommissioned / Retired', badge: 'Archived', icon: RiArchiveLine },
 ];
 
+const connectivityOptions = [
+    { value: 'online', label: 'Online (Reporting)' },
+    { value: 'offline', label: 'Offline (Unreachable)' },
+];
+
+const healthStatusOptions = [
+    { value: 'healthy', label: 'Healthy / Optimal' },
+    { value: 'warning', label: 'Warning (Needs Attention)' },
+    { value: 'critical', label: 'Critical (Action Required)' },
+];
+
 const fieldInputClasses =
     'w-full text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0 transition';
 
@@ -42,6 +53,17 @@ export default function DeviceEditForm({
     onSubmit,
     onCancel,
 }) {
+    const updateProfile = (group, key, value) => {
+        setEditData(group, {
+            ...(editData[group] || {}),
+            [key]: value,
+        });
+    };
+
+    const sw = editData.software_info || {};
+    const sys = editData.system_status || {};
+    const idInfo = editData.identification_info || {};
+
     return (
         <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 p-5">
             <div className="border-b border-zinc-100 dark:border-zinc-800 pb-3.5 mb-5">
@@ -267,6 +289,257 @@ export default function DeviceEditForm({
                         <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{editErrors.notes}</p>
                     )}
                 </div>
+
+                {/* Software, System Status & Identification Telemetry */}
+                <details className="rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-950/30 p-4 group">
+                    <summary className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer select-none flex items-center justify-between">
+                        <span>Software, System Status &amp; Identification Details</span>
+                        <span className="text-[11px] font-normal text-zinc-500 dark:text-zinc-400 group-open:hidden">
+                            Expand to edit telemetry
+                        </span>
+                    </summary>
+
+                    <div className="mt-4 pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-5">
+                        {/* Software Information */}
+                        <div className="space-y-3">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                                Software Information
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        OS Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={sw.os_name || ''}
+                                        onChange={(e) => updateProfile('software_info', 'os_name', e.target.value)}
+                                        placeholder="e.g. Windows 11 Pro"
+                                        className={fieldInputClasses}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        OS Edition
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={sw.os_edition || ''}
+                                        onChange={(e) => updateProfile('software_info', 'os_edition', e.target.value)}
+                                        placeholder="e.g. 24H2 (Corporate)"
+                                        className={fieldInputClasses}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        OS Version / Build
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={sw.os_version || ''}
+                                        onChange={(e) => updateProfile('software_info', 'os_version', e.target.value)}
+                                        placeholder="e.g. 10.0.26100.2454"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        OS Serial / License ID
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={sw.os_serial || ''}
+                                        onChange={(e) => updateProfile('software_info', 'os_serial', e.target.value)}
+                                        placeholder="00331-20000-AAOEM"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                    Computer Description
+                                </label>
+                                <input
+                                    type="text"
+                                    value={sw.description || ''}
+                                    onChange={(e) => updateProfile('software_info', 'description', e.target.value)}
+                                    placeholder="e.g. Standard company managed Notebook endpoint."
+                                    className={fieldInputClasses}
+                                />
+                            </div>
+                        </div>
+
+                        {/* System Status */}
+                        <div className="space-y-3 pt-4 border-t border-zinc-200/70 dark:border-zinc-800">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                                System Status &amp; Security
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Connectivity
+                                    </label>
+                                    <CustomSelect
+                                        value={sys.connectivity || ''}
+                                        onChange={(val) => updateProfile('system_status', 'connectivity', val)}
+                                        options={connectivityOptions}
+                                        placeholder="Select status..."
+                                        size="md"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Health Status
+                                    </label>
+                                    <CustomSelect
+                                        value={sys.health_status || ''}
+                                        onChange={(val) => updateProfile('system_status', 'health_status', val)}
+                                        options={healthStatusOptions}
+                                        placeholder="Select health..."
+                                        size="md"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Antivirus Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={sys.antivirus_name || ''}
+                                        onChange={(e) => updateProfile('system_status', 'antivirus_name', e.target.value)}
+                                        placeholder="Windows Defender"
+                                        className={fieldInputClasses}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Firewall Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={sys.firewall_name || ''}
+                                        onChange={(e) => updateProfile('system_status', 'firewall_name', e.target.value)}
+                                        placeholder="Windows Defender Firewall"
+                                        className={fieldInputClasses}
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-zinc-700 dark:text-zinc-300">
+                                <label className="inline-flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(sys.antivirus_enabled)}
+                                        onChange={(e) => updateProfile('system_status', 'antivirus_enabled', e.target.checked)}
+                                        className="rounded border-zinc-300 dark:border-zinc-700 text-[#026eff] focus:ring-[#026eff]"
+                                    />
+                                    <span>Antivirus Enabled</span>
+                                </label>
+                                <label className="inline-flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(sys.firewall_enabled)}
+                                        onChange={(e) => updateProfile('system_status', 'firewall_enabled', e.target.checked)}
+                                        className="rounded border-zinc-300 dark:border-zinc-700 text-[#026eff] focus:ring-[#026eff]"
+                                    />
+                                    <span>Firewall Enabled</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        {/* Identification & Network */}
+                        <div className="space-y-3 pt-4 border-t border-zinc-200/70 dark:border-zinc-800">
+                            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                                Identification &amp; Network
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Device Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.device_name || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'device_name', e.target.value)}
+                                        placeholder="MNL-LAP-001"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        DNS Name / FQDN
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.dns_name || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'dns_name', e.target.value)}
+                                        placeholder="mnl-lap-001.corp.itfleet.ph"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        IP Address
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.ip_address || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'ip_address', e.target.value)}
+                                        placeholder="10.24.12.40"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        MAC Address
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.mac_address || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'mac_address', e.target.value)}
+                                        placeholder="B8:CA:3A:12:45:67"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Domain / Workgroup
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.domain_workgroup || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'domain_workgroup', e.target.value)}
+                                        placeholder="corp.itfleet.ph"
+                                        className={`${fieldInputClasses} font-mono`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Motherboard
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.motherboard || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'motherboard', e.target.value)}
+                                        placeholder="Gigabyte TRX50 AERO D"
+                                        className={fieldInputClasses}
+                                    />
+                                </div>
+                                <div className="sm:col-span-2">
+                                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                        Memory Details
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={idInfo.memory_details || ''}
+                                        onChange={(e) => updateProfile('identification_info', 'memory_details', e.target.value)}
+                                        placeholder="Kingston / 32 GB DDR5-5200 (2x16 GB)"
+                                        className={fieldInputClasses}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </details>
 
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
                     <button

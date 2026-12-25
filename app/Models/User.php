@@ -76,6 +76,30 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine if the user may view financial valuation, pricing, and spend data.
+     */
+    public function canViewFinancials(): bool
+    {
+        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Viewer], true);
+    }
+
+    /**
+     * Determine if the user may view enterprise audit logs.
+     */
+    public function canViewAuditLogs(): bool
+    {
+        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Viewer], true);
+    }
+
+    /**
+     * Determine if the user may issue and manage Sanctum API tokens.
+     */
+    public function canManageApiTokens(): bool
+    {
+        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Technician, UserRole::Viewer], true);
+    }
+
+    /**
      * Linked employee directory profile for self-service portal access.
      */
     public function employee(): HasOne

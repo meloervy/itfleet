@@ -27,12 +27,15 @@ class SoftwareLicense extends Model
 
     public const STATUSES = ['active', 'suspended', 'cancelled'];
 
+    public const ALLOCATION_MODELS = ['per_user', 'per_device', 'concurrent'];
+
     protected $fillable = [
         'name',
         'vendor',
         'license_key',
         'category',
         'license_type',
+        'allocation_model',
         'billing_cycle',
         'total_seats',
         'cost_per_seat',
@@ -40,6 +43,10 @@ class SoftwareLicense extends Model
         'renewal_date',
         'status',
         'notes',
+    ];
+
+    protected $hidden = [
+        'license_key',
     ];
 
     protected $casts = [

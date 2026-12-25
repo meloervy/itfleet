@@ -51,7 +51,7 @@ const resolveAvatarUrl = (emp) => {
     return emp.profile_picture || DEFAULT_AVATAR;
 };
 
-export default function EmployeesIndex({ employees, role_profiles = [], departments = [], stats = {}, filters = {} }) {
+export default function EmployeesIndex({ employees, role_profiles = [], onboarding_kits = [], departments = [], stats = {}, filters = {} }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
@@ -65,6 +65,25 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
 
     const [showModal, setShowModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
+    const [showKitModal, setShowKitModal] = useState(false);
+    const kitForm = useForm({
+        kit_id: onboarding_kits[0]?.id ? String(onboarding_kits[0].id) : '',
+        employee_id: '',
+    });
+
+    const submitProvisionKit = (e) => {
+        e.preventDefault();
+        if (!kitForm.data.kit_id || !kitForm.data.employee_id) {
+            return;
+        }
+        kitForm.post(route('onboarding-kits.provision', kitForm.data.kit_id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setShowKitModal(false);
+                kitForm.setData('employee_id', '');
+            },
+        });
+    };
     const [editingEmp, setEditingEmp] = useState(null);
     const [filePreview, setFilePreview] = useState(null);
     const [unassignTarget, setUnassignTarget] = useState(null);
@@ -421,6 +440,17 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                                     </a>
                                 </Dropdown.Content>
                             </Dropdown>
+
+                            {onboarding_kits.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowKitModal(true)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition cursor-pointer"
+                                >
+                                    <RiShieldCheckLine className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                                    <span>Provision Kit</span>
+                                </button>
+                            )}
 
                             <Link
                                 href={route('match.index')}
@@ -1156,6 +1186,74 @@ export default function EmployeesIndex({ employees, role_profiles = [], departme
                 onClose={closeOffboardModal}
                 onSubmit={handleOffboardSubmit}
             />
+
+            <Modal show={showKitModal} onClose={() => setShowKitModal(false)} maxWidth="md">
+                <form onSubmit={submitProvisionKit} className="p-6 space-y-4">
+                    <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-3">
+                        <div>
+                            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                                Provision Onboarding Kit
+                            </h2>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                Atomically assign hardware, software seats, and consumable items.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowKitModal(false)}
+                            className="p-1 text-zinc-400 hover:text-zinc-600 cursor-pointer"
+                        >
+                            <RiCloseLine className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    <div className="space-y-3">
+                        <div>
+                            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                Onboarding Kit
+                            </label>
+                            <CustomSelect
+                                value={kitForm.data.kit_id}
+                                onChange={(val) => kitForm.setData('kit_id', val)}
+                                options={onboarding_kits.map((kit) => ({
+                                    value: String(kit.id),
+                                    label: kit.name,
+                                }))}
+                                placeholder="Select kit..."
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                                Employee
+                            </label>
+                            <CustomSelect
+                                value={kitForm.data.employee_id}
+                                onChange={(val) => kitForm.setData('employee_id', val)}
+                                options={(employees?.data || [])
+                                    .filter((emp) => !emp.offboarded_at && !emp.is_anonymized)
+                                    .map((emp) => ({
+                                        value: String(emp.id),
+                                        label: `${emp.name} (${emp.department})`,
+                                    }))}
+                                placeholder="Select employee..."
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                        <SecondaryButton type="button" onClick={() => setShowKitModal(false)}>
+                            Cancel
+                        </SecondaryButton>
+                        <button
+                            type="submit"
+                            disabled={kitForm.processing || !kitForm.data.kit_id || !kitForm.data.employee_id}
+                            className="px-4 py-2 rounded-sm bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
+                        >
+                            {kitForm.processing ? 'Provisioning...' : 'Provision Kit'}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
         </AuthenticatedLayout>
     );
 }

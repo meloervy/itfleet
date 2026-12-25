@@ -22,7 +22,7 @@ const DEMO_ROLES = [
     { key: 'employee', label: 'Employee Portal', scope: 'Assigned assets, attestation & lost reporting', email: 'employee@itfleet.local' },
 ];
 
-export default function Login({ status, canResetPassword, showDemoLogin = false, demo = {} }) {
+export default function Login({ status, canResetPassword, canRegister = false, showDemoLogin = false, demo = {} }) {
     const [showPassword, setShowPassword] = useState(false);
     const [selectedPreset, setSelectedPreset] = useState(
         demo?.active_preset || demo?.presets?.[0]?.key || 'small'
@@ -188,15 +188,17 @@ export default function Login({ status, canResetPassword, showDemoLogin = false,
                             )}
                         </button>
 
-                        <div className="pt-3 text-center border-t border-zinc-100 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400">
-                            Need an account?{' '}
-                            <Link
-                                href={route('register')}
-                                className="font-medium text-[#026eff] dark:text-sky-400 hover:underline"
-                            >
-                                Create account
-                            </Link>
-                        </div>
+                        {canRegister && (
+                            <div className="pt-3 text-center border-t border-zinc-100 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400">
+                                Need an account?{' '}
+                                <Link
+                                    href={route('register')}
+                                    className="font-medium text-[#026eff] dark:text-sky-400 hover:underline"
+                                >
+                                    Create account
+                                </Link>
+                            </div>
+                        )}
                     </form>
                 </div>
 

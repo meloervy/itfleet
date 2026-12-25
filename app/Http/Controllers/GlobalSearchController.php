@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\PurchaseOrder;
@@ -19,7 +18,7 @@ class GlobalSearchController extends Controller
     public function quick(Request $request): JsonResponse
     {
         $query = trim((string) $request->input('q', ''));
-        $canViewFinancials = $request->user()?->role !== UserRole::Technician;
+        $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
 
         if (mb_strlen($query) < 1) {
             return response()->json([

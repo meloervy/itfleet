@@ -38,6 +38,7 @@ class AuthenticatedSessionController extends Controller
 
         return Inertia::render('Auth/Login', [
             'canResetPassword' => Route::has('password.request'),
+            'canRegister' => (bool) config('itam.allow_self_registration'),
             'status' => session('status'),
             'showDemoLogin' => $demoEnabled || app()->environment('local'),
             'demo' => $demoPayload,

@@ -58,6 +58,9 @@ class AssetDiscoveryService
                 'gpu' => $payload['gpu'] ?? null,
                 'gpu_tier' => $payload['gpu_tier'] ?? ($isCompute ? 'integrated' : 'none'),
                 'specifications' => $payload['specifications'] ?? null,
+                'software_info' => $payload['software_info'] ?? null,
+                'system_status' => $payload['system_status'] ?? null,
+                'identification_info' => $payload['identification_info'] ?? null,
                 'year_acquired' => (int) ($payload['year_acquired'] ?? now()->year),
                 'condition' => $payload['condition'] ?? 'good',
                 'status' => $payload['status'] ?? 'available',
@@ -103,10 +106,17 @@ class AssetDiscoveryService
             'gpu' => $payload['gpu'] ?? null,
             'gpu_tier' => $payload['gpu_tier'] ?? null,
             'specifications' => $payload['specifications'] ?? null,
+            'software_info' => $payload['software_info'] ?? null,
+            'system_status' => $payload['system_status'] ?? null,
+            'identification_info' => $payload['identification_info'] ?? null,
             'barcode' => $payload['barcode'] ?? null,
         ], fn ($value) => $value !== null && $value !== '');
 
-        $updates = ['last_seen_at' => now()];
+        $updates = [
+            'last_seen_at' => now(),
+            'is_stale' => false,
+            'flagged_stale_at' => null,
+        ];
         $decisions = [
             'incoming_source' => $source,
             'incoming_priority' => $incomingPriority,

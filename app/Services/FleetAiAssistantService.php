@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Ai\Agents\FleetAnalyticsAgent;
-use App\Enums\UserRole;
 use App\Models\Assignment;
 use App\Models\Contract;
 use App\Models\Device;
@@ -780,7 +779,7 @@ class FleetAiAssistantService
      */
     protected function followupsForCategory(string $category, User $user): array
     {
-        if ($user->role === UserRole::Technician) {
+        if (! $user->canViewFinancials()) {
             return $this->getDefaultFollowups($user);
         }
 

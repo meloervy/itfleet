@@ -31,6 +31,9 @@ class DiscoveryApiController extends Controller
             'gpu' => ['nullable', 'string', 'max:150'],
             'gpu_tier' => ['nullable', 'in:none,integrated,dedicated-entry,dedicated-high'],
             'specifications' => ['nullable', 'array'],
+            'software_info' => ['nullable', 'array'],
+            'system_status' => ['nullable', 'array'],
+            'identification_info' => ['nullable', 'array'],
         ]);
 
         if (empty($validated['serial_number']) && empty($validated['asset_uuid']) && empty($validated['asset_tag'])) {

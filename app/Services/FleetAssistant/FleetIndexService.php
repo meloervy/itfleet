@@ -2,7 +2,6 @@
 
 namespace App\Services\FleetAssistant;
 
-use App\Enums\UserRole;
 use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\Contract;
@@ -108,56 +107,65 @@ class FleetIndexService
     {
         $index = $this->getMasterIndex($forceRefresh);
 
-        if (! $user || $user->role !== UserRole::Technician) {
+        $canViewFinancials = $user?->canViewFinancials() ?? false;
+        $canViewAuditLogs = $user?->canViewAuditLogs() ?? false;
+
+        if ($canViewFinancials && $canViewAuditLogs) {
             return $index;
         }
 
-        if (isset($index['summary']) && is_array($index['summary'])) {
-            unset($index['summary']['financials']);
+        if (! $canViewFinancials) {
+            if (isset($index['summary']) && is_array($index['summary'])) {
+                unset($index['summary']['financials']);
+            }
+
+            if (isset($index['devices']) && is_array($index['devices'])) {
+                $index['devices'] = array_map(static function (array $device): array {
+                    unset($device['financials']);
+
+                    return $device;
+                }, $index['devices']);
+            }
+
+            if (isset($index['software_licenses']) && is_array($index['software_licenses'])) {
+                $index['software_licenses'] = array_map(static function (array $license): array {
+                    unset($license['cost_per_seat_php'], $license['annualized_cost_php']);
+
+                    return $license;
+                }, $index['software_licenses']);
+            }
+
+            if (isset($index['maintenance_logs']) && is_array($index['maintenance_logs'])) {
+                $index['maintenance_logs'] = array_map(static function (array $log): array {
+                    unset($log['cost_php']);
+
+                    return $log;
+                }, $index['maintenance_logs']);
+            }
+
+            if (isset($index['purchase_orders']) && is_array($index['purchase_orders'])) {
+                $index['purchase_orders'] = array_map(static function (array $po): array {
+                    unset($po['total_amount_php']);
+
+                    return $po;
+                }, $index['purchase_orders']);
+            }
+
+            if (isset($index['contracts']) && is_array($index['contracts'])) {
+                $index['contracts'] = array_map(static function (array $contract): array {
+                    unset($contract['annual_value_php']);
+
+                    return $contract;
+                }, $index['contracts']);
+            }
         }
 
-        if (isset($index['devices']) && is_array($index['devices'])) {
-            $index['devices'] = array_map(static function (array $device): array {
-                unset($device['financials']);
-
-                return $device;
-            }, $index['devices']);
+        if (! $canViewAuditLogs) {
+            $index['recent_audit_logs'] = [];
         }
 
-        if (isset($index['software_licenses']) && is_array($index['software_licenses'])) {
-            $index['software_licenses'] = array_map(static function (array $license): array {
-                unset($license['cost_per_seat_php'], $license['annualized_cost_php']);
-
-                return $license;
-            }, $index['software_licenses']);
-        }
-
-        if (isset($index['maintenance_logs']) && is_array($index['maintenance_logs'])) {
-            $index['maintenance_logs'] = array_map(static function (array $log): array {
-                unset($log['cost_php']);
-
-                return $log;
-            }, $index['maintenance_logs']);
-        }
-
-        if (isset($index['purchase_orders']) && is_array($index['purchase_orders'])) {
-            $index['purchase_orders'] = array_map(static function (array $po): array {
-                unset($po['total_amount_php']);
-
-                return $po;
-            }, $index['purchase_orders']);
-        }
-
-        if (isset($index['contracts']) && is_array($index['contracts'])) {
-            $index['contracts'] = array_map(static function (array $contract): array {
-                unset($contract['annual_value_php']);
-
-                return $contract;
-            }, $index['contracts']);
-        }
-
-        $index['recent_audit_logs'] = [];
-        $index['rbac_notice'] = 'Financial figures and audit logs are redacted for Technician role.';
+        $roleLabel = $user?->role?->title() ?? 'Restricted';
+        $index['rbac_notice'] = "Financial figures and audit logs are redacted for {$roleLabel} role.";
 
         return $index;
     }

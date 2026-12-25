@@ -87,7 +87,7 @@ class HandleInertiaRequests extends Middleware
                 ];
             },
             'nav_counts' => function () use ($request): ?array {
-                if (! $request->user()) {
+                if (! $request->user() || $request->user()->isEmployee()) {
                     return null;
                 }
 

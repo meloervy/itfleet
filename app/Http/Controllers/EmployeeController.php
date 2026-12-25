@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\OnboardingKit;
 use App\Models\RoleProfile;
 use App\Services\AuditLogService;
 use App\Services\MatchingService;
@@ -98,6 +99,7 @@ class EmployeeController extends Controller
         return Inertia::render('Employees/Index', [
             'employees' => $employees,
             'role_profiles' => $profiles,
+            'onboarding_kits' => OnboardingKit::with('roleProfile:id,name')->where('is_active', true)->orderBy('name')->get(),
             'departments' => $departments,
             'stats' => $stats,
             'filters' => array_merge(
@@ -178,6 +180,7 @@ class EmployeeController extends Controller
             'condition' => ['required', 'string', 'in:excellent,good,fair,needs_repair'],
             'wipe_confirmed' => ['required', 'boolean'],
             'revoke_licenses' => ['nullable', 'boolean'],
+            'allow_empty_offboard' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 

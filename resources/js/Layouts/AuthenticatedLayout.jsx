@@ -2,6 +2,7 @@ import CommandPalette from '@/Components/CommandPalette';
 import ITFleetLogo from '@/Components/ITFleetLogo';
 import NotificationsDropdown from '@/Components/NotificationsDropdown';
 import SidebarNavigation from '@/Components/SidebarNavigation';
+import UserProfileDropdown from '@/Components/UserProfileDropdown';
 import { warmOfflinePages } from '@/lib/pwa';
 import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
@@ -295,6 +296,10 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                             >
                                 {isDark ? <RiSunLine className="w-4 h-4 text-amber-400" /> : <RiMoonLine className="w-4 h-4" />}
                             </button>
+
+                            <div className="h-5 w-px bg-zinc-200 dark:bg-zinc-800 mx-0.5 hidden sm:block" aria-hidden="true" />
+
+                            <UserProfileDropdown user={user} />
                         </div>
                     </div>
                 </div>

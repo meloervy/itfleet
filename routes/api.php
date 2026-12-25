@@ -9,31 +9,34 @@ use Illuminate\Support\Facades\Route;
 Route::get('/v1/openapi.json', [OpenApiController::class, 'show'])->name('api.v1.openapi');
 
 Route::prefix('v1')
-    ->middleware(['auth:sanctum', 'throttle:api'])
+    ->middleware(['auth:sanctum', 'active', 'throttle:api', 'role:admin,manager,technician,viewer'])
     ->group(function (): void {
-        Route::get('/assets', [AssetApiController::class, 'index']);
-        Route::get('/assets/{device}', [AssetApiController::class, 'show'])->whereNumber('device');
-
-        Route::middleware('role:admin,manager')->group(function (): void {
-            Route::post('/assets', [AssetApiController::class, 'store'])->middleware('idempotent');
-            Route::put('/assets/{device}', [AssetApiController::class, 'update'])
-                ->whereNumber('device')
-                ->middleware('idempotent');
-            Route::post('/assets/{device}/lifecycle', [AssetApiController::class, 'transitionLifecycle'])
-                ->whereNumber('device')
-                ->middleware('idempotent');
-            Route::post('/discovery/ingest', [DiscoveryApiController::class, 'ingest'])->middleware('idempotent');
-            Route::post('/discovery/batch', [DiscoveryApiController::class, 'batch'])->middleware('idempotent');
+        Route::middleware('ability:assets:read')->group(function (): void {
+            Route::get('/assets', [AssetApiController::class, 'index']);
+            Route::get('/assets/{device}', [AssetApiController::class, 'show'])->whereNumber('device');
         });
 
-        Route::middleware('role:admin,manager,technician')->group(function (): void {
-            Route::post('/assets/audit-scan', [AssetApiController::class, 'auditScan'])->middleware('idempotent');
+        Route::middleware(['role:admin,manager', 'ability:assets:write', 'idempotent'])->group(function (): void {
+            Route::post('/assets', [AssetApiController::class, 'store']);
+            Route::put('/assets/{device}', [AssetApiController::class, 'update'])->whereNumber('device');
+            Route::post('/assets/{device}/lifecycle', [AssetApiController::class, 'transitionLifecycle'])->whereNumber('device');
         });
 
-        Route::get('/stockrooms', [StockroomApiController::class, 'index']);
-        Route::get('/stockrooms/{stockroom}', [StockroomApiController::class, 'show'])->whereNumber('stockroom');
+        Route::middleware(['role:admin,manager', 'ability:discovery:write', 'idempotent'])->group(function (): void {
+            Route::post('/discovery/ingest', [DiscoveryApiController::class, 'ingest']);
+            Route::post('/discovery/batch', [DiscoveryApiController::class, 'batch']);
+        });
 
-        Route::middleware('role:admin,manager,viewer')->group(function (): void {
+        Route::middleware(['role:admin,manager,technician', 'ability:assets:write', 'idempotent'])->group(function (): void {
+            Route::post('/assets/audit-scan', [AssetApiController::class, 'auditScan']);
+        });
+
+        Route::middleware('ability:stockrooms:read')->group(function (): void {
+            Route::get('/stockrooms', [StockroomApiController::class, 'index']);
+            Route::get('/stockrooms/{stockroom}', [StockroomApiController::class, 'show'])->whereNumber('stockroom');
+        });
+
+        Route::middleware(['role:admin,manager,viewer', 'ability:audit:read'])->group(function (): void {
             Route::get('/audit-logs', [StockroomApiController::class, 'auditLogs']);
         });
     });

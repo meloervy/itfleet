@@ -36,6 +36,7 @@ function formatDate(value) {
 export default function StockroomsIndex({
     stockrooms = [],
     recent_transfers = [],
+    recent_audits = [],
     devices = [],
     stats = {},
 }) {
@@ -70,6 +71,40 @@ export default function StockroomsIndex({
         stockroom_id: stockrooms[0]?.id ? String(stockrooms[0].id) : '',
         reconcile: true,
     });
+
+    const campaignStartForm = useForm({
+        stockroom_id: stockrooms[0]?.id ? String(stockrooms[0].id) : '',
+        notes: '',
+    });
+
+    const campaignScanForm = useForm({
+        identifier: '',
+        reconcile: false,
+    });
+
+    const activeAudit = recent_audits.find((a) => a.status === 'in_progress') || null;
+
+    const submitStartAudit = (e) => {
+        e.preventDefault();
+        if (!campaignStartForm.data.stockroom_id) {
+            return;
+        }
+        campaignStartForm.post(route('stockrooms.audits.start', campaignStartForm.data.stockroom_id), {
+            preserveScroll: true,
+            onSuccess: () => campaignStartForm.setData('notes', ''),
+        });
+    };
+
+    const submitCampaignScan = (e) => {
+        e.preventDefault();
+        if (!activeAudit || !campaignScanForm.data.identifier) {
+            return;
+        }
+        campaignScanForm.post(route('stockrooms.audits.scan', activeAudit.id), {
+            preserveScroll: true,
+            onSuccess: () => campaignScanForm.setData('identifier', ''),
+        });
+    };
 
     const openCreateRoom = () => {
         setEditingRoom(null);
@@ -366,6 +401,146 @@ export default function StockroomsIndex({
                         ))
                     )}
                 </div>
+
+                {/* Physical Audit Campaigns */}
+                {canScanAudit && (
+                    <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-sm p-4 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800 pb-3">
+                            <div>
+                                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-200">
+                                    Physical Audit Campaigns
+                                </h3>
+                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    Reconcile expected vs. scanned stockroom inventory and flag missing or custody-mismatched hardware.
+                                </p>
+                            </div>
+                        </div>
+
+                        {activeAudit ? (
+                            <div className="space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+                                            {activeAudit.audit_code}
+                                        </span>
+                                        <span className="text-zinc-500">
+                                            {activeAudit.stockroom?.name} ({activeAudit.expected_count} expected)
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-3 tabular-nums text-[11px]">
+                                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                                            Verified: {activeAudit.verified_count}
+                                        </span>
+                                        <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                            Unexpected: {activeAudit.unexpected_count}
+                                        </span>
+                                        <span className="text-rose-600 dark:text-rose-400 font-medium">
+                                            Custody Mismatch: {activeAudit.custody_mismatch_count}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <form onSubmit={submitCampaignScan} className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                        type="text"
+                                        value={campaignScanForm.data.identifier}
+                                        onChange={(e) => campaignScanForm.setData('identifier', e.target.value)}
+                                        placeholder="Scan barcode, asset tag, or serial for active audit..."
+                                        className="flex-1 px-2.5 py-1.5 text-xs rounded-sm border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                                        required
+                                    />
+                                    <button
+                                        type="submit"
+                                        disabled={campaignScanForm.processing}
+                                        className="px-3 py-1.5 rounded-sm bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium cursor-pointer"
+                                    >
+                                        Log Scan
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.post(route('stockrooms.audits.complete', activeAudit.id), {}, { preserveScroll: true })
+                                        }
+                                        className="px-3 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium cursor-pointer"
+                                    >
+                                        Finalize Audit
+                                    </button>
+                                </form>
+                            </div>
+                        ) : (
+                            <form onSubmit={submitStartAudit} className="flex flex-col sm:flex-row gap-2">
+                                <div className="sm:w-64">
+                                    <CustomSelect
+                                        value={campaignStartForm.data.stockroom_id}
+                                        onChange={(val) => campaignStartForm.setData('stockroom_id', val)}
+                                        options={stockrooms.map((room) => ({
+                                            value: String(room.id),
+                                            label: `${room.code} — ${room.name}`,
+                                        }))}
+                                        placeholder="Select stockroom"
+                                    />
+                                </div>
+                                <input
+                                    type="text"
+                                    value={campaignStartForm.data.notes}
+                                    onChange={(e) => campaignStartForm.setData('notes', e.target.value)}
+                                    placeholder="Optional audit note (e.g. Q4 physical cycle count)..."
+                                    className="flex-1 px-2.5 py-1.5 text-xs rounded-sm border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={campaignStartForm.processing || stockrooms.length === 0}
+                                    className="px-3 py-1.5 rounded-sm bg-[#026eff] hover:bg-[#025ce0] text-white text-xs font-medium cursor-pointer"
+                                >
+                                    Start Audit Campaign
+                                </button>
+                            </form>
+                        )}
+
+                        {recent_audits.length > 0 && (
+                            <div className="overflow-x-auto border-t border-zinc-100 dark:border-zinc-800 pt-3">
+                                <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-[11px]">
+                                    <thead className="text-zinc-500 dark:text-zinc-400">
+                                        <tr>
+                                            <th className="py-1.5 pr-3 text-left font-medium">Audit</th>
+                                            <th className="py-1.5 px-3 text-left font-medium">Stockroom</th>
+                                            <th className="py-1.5 px-3 text-left font-medium">Status</th>
+                                            <th className="py-1.5 px-3 text-right font-medium">Expected</th>
+                                            <th className="py-1.5 px-3 text-right font-medium">Verified</th>
+                                            <th className="py-1.5 px-3 text-right font-medium">Missing</th>
+                                            <th className="py-1.5 pl-3 text-right font-medium">Mismatches</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80 tabular-nums">
+                                        {recent_audits.slice(0, 5).map((audit) => (
+                                            <tr key={audit.id}>
+                                                <td className="py-1.5 pr-3 font-mono font-semibold text-zinc-800 dark:text-zinc-200">
+                                                    {audit.audit_code}
+                                                </td>
+                                                <td className="py-1.5 px-3 text-zinc-600 dark:text-zinc-300">
+                                                    {audit.stockroom?.name}
+                                                </td>
+                                                <td className="py-1.5 px-3 uppercase text-[10px]">
+                                                    {audit.status.replace('_', ' ')}
+                                                </td>
+                                                <td className="py-1.5 px-3 text-right">{audit.expected_count}</td>
+                                                <td className="py-1.5 px-3 text-right text-emerald-600 dark:text-emerald-400">
+                                                    {audit.verified_count}
+                                                </td>
+                                                <td className="py-1.5 px-3 text-right text-rose-600 dark:text-rose-400">
+                                                    {audit.missing_count}
+                                                </td>
+                                                <td className="py-1.5 pl-3 text-right text-amber-600 dark:text-amber-400">
+                                                    {(audit.unexpected_count ?? 0) + (audit.custody_mismatch_count ?? 0)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Recent Inter-Stockroom Transfers */}
                 <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-sm overflow-hidden">

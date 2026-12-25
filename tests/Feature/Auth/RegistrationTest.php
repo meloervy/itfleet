@@ -9,28 +9,36 @@ class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_screen_can_be_rendered(): void
+    public function test_registration_is_disabled_by_default(): void
     {
+        config()->set('itam.allow_self_registration', false);
+
+        $this->get('/register')->assertForbidden();
+
+        $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertForbidden();
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
+    }
+
+    public function test_registration_screen_can_be_rendered_when_enabled(): void
+    {
+        config()->set('itam.allow_self_registration', true);
+
         $response = $this->get('/register');
 
         $response->assertStatus(200);
     }
 
-    public function test_new_users_can_register(): void
+    public function test_new_users_receive_inactive_employee_role_and_require_approval_when_enabled(): void
     {
-        $response = $this->post('/register', [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+        config()->set('itam.allow_self_registration', true);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
-
-    public function test_new_users_cannot_self_assign_privileged_role_and_always_receive_viewer_role(): void
-    {
         $response = $this->post('/register', [
             'name' => 'IT Specialist',
             'email' => 'specialist@itfleet.local',
@@ -40,12 +48,13 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $this->assertAuthenticated();
+        $this->assertGuest();
         $this->assertDatabaseHas('users', [
             'email' => 'specialist@itfleet.local',
-            'role' => 'viewer',
+            'role' => 'employee',
+            'is_active' => false,
             'department' => 'Hardware Asset Lifecycle',
         ]);
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('login', absolute: false));
     }
 }

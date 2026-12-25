@@ -1,7 +1,10 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import BrandLogo from '@/Components/Devices/BrandLogo';
 import DeviceCustodySidebar from '@/Components/Devices/DeviceCustodySidebar';
 import DeviceEditForm from '@/Components/Devices/DeviceEditForm';
 import DeviceFinancialCard from '@/Components/Devices/DeviceFinancialCard';
+import DeviceHardwareOverviewCard from '@/Components/Devices/DeviceHardwareOverviewCard';
+import DeviceIdentificationCard from '@/Components/Devices/DeviceIdentificationCard';
 import DeviceLifecycleStepper from '@/Components/Devices/DeviceLifecycleStepper';
 import {
     LogMaintenanceModal,
@@ -10,8 +13,11 @@ import {
     TransitionLifecycleModal,
     UpdateMaintenanceLogModal,
 } from '@/Components/Devices/DeviceModals';
+import DeviceSoftwarePanel from '@/Components/Devices/DeviceSoftwarePanel';
+import DeviceSystemStatusGrid from '@/Components/Devices/DeviceSystemStatusGrid';
 import Dropdown from '@/Components/Dropdown';
 import HardwareImage from '@/Components/HardwareImage';
+import { resolveOsLogo } from '@/lib/brandLogos';
 import {
     formatDisplayDate,
     formatPhp,
@@ -29,24 +35,18 @@ import {
     RiCheckDoubleLine,
     RiCheckLine,
     RiCloseLine,
-    RiCpuLine,
-    RiDatabase2Line,
     RiDeleteBinLine,
     RiEditLine,
     RiExchangeLine,
     RiFileCopyLine,
-    RiHardDrive2Line,
-    RiInformationLine,
     RiLoader4Line,
     RiMapPinLine,
     RiMoreFill,
     RiPriceTag3Line,
-    RiPulseLine,
     RiQrCodeLine,
     RiSaveLine,
     RiShieldCheckLine,
     RiToolsLine,
-    RiTv2Line,
 } from 'react-icons/ri';
 
 const fitTextClass = (score) => {
@@ -176,6 +176,9 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
         gpu: device.gpu || '',
         gpu_tier: device.gpu_tier || 'none',
         specifications: device.specifications || {},
+        software_info: device.software_info || {},
+        system_status: device.system_status || {},
+        identification_info: device.identification_info || {},
         year_acquired: device.year_acquired || new Date().getFullYear(),
         purchase_cost: device.purchase_cost ?? '',
         purchase_date: toDateInputValue(device.purchase_date),
@@ -409,9 +412,16 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
     const assignmentsHistory = device.assignments || [];
     const lifecycleEvents = device.lifecycle_events || [];
     const warrantyCountdown = formatRelativeDays(device.days_until_warranty_expiry);
+    const headerOsName = device.software_info?.os_name || null;
+    const headerOsLogo = headerOsName ? resolveOsLogo(headerOsName) : null;
+    const installedAppCount = Array.isArray(device.software_info?.installed_apps)
+        ? device.software_info.installed_apps.length
+        : 0;
+    const softwareTabLabel = installedAppCount > 0 ? `Software (${installedAppCount})` : 'Software';
 
     const tabs = [
         { key: 'overview', label: 'Overview' },
+        { key: 'software', label: softwareTabLabel },
         ...(canViewFinancials ? [{ key: 'financials', label: 'Financials & Warranty' }] : []),
         { key: 'maintenance', label: `Maintenance (${maintenanceLogs.length})` },
         { key: 'history', label: `History (${assignmentsHistory.length + lifecycleEvents.length})` },
@@ -543,6 +553,19 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                         <RiMapPinLine className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                                         <span>{(isEditing ? editData.location : device.location) || 'Pool Stock'}</span>
                                     </span>
+
+                                    {headerOsName && headerOsLogo && (
+                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium">
+                                            <BrandLogo
+                                                src={headerOsLogo.src}
+                                                alt={headerOsName}
+                                                fallbackLabel={headerOsLogo.label}
+                                                size="sm"
+                                                className="border-0 px-0 py-0 bg-transparent dark:bg-white rounded-sm"
+                                            />
+                                            <span>{headerOsName}</span>
+                                        </span>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -699,128 +722,28 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                         canTransition={isAdminOrManager}
                                     />
 
-                                    <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 p-5">
-                                        <div className="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4">
-                                            <div>
-                                                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                                    Hardware Specifications &amp; Health
-                                                </h2>
-                                                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                                    Core architecture, memory, storage, and physical rating
-                                                </p>
-                                            </div>
-                                        </div>
+                                    <DeviceSystemStatusGrid device={device} />
 
-                                        {isCompute ? (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-                                                <div className="flex items-start gap-3">
-                                                    <RiCpuLine className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                    <div className="min-w-0">
-                                                        <dt className="text-[11px] text-zinc-400 dark:text-zinc-500">Processor (CPU)</dt>
-                                                        <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5 truncate">{device.cpu}</dd>
-                                                        <span className="text-[11px] text-[#026eff] dark:text-sky-400 capitalize">{device.cpu_tier} tier</span>
-                                                    </div>
-                                                </div>
+                                    <DeviceHardwareOverviewCard
+                                        device={device}
+                                        isCompute={isCompute}
+                                        isAppleHardware={isAppleHardware}
+                                        activeCondition={activeCondition}
+                                    />
 
-                                                <div className="flex items-start gap-3">
-                                                    <RiDatabase2Line className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                    <div className="min-w-0">
-                                                        <dt className="text-[11px] text-zinc-400 dark:text-zinc-500">System Memory</dt>
-                                                        <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5 tabular-nums">
-                                                            {device.ram_gb} GB {isAppleHardware ? 'Unified Memory' : 'RAM'}
-                                                        </dd>
-                                                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                                                            {isAppleHardware ? 'Unified SoC memory' : 'Installed system memory'}
-                                                        </span>
-                                                    </div>
-                                                </div>
+                                    <DeviceSoftwarePanel
+                                        device={device}
+                                        compact
+                                        onViewAllSoftware={() => setActiveTab('software')}
+                                        copiedField={copiedField}
+                                        onCopy={handleCopy}
+                                    />
 
-                                                <div className="flex items-start gap-3">
-                                                    <RiHardDrive2Line className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                    <div className="min-w-0">
-                                                        <dt className="text-[11px] text-zinc-400 dark:text-zinc-500">Storage Capacity</dt>
-                                                        <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5 tabular-nums">
-                                                            {device.storage_gb} GB {device.storage_type}
-                                                        </dd>
-                                                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">Primary drive</span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-start gap-3">
-                                                    <RiTv2Line className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                    <div className="min-w-0">
-                                                        <dt className="text-[11px] text-zinc-400 dark:text-zinc-500">Graphics Accelerator</dt>
-                                                        <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5 truncate">
-                                                            {device.gpu || 'Integrated Graphics'}
-                                                        </dd>
-                                                        <span className="text-[11px] text-zinc-400 dark:text-zinc-500 capitalize">{device.gpu_tier} tier</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
-                                                <div className="flex items-start gap-3">
-                                                    <RiTv2Line className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                    <div className="min-w-0">
-                                                        <dt className="text-[11px] text-zinc-400 dark:text-zinc-500">Asset Category</dt>
-                                                        <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5 capitalize">{device.device_type}</dd>
-                                                    </div>
-                                                </div>
-                                                {device.specifications && Object.keys(device.specifications).length > 0 ? (
-                                                    Object.entries(device.specifications).map(([specKey, specVal]) => (
-                                                        <div key={specKey} className="flex items-start gap-3">
-                                                            <RiInformationLine className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                            <div className="min-w-0">
-                                                                <dt className="text-[11px] text-zinc-400 dark:text-zinc-500 capitalize">
-                                                                    {specKey.replace(/_/g, ' ')}
-                                                                </dt>
-                                                                <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5 break-words">
-                                                                    {String(specVal)}
-                                                                </dd>
-                                                            </div>
-                                                        </div>
-                                                    ))
-                                                ) : (
-                                                    <div className="flex items-start gap-3">
-                                                        <RiInformationLine className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                        <div className="min-w-0">
-                                                            <dt className="text-[11px] text-zinc-400 dark:text-zinc-500">Specification Summary</dt>
-                                                            <dd className="font-medium text-zinc-900 dark:text-zinc-100 text-xs mt-0.5">
-                                                                {device.spec_summary || 'Standard Hardware'}
-                                                            </dd>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
-
-                                        <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
-                                            <div className="flex items-center justify-between text-xs">
-                                                <div className="flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-300">
-                                                    <RiPulseLine className="w-3.5 h-3.5 text-zinc-400" />
-                                                    <span>Physical Health &amp; Integrity</span>
-                                                </div>
-                                                <span className={`text-xs font-medium tabular-nums ${activeCondition.textColor}`}>
-                                                    {activeCondition.label} ({activeCondition.scoreText})
-                                                </span>
-                                            </div>
-                                            <div className="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                                                <div className={`${activeCondition.barColor} ${activeCondition.barWidth} h-full rounded-full transition-all duration-500`} />
-                                            </div>
-                                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                                                {activeCondition.desc}
-                                            </p>
-                                        </div>
-
-                                        {device.notes && (
-                                            <div className="mt-4 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 flex items-start gap-2">
-                                                <RiInformationLine className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" />
-                                                <div>
-                                                    <span className="font-medium text-zinc-800 dark:text-zinc-200">Audit Notes:</span> {device.notes}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
+                                    <DeviceIdentificationCard
+                                        device={device}
+                                        copiedField={copiedField}
+                                        onCopy={handleCopy}
+                                    />
 
                                     {!canViewFinancials && (
                                         <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 p-5">
@@ -866,6 +789,14 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                         </div>
                                     )}
                                 </div>
+                            )}
+
+                            {activeTab === 'software' && (
+                                <DeviceSoftwarePanel
+                                    device={device}
+                                    copiedField={copiedField}
+                                    onCopy={handleCopy}
+                                />
                             )}
 
                             {activeTab === 'financials' && canViewFinancials && (

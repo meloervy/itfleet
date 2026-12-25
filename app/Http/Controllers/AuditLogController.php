@@ -77,14 +77,14 @@ class AuditLogController extends Controller
             foreach ($logs as $log) {
                 fputcsv($handle, [
                     $log->created_at?->toIso8601String() ?? '',
-                    $log->actor_name ?? 'System',
-                    $log->actor_role ?? '',
-                    $log->category,
-                    $log->action,
-                    $log->subject_type ?? '',
-                    $log->subject_label ?? '',
-                    $log->summary,
-                    $log->ip_address ?? '',
+                    $this->sanitizeCsvCell($log->actor_name ?? 'System'),
+                    $this->sanitizeCsvCell($log->actor_role ?? ''),
+                    $this->sanitizeCsvCell($log->category),
+                    $this->sanitizeCsvCell($log->action),
+                    $this->sanitizeCsvCell($log->subject_type ?? ''),
+                    $this->sanitizeCsvCell($log->subject_label ?? ''),
+                    $this->sanitizeCsvCell($log->summary),
+                    $this->sanitizeCsvCell($log->ip_address ?? ''),
                 ]);
             }
 
@@ -125,5 +125,18 @@ class AuditLogController extends Controller
         }
 
         return $query;
+    }
+
+    /**
+     * Neutralize spreadsheet formula prefixes in exported CSV cells.
+     */
+    private function sanitizeCsvCell(?string $value): string
+    {
+        $text = (string) ($value ?? '');
+        if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text)) {
+            return "'".$text;
+        }
+
+        return $text;
     }
 }

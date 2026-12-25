@@ -2,7 +2,6 @@
 
 namespace App\Services\FleetAssistant;
 
-use App\Enums\UserRole;
 use App\Models\Contract;
 use App\Models\Device;
 use App\Models\PurchaseOrder;
@@ -33,7 +32,7 @@ class DeterministicFleetQueryResolver
         ?User $user = null,
         array $pageContext = [],
     ): array {
-        $canViewFinancials = ! ($user && $user->role === UserRole::Technician);
+        $canViewFinancials = $user?->canViewFinancials() ?? false;
         $lower = strtolower($prompt);
 
         if ($catalog === null) {
@@ -212,7 +211,7 @@ class DeterministicFleetQueryResolver
      */
     public function getDefaultFollowups(?User $user = null): array
     {
-        if ($user && $user->role === UserRole::Technician) {
+        if (! $user || ! $user->canViewFinancials()) {
             return [
                 'Which devices are currently undergoing repairs and maintenance?',
                 'Which hardware warranties expire in the next 60 days?',

@@ -59,7 +59,7 @@ class PhaseOneFoundationTest extends TestCase
 
         $this->assertNotEmpty($device->asset_uuid);
 
-        Sanctum::actingAs($admin);
+        Sanctum::actingAs($admin, ['*']);
 
         // INV-LIFE-02: Transition to deployment requires assigned_to_employee_id or location/stockroom_id
         $this->postJson("/api/v1/assets/{$device->id}/lifecycle", [
@@ -241,7 +241,7 @@ class PhaseOneFoundationTest extends TestCase
     public function test_discovery_ingestion_normalizes_deduplicates_respects_precedence_and_queues_batches(): void
     {
         $admin = User::factory()->admin()->create();
-        Sanctum::actingAs($admin);
+        Sanctum::actingAs($admin, ['*']);
 
         $normalizer = app(CatalogNormalizer::class);
         $this->assertSame('Microsoft Office 2021', $normalizer->normalizeSoftwareName('MS Office ProPlus 2021'));
@@ -307,7 +307,7 @@ class PhaseOneFoundationTest extends TestCase
         $this->getJson('/api/v1/assets')->assertStatus(401);
 
         $admin = User::factory()->admin()->create();
-        Sanctum::actingAs($admin);
+        Sanctum::actingAs($admin, ['*']);
 
         $listResponse = $this->getJson('/api/v1/assets');
         $listResponse->assertOk();

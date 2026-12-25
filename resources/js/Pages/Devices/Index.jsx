@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import CustomSelect from '@/Components/CustomSelect';
+import DeviceImportCsvModal from '@/Components/Devices/DeviceImportCsvModal';
 import Dropdown from '@/Components/Dropdown';
 import HardwareImage from '@/Components/HardwareImage';
 import Pagination from '@/Components/Pagination';
@@ -26,6 +27,7 @@ import {
     RiSmartphoneLine,
     RiTableLine,
     RiTv2Line,
+    RiUpload2Line,
 } from 'react-icons/ri';
 
 const statusBadgeMap = {
@@ -92,6 +94,7 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
     const [warranty, setWarranty] = useState(filters.warranty || '');
     const [condition, setCondition] = useState(filters.condition || '');
     const [viewMode, setViewMode] = useState('table');
+    const [showImportModal, setShowImportModal] = useState(false);
     const [showMoreFilters, setShowMoreFilters] = useState(
         Boolean(filters.lifecycle_stage || filters.cpu_tier || filters.warranty || filters.condition)
     );
@@ -250,6 +253,15 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
                                         </a>
                                     </Dropdown.Content>
                                 </Dropdown>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowImportModal(true)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition cursor-pointer"
+                                >
+                                    <RiUpload2Line className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+                                    <span>Import CSV</span>
+                                </button>
 
                                 <Link
                                     href={route('devices.create')}
@@ -730,6 +742,8 @@ export default function DevicesIndex({ devices, filters = {}, category_counts = 
             )}
 
             <Pagination links={devices.links} from={devices.from} to={devices.to} total={devices.total} label="units" />
+
+            <DeviceImportCsvModal show={showImportModal} onClose={() => setShowImportModal(false)} />
         </AuthenticatedLayout>
     );
 }
