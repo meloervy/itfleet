@@ -29,8 +29,8 @@ import {
 const statusBadgeMap = {
     scheduled: {
         label: 'Scheduled',
-        pill: 'bg-[#026eff]/10 border-[#026eff]/20 text-[#026eff] dark:text-sky-400',
-        dot: 'bg-[#026eff] dark:bg-sky-400',
+        pill: 'bg-[#0e87cc]/10 border-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-400',
+        dot: 'bg-[#0b71ac] dark:bg-sky-400',
     },
     in_progress: {
         label: 'In Progress',
@@ -56,7 +56,7 @@ const typeLabelMap = {
     },
     upgrade: {
         label: 'Upgrade',
-        className: 'bg-[#026eff]/10 border-[#026eff]/20 text-[#026eff] dark:text-sky-400',
+        className: 'bg-[#0e87cc]/10 border-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-400',
     },
     preventive: {
         label: 'Preventive',
@@ -100,7 +100,7 @@ export default function MaintenanceIndex({
     const { auth } = usePage().props;
     const user = auth?.user;
     const canViewFinancials = Boolean(can_view_financials) && !financials_restricted && user?.role !== 'technician';
-    const canUpdate = ['admin', 'manager', 'technician'].includes(user?.role);
+    const canUpdate = ['admin', 'technician'].includes(user?.role);
 
     const [search, setSearch] = useState(filters.search || '');
     const [type, setType] = useState(filters.type || '');
@@ -270,9 +270,9 @@ export default function MaintenanceIndex({
                 <span>{label}</span>
                 {isActive ? (
                     direction === 'asc' ? (
-                        <RiArrowUpSLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                        <RiArrowUpSLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                     ) : (
-                        <RiArrowDownSLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                        <RiArrowDownSLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                     )
                 ) : (
                     <RiArrowUpDownLine className="w-3 h-3 opacity-50" />
@@ -325,7 +325,7 @@ export default function MaintenanceIndex({
                             <button
                                 type="button"
                                 onClick={openCreateModal}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer"
                             >
                                 <RiAddLine className="w-3.5 h-3.5" />
                                 <span>Log Servicing</span>
@@ -369,7 +369,7 @@ export default function MaintenanceIndex({
                         <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                             In Service Bay
                         </span>
-                        <span className="w-1.5 h-1.5 rounded-sm bg-[#026eff]" />
+                        <span className="w-1.5 h-1.5 rounded-sm bg-[#0b71ac]" />
                     </div>
                     <div className="mt-1.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 tabular-nums">
                         {stats.in_service_bay_count ?? 0}
@@ -420,7 +420,7 @@ export default function MaintenanceIndex({
                         onClick={() => setStatus((prev) => (prev === 'scheduled' ? '' : 'scheduled'))}
                         className={`text-left rounded-sm border p-4 transition cursor-pointer ${
                             status === 'scheduled'
-                                ? 'bg-[#026eff]/5 dark:bg-sky-950/20 border-[#026eff] ring-1 ring-[#026eff]/30'
+                                ? 'bg-[#0e87cc]/5 dark:bg-sky-950/20 border-[#0e87cc] ring-1 ring-[#0e87cc]/30'
                                 : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
                         }`}
                     >
@@ -428,7 +428,7 @@ export default function MaintenanceIndex({
                             <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                                 Scheduled Queue
                             </span>
-                            <span className="w-1.5 h-1.5 rounded-sm bg-[#026eff]" />
+                            <span className="w-1.5 h-1.5 rounded-sm bg-[#0b71ac]" />
                         </div>
                         <div className="mt-1.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 tabular-nums">
                             {stats.scheduled_count ?? 0}
@@ -481,7 +481,7 @@ export default function MaintenanceIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search activity, asset tag, model, technician..."
-                            className="w-full pl-9 pr-8 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                            className="w-full pl-9 pr-8 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                         />
                         {search && (
                             <button
@@ -518,7 +518,7 @@ export default function MaintenanceIndex({
                             onClick={() => handleSort('started_at')}
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm border text-[11px] font-medium transition cursor-pointer ${
                                 isTimelineSortActive
-                                    ? 'border-[#026eff]/30 bg-[#026eff]/5 text-[#026eff] dark:text-sky-400'
+                                    ? 'border-[#0e87cc]/30 bg-[#0e87cc]/5 text-[#0b71ac] dark:text-sky-400'
                                     : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                             }`}
                             title="Sort by servicing start date"
@@ -573,7 +573,7 @@ export default function MaintenanceIndex({
                                     <button
                                         type="button"
                                         onClick={openCreateModal}
-                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer"
                                     >
                                         <RiAddLine className="w-3.5 h-3.5" />
                                         <span>Log Servicing</span>
@@ -618,7 +618,7 @@ export default function MaintenanceIndex({
                                                         <Link
                                                             href={route('devices.show', device.id)}
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="font-semibold text-zinc-900 dark:text-zinc-100 hover:text-[#026eff] dark:hover:text-sky-400 transition inline-flex items-center gap-1"
+                                                            className="font-semibold text-zinc-900 dark:text-zinc-100 hover:text-[#0b71ac] dark:hover:text-sky-400 transition inline-flex items-center gap-1"
                                                         >
                                                             <span>
                                                                 {device.brand} {device.model}
@@ -694,7 +694,7 @@ export default function MaintenanceIndex({
                                                     <button
                                                         type="button"
                                                         onClick={() => openUpdateModal(log)}
-                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#0e87cc] hover:text-[#0b71ac] dark:hover:text-sky-400 transition cursor-pointer"
                                                     >
                                                         <RiEditLine className="w-3.5 h-3.5" />
                                                         <span>{isActiveLog ? 'Assess' : 'Edit'}</span>
@@ -702,7 +702,7 @@ export default function MaintenanceIndex({
                                                 ) : device ? (
                                                     <Link
                                                         href={route('devices.show', device.id)}
-                                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-[#026eff] dark:hover:text-sky-400 transition"
+                                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 hover:text-[#0b71ac] dark:hover:text-sky-400 transition"
                                                     >
                                                         <span>View</span>
                                                         <RiArrowRightUpLine className="w-3 h-3" />
@@ -749,7 +749,7 @@ export default function MaintenanceIndex({
                                 {selectedLogToUpdate?.device?.id && (
                                     <Link
                                         href={route('devices.show', selectedLogToUpdate.device.id)}
-                                        className="inline-flex items-center gap-0.5 text-[#026eff] dark:text-sky-400 hover:underline font-medium"
+                                        className="inline-flex items-center gap-0.5 text-[#0b71ac] dark:text-sky-400 hover:underline font-medium"
                                     >
                                         <span>Open asset</span>
                                         <RiArrowRightUpLine className="w-3 h-3" />
@@ -859,7 +859,7 @@ export default function MaintenanceIndex({
                                 value={data.performance_assessment}
                                 onChange={(e) => setData('performance_assessment', e.target.value)}
                                 placeholder="Document benchmark stability, thermal health, or replaced parts..."
-                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                             />
                             <InputError message={errors.performance_assessment} className="mt-1" />
                         </div>
@@ -1017,7 +1017,7 @@ export default function MaintenanceIndex({
                                     value={createData.description}
                                     onChange={(e) => setCreateData('description', e.target.value)}
                                     placeholder="Describe reported fault, components replaced, or inspection checklist..."
-                                    className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                                    className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                                     required
                                 />
                                 <InputError message={createErrors.description} className="mt-1" />

@@ -15,6 +15,7 @@ use App\Services\GeminiService;
 use App\Services\Inventory\DeviceCsvImportService;
 use App\Services\Lifecycle\DeviceLifecycleService;
 use App\Services\MatchingService;
+use App\Support\CsvSanitizer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -546,30 +547,30 @@ class DeviceController extends Controller
             foreach ($devices as $device) {
                 $assignedEmployee = $device->activeAssignment?->employee;
                 fputcsv($handle, [
-                    $this->sanitizeCsvCell($device->asset_tag),
-                    $this->sanitizeCsvCell($device->serial_number ?? ''),
-                    $this->sanitizeCsvCell($device->device_type),
-                    $this->sanitizeCsvCell($device->brand),
-                    $this->sanitizeCsvCell($device->model),
-                    $this->sanitizeCsvCell($device->cpu ?? ''),
-                    $this->sanitizeCsvCell($device->cpu_tier ?? ''),
+                    CsvSanitizer::cell($device->asset_tag),
+                    CsvSanitizer::cell($device->serial_number ?? ''),
+                    CsvSanitizer::cell($device->device_type),
+                    CsvSanitizer::cell($device->brand),
+                    CsvSanitizer::cell($device->model),
+                    CsvSanitizer::cell($device->cpu ?? ''),
+                    CsvSanitizer::cell($device->cpu_tier ?? ''),
                     $device->ram_gb ?? '',
-                    $this->sanitizeCsvCell($device->storage_type ?? ''),
+                    CsvSanitizer::cell($device->storage_type ?? ''),
                     $device->storage_gb ?? '',
-                    $this->sanitizeCsvCell($device->gpu ?? ''),
-                    $this->sanitizeCsvCell($device->gpu_tier ?? ''),
-                    $this->sanitizeCsvCell($device->spec_summary),
-                    $this->sanitizeCsvCell($device->location ?? ''),
-                    $this->sanitizeCsvCell($device->status),
-                    $this->sanitizeCsvCell($device->lifecycle_stage),
-                    $this->sanitizeCsvCell($device->condition),
+                    CsvSanitizer::cell($device->gpu ?? ''),
+                    CsvSanitizer::cell($device->gpu_tier ?? ''),
+                    CsvSanitizer::cell($device->spec_summary),
+                    CsvSanitizer::cell($device->location ?? ''),
+                    CsvSanitizer::cell($device->status),
+                    CsvSanitizer::cell($device->lifecycle_stage),
+                    CsvSanitizer::cell($device->condition),
                     $device->purchase_cost ?? '',
                     $device->current_book_value,
                     $device->purchase_date ? $device->purchase_date->toDateString() : '',
-                    $this->sanitizeCsvCell($device->vendor ?? ''),
+                    CsvSanitizer::cell($device->vendor ?? ''),
                     $device->warranty_expiry ? $device->warranty_expiry->toDateString() : '',
-                    $this->sanitizeCsvCell($device->warranty_status),
-                    $this->sanitizeCsvCell($assignedEmployee?->name ?? ''),
+                    CsvSanitizer::cell($device->warranty_status),
+                    CsvSanitizer::cell($assignedEmployee?->name ?? ''),
                 ]);
             }
 
@@ -611,17 +612,17 @@ class DeviceController extends Controller
 
             foreach ($rows as $row) {
                 fputcsv($handle, [
-                    $this->sanitizeCsvCell($row['asset_tag']),
-                    $this->sanitizeCsvCell($row['asset_uuid'] ?? ''),
-                    $this->sanitizeCsvCell($row['brand']),
-                    $this->sanitizeCsvCell($row['model']),
-                    $this->sanitizeCsvCell($row['method']),
+                    CsvSanitizer::cell($row['asset_tag']),
+                    CsvSanitizer::cell($row['asset_uuid'] ?? ''),
+                    CsvSanitizer::cell($row['brand']),
+                    CsvSanitizer::cell($row['model']),
+                    CsvSanitizer::cell($row['method']),
                     $row['useful_life_years'],
                     $row['acquisition_cost'],
                     $row['accumulated_depreciation'],
                     $row['net_book_value'],
                     $row['purchase_date'],
-                    $this->sanitizeCsvCell($row['vendor']),
+                    CsvSanitizer::cell($row['vendor']),
                 ]);
             }
 
@@ -665,18 +666,5 @@ class DeviceController extends Controller
         $msg = "Hardware CSV import complete: {$result['imported_count']} added, {$result['skipped_count']} skipped.";
 
         return back()->with($result['imported_count'] > 0 ? 'success' : 'error', $msg);
-    }
-
-    /**
-     * Neutralize spreadsheet formula prefixes in exported CSV cells.
-     */
-    private function sanitizeCsvCell(?string $value): string
-    {
-        $text = (string) ($value ?? '');
-        if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text)) {
-            return "'".$text;
-        }
-
-        return $text;
     }
 }

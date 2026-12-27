@@ -145,7 +145,7 @@ const DropdownLink = ({
     if (variant === 'danger') {
         variantStyles = 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40';
     } else if (variant === 'primary') {
-        variantStyles = 'text-[#026eff] dark:text-sky-400 hover:bg-[#026eff]/10 dark:hover:bg-[#026eff]/15';
+        variantStyles = 'text-[#0b71ac] dark:text-sky-400 hover:bg-[#0e87cc]/10 dark:hover:bg-[#0e87cc]/15';
     }
 
     if (active) {
@@ -201,7 +201,7 @@ const DropdownButton = ({
     if (variant === 'danger') {
         variantStyles = 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40';
     } else if (variant === 'primary') {
-        variantStyles = 'text-[#026eff] dark:text-sky-400 hover:bg-[#026eff]/10 dark:hover:bg-[#026eff]/15';
+        variantStyles = 'text-[#0b71ac] dark:text-sky-400 hover:bg-[#0e87cc]/10 dark:hover:bg-[#0e87cc]/15';
     }
 
     if (active) {

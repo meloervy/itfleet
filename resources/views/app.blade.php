@@ -7,13 +7,13 @@
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=optional" rel="stylesheet" />
         <link rel="icon" type="image/svg+xml" href="/images/itfleet-mark.svg" />
 
         <!-- PWA -->
         <link rel="manifest" href="/manifest.webmanifest">
-        <meta name="theme-color" content="#026eff">
+        <meta name="theme-color" content="#0e87cc">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-title" content="ITFleet">

@@ -15,7 +15,6 @@ class DemoController extends Controller
 {
     private const ROLE_EMAIL_MAP = [
         'admin' => 'admin@itfleet.local',
-        'manager' => 'manager@itfleet.local',
         'technician' => 'tech@itfleet.local',
         'viewer' => 'auditor@itfleet.local',
         'employee' => 'employee@itfleet.local',

@@ -34,7 +34,7 @@ class FleetAssistantController extends Controller
             'page_context.filters' => ['nullable', 'array'],
             'history' => ['nullable', 'array', 'max:12'],
             'history.*.role' => ['required', 'string', 'in:user,assistant,model'],
-            'history.*.content' => ['required', 'string', 'max:50000'],
+            'history.*.content' => ['required', 'string', 'max:8000'],
         ]);
 
         $user = $request->user();

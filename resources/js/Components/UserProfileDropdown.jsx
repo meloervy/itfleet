@@ -11,7 +11,8 @@ export default function UserProfileDropdown({ user }) {
     }
 
     const roleLabel = user?.role_title || user?.role || 'Staff';
-    const initial = (user?.name || 'U').charAt(0).toUpperCase();
+    const displayName = user?.name === 'IT Administrator' ? 'IT Admin' : user.name;
+    const initial = (displayName || 'U').charAt(0).toUpperCase();
 
     return (
         <Dropdown>
@@ -19,14 +20,14 @@ export default function UserProfileDropdown({ user }) {
                 <button
                     type="button"
                     title={`${user.name} — ${roleLabel}`}
-                    aria-label={`${user.name} (${roleLabel})`}
-                    className="flex items-center gap-2 py-1 px-1.5 sm:px-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700 transition cursor-pointer"
+                    aria-label={displayName}
+                    className="h-8 flex items-center gap-2 px-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors cursor-pointer"
                 >
-                    <div className="w-7 h-7 rounded-md overflow-hidden bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center text-xs font-semibold shrink-0">
+                    <div className="w-5 h-5 rounded-sm overflow-hidden bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center text-[11px] font-semibold shrink-0">
                         {user.avatar_url ? (
                             <img
                                 src={user.avatar_url}
-                                alt={user.name}
+                                alt={displayName}
                                 className="w-full h-full object-cover"
                             />
                         ) : (
@@ -34,14 +35,9 @@ export default function UserProfileDropdown({ user }) {
                         )}
                     </div>
 
-                    <div className="hidden sm:block min-w-0 max-w-[150px] lg:max-w-[190px] leading-tight text-left">
-                        <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                            {user.name}
-                        </div>
-                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                            {roleLabel}
-                        </div>
-                    </div>
+                    <span className="hidden sm:inline text-xs font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+                        {displayName}
+                    </span>
 
                     <RiArrowDownSLine className="hidden sm:block w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 </button>
@@ -52,7 +48,7 @@ export default function UserProfileDropdown({ user }) {
                     <div className="font-medium text-zinc-900 dark:text-zinc-100 truncate">
                         {user.name}
                     </div>
-                    <div className="text-[11px] font-medium text-[#026eff] dark:text-sky-400 truncate mt-0.5">
+                    <div className="text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 truncate mt-0.5">
                         {roleLabel}
                     </div>
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">

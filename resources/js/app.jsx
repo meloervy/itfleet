@@ -20,9 +20,16 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
 
+        if (import.meta.env.DEV) {
+            import('./dev/BreakUiDevRoot').then(({ default: BreakUiDevRoot }) => {
+                root.render(<BreakUiDevRoot App={App} appProps={props} />);
+            });
+            return;
+        }
+
         root.render(<App {...props} />);
     },
     progress: {
-        color: '#026eff',
+        color: '#0e87cc',
     },
 });

@@ -62,56 +62,48 @@ class UserManagementController extends Controller
             [
                 'capability' => 'Hardware Inventory & Lifecycle CRUD',
                 'admin' => true,
-                'manager' => true,
                 'technician' => false,
                 'viewer' => false,
             ],
             [
                 'capability' => 'Check-In / Check-Out & Custody Transfers',
                 'admin' => true,
-                'manager' => true,
                 'technician' => false,
                 'viewer' => false,
             ],
             [
                 'capability' => 'Procurement, Vendors & PO Receiving',
                 'admin' => true,
-                'manager' => true,
                 'technician' => false,
                 'viewer' => false,
             ],
             [
                 'capability' => 'Financial Valuation & Spend Visibility',
                 'admin' => true,
-                'manager' => true,
                 'technician' => false,
                 'viewer' => true,
             ],
             [
                 'capability' => 'Hardware Maintenance & Repair Logging',
                 'admin' => true,
-                'manager' => true,
                 'technician' => true,
                 'viewer' => false,
             ],
             [
                 'capability' => 'AI Match Pipeline & Bridge Swaps',
                 'admin' => true,
-                'manager' => true,
                 'technician' => false,
                 'viewer' => false,
             ],
             [
                 'capability' => 'Audit Log Inspection & CSV Export',
                 'admin' => true,
-                'manager' => true,
                 'technician' => false,
                 'viewer' => true,
             ],
             [
                 'capability' => 'RBAC User & Role Governance',
                 'admin' => true,
-                'manager' => false,
                 'technician' => false,
                 'viewer' => false,
             ],
@@ -274,7 +266,7 @@ class UserManagementController extends Controller
 
                     $recipients = User::query()
                         ->where('is_active', true)
-                        ->whereIn('role', [UserRole::Admin->value, UserRole::Manager->value])
+                        ->where('role', UserRole::Admin->value)
                         ->get();
 
                     if ($recipients->isNotEmpty()) {

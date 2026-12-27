@@ -7,10 +7,12 @@ use App\Models\OnboardingKit;
 use App\Models\RoleProfile;
 use App\Services\AuditLogService;
 use App\Services\MatchingService;
+use App\Support\CsvSanitizer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +26,6 @@ class EmployeeController extends Controller
     {
         $query = Employee::with([
             'roleProfile',
-            'activeAssignment.device',
             'activeAssignments.device',
             'activeLicenseAssignments.license',
         ]);
@@ -76,6 +77,28 @@ class EmployeeController extends Controller
 
         $employees = $query->orderBy($sortColumn, $direction)->paginate(15)->withQueryString();
 
+        $employees->getCollection()->each(function (Employee $employee): void {
+            $primaryAssignment = $employee->activeAssignments
+                ->sort(function ($a, $b): int {
+                    $aIsCompute = in_array($a->device?->device_type, ['laptop', 'desktop'], true) ? 0 : 1;
+                    $bIsCompute = in_array($b->device?->device_type, ['laptop', 'desktop'], true) ? 0 : 1;
+                    if ($aIsCompute !== $bIsCompute) {
+                        return $aIsCompute <=> $bIsCompute;
+                    }
+
+                    $aTime = $a->assigned_at?->getTimestamp() ?? 0;
+                    $bTime = $b->assigned_at?->getTimestamp() ?? 0;
+                    if ($aTime !== $bTime) {
+                        return $bTime <=> $aTime;
+                    }
+
+                    return $b->id <=> $a->id;
+                })
+                ->first();
+
+            $employee->setRelation('activeAssignment', $primaryAssignment);
+        });
+
         $profiles = RoleProfile::orderBy('name')->get();
         $departments = Employee::whereNotNull('department')
             ->where('department', '!=', '')
@@ -83,10 +106,14 @@ class EmployeeController extends Controller
             ->orderBy('department')
             ->pluck('department');
 
-        $totalEmployees = Employee::count();
+        $employeeCounts = Employee::query()
+            ->selectRaw('COUNT(*) as total, SUM(CASE WHEN role_profile_id IS NOT NULL THEN 1 ELSE 0 END) as with_profile')
+            ->first();
+
+        $totalEmployees = (int) ($employeeCounts?->total ?? 0);
+        $withProfileEmployees = (int) ($employeeCounts?->with_profile ?? 0);
         $assignedEmployees = Employee::has('activeAssignment')->count();
-        $unassignedEmployees = Employee::doesntHave('activeAssignment')->count();
-        $withProfileEmployees = Employee::whereNotNull('role_profile_id')->count();
+        $unassignedEmployees = max(0, $totalEmployees - $assignedEmployees);
 
         $stats = [
             'total' => $totalEmployees,
@@ -256,12 +283,12 @@ class EmployeeController extends Controller
                 }
 
                 fputcsv($handle, [
-                    $this->sanitizeCsvCell($employee->name),
-                    $this->sanitizeCsvCell($employee->department),
-                    $this->sanitizeCsvCell($employee->roleProfile?->name ?? ''),
-                    $this->sanitizeCsvCell($device?->asset_tag ?? ''),
-                    $this->sanitizeCsvCell($deviceSummary),
-                    $this->sanitizeCsvCell($employee->notes ?? ''),
+                    CsvSanitizer::cell($employee->name),
+                    CsvSanitizer::cell($employee->department),
+                    CsvSanitizer::cell($employee->roleProfile?->name ?? ''),
+                    CsvSanitizer::cell($device?->asset_tag ?? ''),
+                    CsvSanitizer::cell($deviceSummary),
+                    CsvSanitizer::cell($employee->notes ?? ''),
                 ]);
             }
 
@@ -306,49 +333,78 @@ class EmployeeController extends Controller
         $headerIndex = array_flip($headers);
         $roleProfiles = RoleProfile::all()->keyBy(fn (RoleProfile $rp) => strtolower(trim($rp->name)));
 
+        $maxRows = 2000;
         $created = 0;
         $updated = 0;
         $skipped = 0;
+        $processed = 0;
+        $exceededLimit = false;
 
-        while (($row = fgetcsv($handle)) !== false) {
-            if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
-                continue;
-            }
+        try {
+            DB::transaction(function () use (
+                $handle,
+                $headerIndex,
+                $roleProfiles,
+                $maxRows,
+                &$created,
+                &$updated,
+                &$skipped,
+                &$processed,
+                &$exceededLimit
+            ): void {
+                while (($row = fgetcsv($handle)) !== false) {
+                    if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) {
+                        continue;
+                    }
 
-            $name = trim((string) ($row[$headerIndex['name']] ?? ''));
-            $department = trim((string) ($row[$headerIndex['department']] ?? ''));
+                    $processed++;
+                    if ($processed > $maxRows) {
+                        $exceededLimit = true;
+                        throw new \OverflowException('CSV import limit exceeded.');
+                    }
 
-            if ($name === '' || $department === '') {
-                $skipped++;
+                    $name = trim((string) ($row[$headerIndex['name']] ?? ''));
+                    $department = trim((string) ($row[$headerIndex['department']] ?? ''));
 
-                continue;
-            }
+                    if ($name === '' || $department === '') {
+                        $skipped++;
 
-            $attributes = [];
+                        continue;
+                    }
 
-            if (isset($headerIndex['role_profile'])) {
-                $roleName = strtolower(trim((string) ($row[$headerIndex['role_profile']] ?? '')));
-                $attributes['role_profile_id'] = $roleName !== '' ? ($roleProfiles[$roleName]->id ?? null) : null;
-            }
+                    $attributes = [];
 
-            if (isset($headerIndex['notes'])) {
-                $notes = trim((string) ($row[$headerIndex['notes']] ?? ''));
-                $attributes['notes'] = $notes !== '' ? $notes : null;
-            }
+                    if (isset($headerIndex['role_profile'])) {
+                        $roleName = strtolower(trim((string) ($row[$headerIndex['role_profile']] ?? '')));
+                        $attributes['role_profile_id'] = $roleName !== '' ? ($roleProfiles[$roleName]->id ?? null) : null;
+                    }
 
-            $employee = Employee::updateOrCreate(
-                ['name' => $name, 'department' => $department],
-                $attributes
-            );
+                    if (isset($headerIndex['notes'])) {
+                        $notes = trim((string) ($row[$headerIndex['notes']] ?? ''));
+                        $attributes['notes'] = $notes !== '' ? $notes : null;
+                    }
 
-            if ($employee->wasRecentlyCreated) {
-                $created++;
-            } else {
-                $updated++;
-            }
+                    $employee = Employee::updateOrCreate(
+                        ['name' => $name, 'department' => $department],
+                        $attributes
+                    );
+
+                    if ($employee->wasRecentlyCreated) {
+                        $created++;
+                    } else {
+                        $updated++;
+                    }
+                }
+            });
+        } catch (\OverflowException) {
+            return back()->with('error', 'CSV import exceeds the maximum limit of 2,000 rows per upload.');
+        } finally {
+            fclose($handle);
         }
 
-        fclose($handle);
+        if ($exceededLimit) {
+            return back()->with('error', 'CSV import exceeds the maximum limit of 2,000 rows per upload.');
+        }
 
         return back()->with('success', "CSV import complete: {$created} added, {$updated} updated, {$skipped} skipped.");
     }
@@ -376,11 +432,8 @@ class EmployeeController extends Controller
         }
 
         if ($file !== null) {
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
             $guessedExt = strtolower((string) $file->extension());
-            $ext = in_array($clientExt, $allowedExtensions, true)
-                ? $clientExt
-                : (in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : null);
+            $ext = in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : null;
 
             if ($ext === null) {
                 throw ValidationException::withMessages([
@@ -474,18 +527,5 @@ class EmployeeController extends Controller
         }
 
         return back()->with('success', "Employee #{$employee->id} PII anonymized while preserving audit history.");
-    }
-
-    /**
-     * Neutralize spreadsheet formula prefixes in exported CSV cells.
-     */
-    private function sanitizeCsvCell(?string $value): string
-    {
-        $text = (string) ($value ?? '');
-        if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text)) {
-            return "'".$text;
-        }
-
-        return $text;
     }
 }

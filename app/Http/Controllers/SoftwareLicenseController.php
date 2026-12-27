@@ -9,9 +9,11 @@ use App\Models\SoftwareLicenseAssignment;
 use App\Services\AuditLogService;
 use App\Services\ItamTrackingService;
 use App\Services\Sam\LicenseComplianceService;
+use App\Support\CsvSanitizer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -24,7 +26,7 @@ class SoftwareLicenseController extends Controller
     public function index(Request $request, ItamTrackingService $itamService, LicenseComplianceService $complianceService): Response
     {
         $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
-        $canManageKeys = $request->user()?->isManager() ?? false;
+        $canManageKeys = $request->user()?->isAdmin() ?? false;
 
         $query = SoftwareLicense::with(['activeAssignments.employee', 'activeAssignments.device:id,asset_tag,brand,model'])
             ->withCount('activeAssignments');
@@ -99,7 +101,11 @@ class SoftwareLicenseController extends Controller
             ->orderBy('asset_tag')
             ->get();
         $summary = $itamService->getSoftwareLicenseSummary();
-        $compliance = $complianceService->evaluateFleetCompliance();
+        $compliance = Cache::remember(
+            'itfleet:itam:license_compliance',
+            60,
+            fn (): array => $complianceService->evaluateFleetCompliance()
+        );
 
         if (! $canViewFinancials) {
             $summary['annual_software_spend'] = null;
@@ -414,19 +420,19 @@ class SoftwareLicenseController extends Controller
                 $available = max(0, $license->total_seats - $assigned);
 
                 fputcsv($handle, [
-                    $this->sanitizeCsvCell($license->name),
-                    $this->sanitizeCsvCell($license->vendor),
-                    $this->sanitizeCsvCell($license->category),
-                    $this->sanitizeCsvCell($license->license_type),
-                    $this->sanitizeCsvCell($license->billing_cycle),
+                    CsvSanitizer::cell($license->name),
+                    CsvSanitizer::cell($license->vendor),
+                    CsvSanitizer::cell($license->category),
+                    CsvSanitizer::cell($license->license_type),
+                    CsvSanitizer::cell($license->billing_cycle),
                     $license->total_seats,
                     $assigned,
                     $available,
                     $license->cost_per_seat,
                     $license->annualized_cost,
                     $license->renewal_date ? $license->renewal_date->toDateString() : '',
-                    $this->sanitizeCsvCell($license->renewal_status),
-                    $this->sanitizeCsvCell($license->status),
+                    CsvSanitizer::cell($license->renewal_status),
+                    CsvSanitizer::cell($license->status),
                 ]);
             }
 
@@ -460,15 +466,5 @@ class SoftwareLicenseController extends Controller
         $validated['allocation_model'] = $validated['allocation_model'] ?? 'per_user';
 
         return $validated;
-    }
-
-    private function sanitizeCsvCell(?string $value): string
-    {
-        $text = (string) ($value ?? '');
-        if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text)) {
-            return "'".$text;
-        }
-
-        return $text;
     }
 }

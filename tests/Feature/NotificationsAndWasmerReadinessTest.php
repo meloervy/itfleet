@@ -68,7 +68,7 @@ class NotificationsAndWasmerReadinessTest extends TestCase
     public function test_user_cannot_mark_another_users_notification_as_read(): void
     {
         $owner = User::factory()->admin()->create();
-        $otherUser = User::factory()->manager()->create();
+        $otherUser = User::factory()->technician()->create();
 
         Notification::send($owner, new ItamAlertNotification(
             alertType: 'custody.overdue_loaners',
@@ -90,9 +90,9 @@ class NotificationsAndWasmerReadinessTest extends TestCase
     public function test_mark_all_as_read_scopes_strictly_to_authenticated_user(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
+        $technician = User::factory()->technician()->create();
 
-        Notification::send([$admin, $manager], new ItamAlertNotification(
+        Notification::send([$admin, $technician], new ItamAlertNotification(
             alertType: 'contract.expiring',
             severity: 'warning',
             title: 'Contract Alert',
@@ -109,26 +109,24 @@ class NotificationsAndWasmerReadinessTest extends TestCase
         ));
 
         $this->assertSame(2, $admin->unreadNotifications()->count());
-        $this->assertSame(1, $manager->unreadNotifications()->count());
+        $this->assertSame(1, $technician->unreadNotifications()->count());
 
         $this->actingAs($admin)
             ->post(route('notifications.read-all'))
             ->assertRedirect();
 
         $this->assertSame(0, $admin->fresh()->unreadNotifications()->count());
-        $this->assertSame(1, $manager->fresh()->unreadNotifications()->count());
+        $this->assertSame(1, $technician->fresh()->unreadNotifications()->count());
     }
 
-    public function test_demo_preset_seeds_unread_notifications_for_admin_and_manager(): void
+    public function test_demo_preset_seeds_unread_notifications_for_admin(): void
     {
         config(['itam.demo_mode' => true]);
 
         app(DemoPresetService::class)->applyPreset(DemoPresetService::PRESET_SMALL);
 
         $admin = User::where('email', 'admin@itfleet.local')->firstOrFail();
-        $manager = User::where('email', 'manager@itfleet.local')->firstOrFail();
 
         $this->assertGreaterThanOrEqual(3, $admin->unreadNotifications()->count());
-        $this->assertGreaterThanOrEqual(3, $manager->unreadNotifications()->count());
     }
 }

@@ -38,7 +38,7 @@ const healthStatusOptions = [
 ];
 
 const fieldInputClasses =
-    'w-full text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0 transition';
+    'w-full text-sm rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0 transition';
 
 export default function DeviceEditForm({
     device,
@@ -245,7 +245,7 @@ export default function DeviceEditForm({
                             type="button"
                             onClick={onFetchHardwarePhoto}
                             disabled={fetchingPhoto}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#026eff]/30 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 hover:bg-[#026eff]/15 text-xs font-medium transition disabled:opacity-50 cursor-pointer self-start sm:self-auto"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#0e87cc]/30 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 hover:bg-[#0e87cc]/15 text-xs font-medium transition disabled:opacity-50 cursor-pointer self-start sm:self-auto"
                         >
                             <RiSparklingLine className="w-3.5 h-3.5" />
                             <span>{fetchingPhoto ? 'Searching...' : 'Auto-Fetch Photo'}</span>
@@ -430,7 +430,7 @@ export default function DeviceEditForm({
                                         type="checkbox"
                                         checked={Boolean(sys.antivirus_enabled)}
                                         onChange={(e) => updateProfile('system_status', 'antivirus_enabled', e.target.checked)}
-                                        className="rounded border-zinc-300 dark:border-zinc-700 text-[#026eff] focus:ring-[#026eff]"
+                                        className="rounded border-zinc-300 dark:border-zinc-700 text-[#0b71ac] focus:ring-[#0e87cc]"
                                     />
                                     <span>Antivirus Enabled</span>
                                 </label>
@@ -439,7 +439,7 @@ export default function DeviceEditForm({
                                         type="checkbox"
                                         checked={Boolean(sys.firewall_enabled)}
                                         onChange={(e) => updateProfile('system_status', 'firewall_enabled', e.target.checked)}
-                                        className="rounded border-zinc-300 dark:border-zinc-700 text-[#026eff] focus:ring-[#026eff]"
+                                        className="rounded border-zinc-300 dark:border-zinc-700 text-[#0b71ac] focus:ring-[#0e87cc]"
                                     />
                                     <span>Firewall Enabled</span>
                                 </label>
@@ -552,7 +552,7 @@ export default function DeviceEditForm({
                     <button
                         type="submit"
                         disabled={updateProcessing}
-                        className="px-4 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                        className="px-4 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                     >
                         {updateProcessing ? (
                             <>

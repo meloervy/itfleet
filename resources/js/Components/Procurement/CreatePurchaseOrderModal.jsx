@@ -41,7 +41,7 @@ export default function CreatePurchaseOrderModal({
                             value={orderForm.data.title}
                             onChange={(e) => orderForm.setData('title', e.target.value)}
                             placeholder="e.g., Q1 Engineering Laptop Replenishment"
-                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#026eff] focus:ring-0"
+                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#0e87cc] focus:ring-0"
                         />
                     </div>
 
@@ -53,7 +53,7 @@ export default function CreatePurchaseOrderModal({
                             required
                             value={orderForm.data.vendor_id}
                             onChange={(e) => orderForm.setData('vendor_id', e.target.value)}
-                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#026eff] focus:ring-0"
+                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#0e87cc] focus:ring-0"
                         >
                             {vendorOptions.map((v) => (
                                 <option key={v.id} value={v.id}>
@@ -70,7 +70,7 @@ export default function CreatePurchaseOrderModal({
                         <select
                             value={orderForm.data.status}
                             onChange={(e) => orderForm.setData('status', e.target.value)}
-                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#026eff] focus:ring-0"
+                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#0e87cc] focus:ring-0"
                         >
                             <option value="submitted">Submitted for Approval</option>
                             <option value="draft">Save as Draft</option>
@@ -85,7 +85,7 @@ export default function CreatePurchaseOrderModal({
                             type="text"
                             value={orderForm.data.department}
                             onChange={(e) => orderForm.setData('department', e.target.value)}
-                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#026eff] focus:ring-0"
+                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#0e87cc] focus:ring-0"
                         />
                     </div>
 
@@ -97,7 +97,7 @@ export default function CreatePurchaseOrderModal({
                             type="date"
                             value={orderForm.data.expected_delivery_date}
                             onChange={(e) => orderForm.setData('expected_delivery_date', e.target.value)}
-                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#026eff] focus:ring-0"
+                            className="w-full rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-2.5 focus:border-[#0e87cc] focus:ring-0"
                         />
                     </div>
                 </div>
@@ -111,7 +111,7 @@ export default function CreatePurchaseOrderModal({
                         <button
                             type="button"
                             onClick={onAddItem}
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                         >
                             <RiAddLine className="w-3.5 h-3.5" />
                             <span>Add Line Item</span>
@@ -241,7 +241,7 @@ export default function CreatePurchaseOrderModal({
                         <button
                             type="submit"
                             disabled={orderForm.processing}
-                            className="px-4 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                         >
                             {orderForm.processing ? 'Creating...' : 'Create PO'}
                         </button>

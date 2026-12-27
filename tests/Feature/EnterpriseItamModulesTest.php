@@ -96,7 +96,7 @@ class EnterpriseItamModulesTest extends TestCase
 
     public function test_custody_checkout_and_checkin_workflow_updates_lifecycle_and_audit_log(): void
     {
-        $manager = User::factory()->manager()->create();
+        $admin = User::factory()->admin()->create();
         $viewer = User::factory()->viewer()->create();
         $device = $this->createSampleDevice(['asset_tag' => 'LAP-CUST-01']);
         $employee = Employee::create([
@@ -113,9 +113,9 @@ class EnterpriseItamModulesTest extends TestCase
             ])
             ->assertForbidden();
 
-        // Manager checks out device with loaner return date and accessories
+        // Admin checks out device with loaner return date and accessories
         $dueDate = now()->addDays(10)->toDateString();
-        $this->actingAs($manager)
+        $this->actingAs($admin)
             ->post('/custody/checkout', [
                 'device_id' => $device->id,
                 'employee_id' => $employee->id,
@@ -131,7 +131,7 @@ class EnterpriseItamModulesTest extends TestCase
         $this->assertSame('deployment', $device->lifecycle_stage);
 
         $assignment = Assignment::where('device_id', $device->id)->whereNull('unassigned_at')->firstOrFail();
-        $this->assertSame($manager->id, $assignment->checked_out_by_user_id);
+        $this->assertSame($admin->id, $assignment->checked_out_by_user_id);
         $this->assertSame(['Power Adapter / Charger', 'USB-C / Thunderbolt Dock'], $assignment->accessories);
 
         $this->assertDatabaseHas('audit_logs', [
@@ -141,8 +141,8 @@ class EnterpriseItamModulesTest extends TestCase
             'subject_id' => $device->id,
         ]);
 
-        // Manager checks in device routed to maintenance
-        $this->actingAs($manager)
+        // Admin checks in device routed to maintenance
+        $this->actingAs($admin)
             ->post("/custody/{$assignment->id}/checkin", [
                 'checkin_condition' => 'needs_repair',
                 'return_destination' => 'in_repair',
@@ -153,7 +153,7 @@ class EnterpriseItamModulesTest extends TestCase
         $device->refresh();
         $assignment->refresh();
         $this->assertNotNull($assignment->unassigned_at);
-        $this->assertSame($manager->id, $assignment->checked_in_by_user_id);
+        $this->assertSame($admin->id, $assignment->checked_in_by_user_id);
         $this->assertSame('in_repair', $device->status);
         $this->assertSame('maintenance', $device->lifecycle_stage);
 
@@ -288,10 +288,10 @@ class EnterpriseItamModulesTest extends TestCase
     public function test_rbac_user_management_enforces_admin_only_and_safety_guards(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
+        $technician = User::factory()->technician()->create();
 
         // Non-admins blocked
-        $this->actingAs($manager)->get('/admin/users')->assertForbidden();
+        $this->actingAs($technician)->get('/admin/users')->assertForbidden();
 
         // Admin creates a new technician user
         $this->actingAs($admin)->post('/admin/users', [

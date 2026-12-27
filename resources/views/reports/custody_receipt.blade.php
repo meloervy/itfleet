@@ -13,7 +13,7 @@
             line-height: 1.45;
         }
         .header {
-            border-bottom: 2px solid #026eff;
+            border-bottom: 2px solid #0e87cc;
             padding-bottom: 10px;
             margin-bottom: 16px;
         }

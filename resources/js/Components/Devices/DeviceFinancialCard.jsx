@@ -129,10 +129,10 @@ export default function DeviceFinancialCard({
             {device.contract_sla && (
                 <div className="mt-3.5 px-3 py-2 rounded-md bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 text-xs flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <RiShieldCheckLine className="w-4 h-4 text-[#026eff] dark:text-sky-400 shrink-0" />
+                        <RiShieldCheckLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                         <span className="font-medium text-zinc-800 dark:text-zinc-200">{device.contract_sla}</span>
                     </div>
-                    <span className="text-[11px] font-medium text-[#026eff] dark:text-sky-400 hidden sm:inline">Active SLA</span>
+                    <span className="text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hidden sm:inline">Active SLA</span>
                 </div>
             )}
         </div>

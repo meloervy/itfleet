@@ -52,7 +52,7 @@ export default function SelfServiceIndex({ employee, assigned_devices = [], assi
                 <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                            <RiMacbookLine className="w-4 h-4 text-[#026eff] dark:text-sky-400" />
+                            <RiMacbookLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400" />
                             <span>Employee Asset Portal</span>
                         </h2>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">

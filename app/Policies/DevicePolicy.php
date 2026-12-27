@@ -7,102 +7,53 @@ use App\Models\User;
 
 class DevicePolicy
 {
-    /**
-     * Determine whether the user can view any devices.
-     */
     public function viewAny(User $user): bool
     {
         return true;
     }
 
-    /**
-     * Determine whether the user can view the device.
-     */
     public function view(User $user, Device $device): bool
     {
         return true;
     }
 
-    /**
-     * Determine whether the user can create devices.
-     */
     public function create(User $user): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can update the device.
-     */
     public function update(User $user, Device $device): bool
     {
-        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can delete the device.
-     */
     public function delete(User $user, Device $device): bool
     {
-        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can export device inventory reports.
-     */
     public function exportPdf(User $user): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can export device inventory CSV reports.
-     */
     public function exportCsv(User $user): bool
     {
-        return $user->isAdmin() || $user->isManager();
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can update device lifecycle stage.
-     */
     public function updateLifecycle(User $user, Device $device): bool
     {
-        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can reclaim the device.
-     */
     public function reclaim(User $user, Device $device): bool
     {
-        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
+        return $user->isAdmin();
     }
 
-    /**
-     * Determine whether the user can retire the device.
-     */
     public function retire(User $user, Device $device): bool
     {
-        return ($user->isAdmin() || $user->isManager()) && $this->matchesUserRegion($user, $device);
-    }
-
-    /**
-     * Enforce regional ABAC scoping when both user and device stockroom define a region.
-     */
-    private function matchesUserRegion(User $user, Device $device): bool
-    {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        $userRegion = trim((string) ($user->region ?? ''));
-        $deviceRegion = trim((string) ($device->stockroom?->region ?? ''));
-
-        if ($userRegion === '' || $deviceRegion === '') {
-            return true;
-        }
-
-        return strtolower($userRegion) === strtolower($deviceRegion);
+        return $user->isAdmin();
     }
 }

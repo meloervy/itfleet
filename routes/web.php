@@ -99,7 +99,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // ------------------------------------------------------------------------
     // Staff Read-Only & API Token Routes (Admin, Manager, Technician, Auditor)
     // ------------------------------------------------------------------------
-    Route::middleware('role:admin,manager,technician,viewer')->group(function () {
+    Route::middleware('role:admin,technician,viewer')->group(function () {
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -145,7 +145,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         // AI Fleet Assistant ("Talk to your Fleet" - Read-Only Analytics & Conversations)
         Route::get('/fleet-assistant/context', [FleetAssistantController::class, 'context'])->name('fleet-assistant.context');
-        Route::post('/fleet-assistant/query', [FleetAssistantController::class, 'query'])->name('fleet-assistant.query');
+        Route::post('/fleet-assistant/query', [FleetAssistantController::class, 'query'])->middleware('throttle:ai-actions')->name('fleet-assistant.query');
         Route::get('/fleet-assistant/conversations', [FleetAssistantController::class, 'conversations'])->name('fleet-assistant.conversations.index');
         Route::get('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'showConversation'])->name('fleet-assistant.conversations.show');
         Route::delete('/fleet-assistant/conversations/{conversationId}', [FleetAssistantController::class, 'destroyConversation'])->name('fleet-assistant.conversations.destroy');
@@ -156,7 +156,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 
     // Enterprise Audit Log Trail & CSV Export (Admin, Manager, Auditor)
-    Route::middleware('role:admin,manager,viewer')->group(function () {
+    Route::middleware('role:admin,viewer')->group(function () {
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('/audit-logs/export/csv', [AuditLogController::class, 'exportCsv'])->name('audit-logs.export.csv');
     });
@@ -164,7 +164,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // ------------------------------------------------------------------------
     // IT Asset Management & Administrative Operations (Admin & Manager Only)
     // ------------------------------------------------------------------------
-    Route::middleware('role:admin,manager')->group(function () {
+    Route::middleware('role:admin')->group(function () {
         // Devices (Inventory Mutations & Lifecycle Management)
         Route::get('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
         Route::get('/devices/export/pdf', [DeviceController::class, 'exportPdf'])->name('devices.export.pdf');
@@ -191,10 +191,10 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/license-assignments/{id}/revoke', [SoftwareLicenseController::class, 'revokeSeat'])->whereNumber('id')->name('licenses.revoke');
 
         // Hardware Imagery Lookup (Wikimedia & Canonical Registry)
-        Route::post('/hardware/image-lookup', [HardwareImageController::class, 'lookup'])->name('hardware.image-lookup');
+        Route::post('/hardware/image-lookup', [HardwareImageController::class, 'lookup'])->middleware('throttle:ai-actions')->name('hardware.image-lookup');
 
         // AI-Powered Device Spec Identification (Gemini)
-        Route::post('/devices/identify-specs', [DeviceController::class, 'identifySpecs'])->name('devices.identify-specs');
+        Route::post('/devices/identify-specs', [DeviceController::class, 'identifySpecs'])->middleware('throttle:ai-actions')->name('devices.identify-specs');
 
         // Role Profiles (Configuration Mutations)
         Route::post('/role-profiles', [RoleProfileController::class, 'store'])->name('role-profiles.store');
@@ -218,12 +218,12 @@ Route::middleware(['auth', 'active'])->group(function () {
 
         // Match & Recommendation Engine
         Route::get('/match', [MatchingController::class, 'index'])->name('match.index');
-        Route::post('/match/extract', [MatchingController::class, 'extract'])->name('match.extract');
+        Route::post('/match/extract', [MatchingController::class, 'extract'])->middleware('throttle:ai-actions')->name('match.extract');
         Route::post('/match/rank', [MatchingController::class, 'rank'])->name('match.rank');
         Route::post('/match/assign', [MatchingController::class, 'assign'])->name('match.assign');
         Route::post('/match/simulate', [MatchingController::class, 'simulate'])->name('match.simulate');
         Route::post('/match/bridge-swap', [MatchingController::class, 'executeBridgeSwap'])->name('match.bridge-swap');
-        Route::post('/match/test-gemini', [MatchingController::class, 'testGemini'])->name('match.test-gemini');
+        Route::post('/match/test-gemini', [MatchingController::class, 'testGemini'])->middleware('throttle:ai-actions')->name('match.test-gemini');
 
         // Custody Check-In / Check-Out Workflows
         Route::post('/custody/checkout', [CustodyController::class, 'checkout'])->name('custody.checkout');
@@ -278,7 +278,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     // ------------------------------------------------------------------------
     // Hardware Maintenance & Servicing Operations (Admin, Manager, Technician)
     // ------------------------------------------------------------------------
-    Route::middleware('role:admin,manager,technician')->group(function () {
+    Route::middleware('role:admin,technician')->group(function () {
         Route::post('/devices/{id}/maintenance', [MaintenanceController::class, 'store'])->whereNumber('id')->name('devices.maintenance.store');
         Route::put('/maintenance/{id}', [MaintenanceController::class, 'update'])->whereNumber('id')->name('maintenance.update');
         Route::post('/stockrooms/scan-audit', [StockroomController::class, 'scanAudit'])->name('stockrooms.scan-audit');

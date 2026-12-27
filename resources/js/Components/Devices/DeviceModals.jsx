@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { RiAlertLine, RiArchiveLine, RiCheckLine, RiCloseLine, RiExchangeLine, RiSparklingLine } from 'react-icons/ri';
 
 const inputClasses =
-    'mt-1.5 w-full text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0 transition';
+    'mt-1.5 w-full text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0 transition';
 
 const labelClasses = 'block text-xs font-medium text-zinc-700 dark:text-zinc-300';
 
@@ -111,7 +111,7 @@ export function TransitionLifecycleModal({
                         <button
                             type="submit"
                             disabled={processing}
-                            className="px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white font-medium transition cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white font-medium transition cursor-pointer disabled:opacity-50"
                         >
                             {processing ? 'Transitioning...' : 'Confirm'}
                         </button>
@@ -228,7 +228,7 @@ export function LogMaintenanceModal({
                                     type="checkbox"
                                     checked={data.send_to_maintenance_stage}
                                     onChange={(e) => setData('send_to_maintenance_stage', e.target.checked)}
-                                    className="h-4 w-4 rounded-sm border border-zinc-300 dark:border-zinc-700 text-[#026eff] focus:outline-none focus:ring-0"
+                                    className="h-4 w-4 rounded-sm border border-zinc-300 dark:border-zinc-700 text-[#0b71ac] focus:outline-none focus:ring-0"
                                 />
                                 <span>Set to Maintenance Phase</span>
                             </label>
@@ -245,7 +245,7 @@ export function LogMaintenanceModal({
                         <button
                             type="submit"
                             disabled={processing}
-                            className="px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white font-medium transition cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white font-medium transition cursor-pointer disabled:opacity-50"
                         >
                             {processing ? 'Logging...' : 'Record Log'}
                         </button>
@@ -327,7 +327,7 @@ export function UpdateMaintenanceLogModal({
                                 type="checkbox"
                                 checked={data.restore_to_available}
                                 onChange={(e) => setData('restore_to_available', e.target.checked)}
-                                className="h-4 w-4 rounded-sm border border-zinc-300 dark:border-zinc-700 text-[#026eff] focus:outline-none focus:ring-0"
+                                className="h-4 w-4 rounded-sm border border-zinc-300 dark:border-zinc-700 text-[#0b71ac] focus:outline-none focus:ring-0"
                             />
                             <span>Restore asset back to Active Deployment Phase</span>
                         </label>
@@ -343,7 +343,7 @@ export function UpdateMaintenanceLogModal({
                         <button
                             type="submit"
                             disabled={processing}
-                            className="px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white font-medium transition cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white font-medium transition cursor-pointer disabled:opacity-50"
                         >
                             {processing ? 'Saving...' : 'Complete & Save'}
                         </button>
@@ -507,7 +507,7 @@ export function ReclaimDeviceModal({ show, device, onClose, onSuccess }) {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white font-medium transition cursor-pointer disabled:opacity-50"
+                                className="px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white font-medium transition cursor-pointer disabled:opacity-50"
                             >
                                 {submitting ? 'Reclaiming...' : 'Confirm Reclamation'}
                             </button>
@@ -556,13 +556,13 @@ export function ReclaimDeviceModal({ show, device, onClose, onSuccess }) {
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-2 shrink-0">
-                                                <span className="px-1.5 py-0.5 rounded-sm bg-[#026eff]/10 border border-[#026eff]/20 text-[#026eff] dark:text-sky-400 text-[10px] font-semibold tabular-nums">
+                                                <span className="px-1.5 py-0.5 rounded-sm bg-[#0e87cc]/10 border border-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-400 text-[10px] font-semibold tabular-nums">
                                                     {Math.round(m.match_score * 100)}% fit
                                                 </span>
                                                 <Link
                                                     href={route('match.index', { employee_id: m.employee_id })}
                                                     onClick={onClose}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#026eff] hover:bg-[#0258d1] text-white text-[11px] font-medium transition"
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-[11px] font-medium transition"
                                                 >
                                                     <RiSparklingLine className="w-3 h-3" />
                                                     <span>Reassign via Match</span>
@@ -578,7 +578,7 @@ export function ReclaimDeviceModal({ show, device, onClose, onSuccess }) {
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white font-medium transition cursor-pointer"
+                                className="px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white font-medium transition cursor-pointer"
                             >
                                 Done
                             </button>

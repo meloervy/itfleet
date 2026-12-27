@@ -13,10 +13,9 @@ class SoftwareLicenseManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_authenticated_roles_can_view_licenses_but_only_admin_and_manager_can_mutate(): void
+    public function test_all_authenticated_roles_can_view_licenses_but_only_admin_can_mutate(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
         $technician = User::factory()->technician()->create();
         $viewer = User::factory()->viewer()->create();
 
@@ -37,7 +36,7 @@ class SoftwareLicenseManagementTest extends TestCase
             'department' => 'Engineering',
         ]);
 
-        foreach ([$admin, $manager, $technician, $viewer] as $actor) {
+        foreach ([$admin, $technician, $viewer] as $actor) {
             $this->actingAs($actor)
                 ->get(route('licenses.index'))
                 ->assertOk()
@@ -63,7 +62,7 @@ class SoftwareLicenseManagementTest extends TestCase
             $this->actingAs($restricted)->get(route('licenses.export.csv'))->assertForbidden();
         }
 
-        $this->actingAs($manager)->post(route('licenses.store'), $payload)->assertRedirect();
+        $this->actingAs($admin)->post(route('licenses.store'), $payload)->assertRedirect();
         $this->assertDatabaseHas('software_licenses', ['name' => 'Figma Organization']);
     }
 
@@ -287,7 +286,6 @@ class SoftwareLicenseManagementTest extends TestCase
     public function test_software_licenses_pdf_export_respects_rbac(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
         $technician = User::factory()->technician()->create();
         $viewer = User::factory()->viewer()->create();
 
@@ -307,14 +305,12 @@ class SoftwareLicenseManagementTest extends TestCase
         $this->actingAs($technician)->get(route('licenses.export.pdf'))->assertForbidden();
         $this->actingAs($viewer)->get(route('licenses.export.pdf'))->assertForbidden();
 
-        foreach ([$admin, $manager] as $authorized) {
-            $res = $this->actingAs($authorized)->get(route('licenses.export.pdf'));
-            $res->assertOk();
-            $res->assertHeader('content-type', 'application/pdf');
-            $this->assertStringContainsString(
-                'itfleet-software-licenses-',
-                (string) $res->headers->get('content-disposition')
-            );
-        }
+        $res = $this->actingAs($admin)->get(route('licenses.export.pdf'));
+        $res->assertOk();
+        $res->assertHeader('content-type', 'application/pdf');
+        $this->assertStringContainsString(
+            'itfleet-software-licenses-',
+            (string) $res->headers->get('content-disposition')
+        );
     }
 }

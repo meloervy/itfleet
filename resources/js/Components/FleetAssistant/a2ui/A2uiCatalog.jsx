@@ -29,7 +29,7 @@ export const A2UI_CATALOG_TYPES = new Set([
 
 const TONE_DOTS = {
     neutral: 'bg-zinc-400',
-    info: 'bg-[#026eff] dark:bg-sky-400',
+    info: 'bg-[#0b71ac] dark:bg-sky-400',
     success: 'bg-emerald-500',
     warning: 'bg-amber-500',
     danger: 'bg-rose-500',
@@ -37,7 +37,7 @@ const TONE_DOTS = {
 
 const BADGE_CLASSES = {
     neutral: 'border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300',
-    info: 'border-[#026eff]/25 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400',
+    info: 'border-[#0e87cc]/25 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400',
     success: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     warning: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
     danger: 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400',
@@ -45,7 +45,7 @@ const BADGE_CLASSES = {
 
 const STATUS_DOT_MATCHERS = [
     { re: /^(available|healthy|active|received|optimal|ok)$/i, dot: 'bg-emerald-500' },
-    { re: /^(assigned|ordered|approved|in_use|preferred)$/i, dot: 'bg-[#026eff]' },
+    { re: /^(assigned|ordered|approved|in_use|preferred)$/i, dot: 'bg-[#0b71ac]' },
     { re: /^(in_repair|in_progress|scheduled|expiring|expiring_soon|over-provisioned|partially_received|submitted)$/i, dot: 'bg-amber-500' },
     { re: /^(low\s*stock|low_stock|under-provisioned|expired|overdue|cancelled|critical|below\s*threshold)$/i, dot: 'bg-rose-500' },
 ];
@@ -59,7 +59,7 @@ function formatTableCell(rawCell) {
 
     if (/^(LAP|DSK|MON|MOB|PER|STK|PO|CTR|VND|FIN|EMP)-[A-Z0-9-]+$/i.test(unwrapped)) {
         return (
-            <code className="whitespace-nowrap px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[11px] font-mono text-[#026eff] dark:text-sky-400">
+            <code className="whitespace-nowrap px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[11px] font-mono text-[#0b71ac] dark:text-sky-400">
                 {unwrapped}
             </code>
         );
@@ -114,7 +114,7 @@ function A2uiDataTable({ node, dataModel, resolve }) {
                                 value={filter}
                                 onChange={(e) => setFilter(e.target.value)}
                                 placeholder="Filter rows..."
-                                className="pl-6 pr-2 py-1 text-[11px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 focus:outline-none focus:border-[#026eff] w-36"
+                                className="pl-6 pr-2 py-1 text-[11px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc] w-36"
                             />
                         </div>
                     )}
@@ -295,8 +295,8 @@ export function renderA2uiNode({
 
         const toneMap = {
             info: {
-                box: 'border-[#026eff]/30 bg-[#026eff]/5 text-zinc-800 dark:text-zinc-200',
-                icon: 'text-[#026eff] dark:text-sky-400',
+                box: 'border-[#0e87cc]/30 bg-[#0e87cc]/5 text-zinc-800 dark:text-zinc-200',
+                icon: 'text-[#0b71ac] dark:text-sky-400',
                 Icon: RiInformationLine,
             },
             success: {
@@ -418,7 +418,7 @@ export function renderA2uiNode({
 
         const barFill = {
             neutral: 'bg-zinc-500',
-            info: 'bg-[#026eff] dark:bg-sky-400',
+            info: 'bg-[#0b71ac] dark:bg-sky-400',
             success: 'bg-emerald-500',
             warning: 'bg-amber-500',
             danger: 'bg-rose-500',
@@ -492,7 +492,7 @@ export function renderA2uiNode({
                 {actions.map((act, idx) => {
                     const cls =
                         act.variant === 'primary'
-                            ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition-colors cursor-pointer'
+                            ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition-colors cursor-pointer'
                             : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-medium transition-colors cursor-pointer';
 
                     if (act.href && act.href.startsWith('/')) {

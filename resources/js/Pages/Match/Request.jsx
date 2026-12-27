@@ -498,9 +498,9 @@ export default function MatchRequest({
                             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition cursor-pointer disabled:opacity-50"
                         >
                             {isTestingGemini ? (
-                                <RiLoader4Line className="w-3.5 h-3.5 animate-spin text-[#026eff]" />
+                                <RiLoader4Line className="w-3.5 h-3.5 animate-spin text-[#0b71ac]" />
                             ) : (
-                                <RiPulseLine className="w-3.5 h-3.5 text-[#026eff]" />
+                                <RiPulseLine className="w-3.5 h-3.5 text-[#0b71ac]" />
                             )}
                             <span>AI Health</span>
                         </button>
@@ -538,7 +538,7 @@ export default function MatchRequest({
                 <button
                     type="button"
                     onClick={() => setShowDeployableModal(true)}
-                    className="text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                 >
                     Browse ready units &rarr;
                 </button>
@@ -570,7 +570,7 @@ export default function MatchRequest({
                     >
                         <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                                <span className="px-1.5 py-0.5 rounded-sm border border-[#026eff]/25 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 font-mono text-[10px] font-semibold">
+                                <span className="px-1.5 py-0.5 rounded-sm border border-[#0e87cc]/25 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 font-mono text-[10px] font-semibold">
                                     01
                                 </span>
                                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -625,7 +625,7 @@ export default function MatchRequest({
                                         <button
                                             type="button"
                                             onClick={() => handleApplyEmployeeRole(selectedEmployee)}
-                                            className="px-2 py-1 rounded-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[10px] font-medium text-[#026eff] dark:text-sky-400 hover:border-[#026eff] transition shrink-0 cursor-pointer"
+                                            className="px-2 py-1 rounded-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[10px] font-medium text-[#0b71ac] dark:text-sky-400 hover:border-[#0e87cc] transition shrink-0 cursor-pointer"
                                         >
                                             Use Role Baseline
                                         </button>
@@ -643,7 +643,7 @@ export default function MatchRequest({
                                 value={rawInput}
                                 onChange={(e) => setRawInput(e.target.value)}
                                 placeholder="e.g. Senior React & Docker developer running local Kubernetes clusters who travels weekly between client offices..."
-                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2.5 px-3 focus:outline-none focus:ring-0 focus:border-[#026eff]"
+                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2.5 px-3 focus:outline-none focus:ring-0 focus:border-[#0e87cc]"
                             />
                         </div>
 
@@ -663,7 +663,7 @@ export default function MatchRequest({
                                         });
                                         setShowTemplateModal(true);
                                     }}
-                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                                 >
                                     <RiBookmarkLine className="w-3 h-3" />
                                     <span>Save current</span>
@@ -717,7 +717,7 @@ export default function MatchRequest({
                         <button
                             type="submit"
                             disabled={isExtracting || isRanking}
-                            className="w-full py-2.5 px-4 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                            className="w-full py-2.5 px-4 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                         >
                             {isExtracting ? (
                                 <>
@@ -745,7 +745,7 @@ export default function MatchRequest({
                                 </h2>
                             </div>
                             {extractionMeta?.source && (
-                                <span className="px-2 py-0.5 rounded-sm border border-[#026eff]/25 text-[10px] font-medium bg-[#026eff]/10 text-[#026eff] dark:text-sky-400">
+                                <span className="px-2 py-0.5 rounded-sm border border-[#0e87cc]/25 text-[10px] font-medium bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400">
                                     {extractionMeta.source.replace(/_/g, ' ')}
                                 </span>
                             )}
@@ -865,7 +865,7 @@ export default function MatchRequest({
                             <button
                                 type="button"
                                 onClick={() => setShowSimulator((prev) => !prev)}
-                                className="w-full flex items-center justify-between text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-[#026eff] dark:hover:text-sky-400 transition cursor-pointer"
+                                className="w-full flex items-center justify-between text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:text-[#0b71ac] dark:hover:text-sky-400 transition cursor-pointer"
                             >
                                 <span className="inline-flex items-center gap-1.5">
                                     <RiCalculatorLine className="w-3.5 h-3.5 text-zinc-400" />
@@ -896,7 +896,7 @@ export default function MatchRequest({
                                             type="button"
                                             onClick={handleSimulate}
                                             disabled={isSimulating}
-                                            className="py-2 px-3.5 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                                            className="py-2 px-3.5 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
                                         >
                                             {isSimulating ? 'Running...' : 'Simulate'}
                                         </button>
@@ -945,7 +945,7 @@ export default function MatchRequest({
                 <div className="lg:col-span-7 space-y-4">
                     {!rankingResponse ? (
                         <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 p-10 text-center">
-                            <div className="w-11 h-11 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-[#026eff] flex items-center justify-center mx-auto mb-3">
+                            <div className="w-11 h-11 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-[#0b71ac] flex items-center justify-center mx-auto mb-3">
                                 <RiSparkling2Line className="w-5 h-5" />
                             </div>
                             <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
@@ -1000,10 +1000,10 @@ export default function MatchRequest({
 
                             {/* Bridge Swap Callout (Promoted when stockroom has deficit or bridge outperforms direct pick) */}
                             {promoteBridgeHero && bestBridgeSwap && (
-                                <div className="bg-white dark:bg-zinc-900 rounded-sm border border-[#0aceb3]/45 p-5">
+                                <div className="bg-white dark:bg-zinc-900 rounded-sm border border-[#4fad27]/45 p-5">
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[#0aceb3]/30 text-[11px] font-medium bg-[#0aceb3]/10 text-teal-700 dark:text-[#0aceb3] mb-1.5">
+                                            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[#4fad27]/30 text-[11px] font-medium bg-[#4fad27]/10 text-[#347519] dark:text-[#78cf52] mb-1.5">
                                                 <RiSwapLine className="w-3.5 h-3.5" />
                                                 <span>Zero-CapEx Bridge Swap Opportunity</span>
                                             </div>
@@ -1014,7 +1014,7 @@ export default function MatchRequest({
                                             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                                                 Deploy idle stockroom <span className="font-mono">{bestBridgeSwap.bridge_device?.asset_tag}</span> to{' '}
                                                 {bestBridgeSwap.donor_employee?.name}, freeing <span className="font-mono">{bestBridgeSwap.donor_device?.asset_tag}</span> with{' '}
-                                                <span className="font-semibold text-[#026eff] dark:text-sky-400 tabular-nums">
+                                                <span className="font-semibold text-[#0b71ac] dark:text-sky-400 tabular-nums">
                                                     {formatPct(bestBridgeSwap.requester_score_on_donor_device)}% fit
                                                 </span>
                                                 .
@@ -1052,7 +1052,7 @@ export default function MatchRequest({
                                                 setActiveBridgeSwap(bestBridgeSwap);
                                                 setShowBridgeModal(true);
                                             }}
-                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#0aceb3] bg-[#0aceb3] hover:bg-[#09b59e] text-zinc-950 text-xs font-semibold transition cursor-pointer"
+                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#4fad27] bg-[#347519] hover:bg-[#2a5e14] text-white text-xs font-semibold transition cursor-pointer"
                                         >
                                             <RiSwapLine className="w-3.5 h-3.5" />
                                             <span>Preview &amp; Execute Swap</span>
@@ -1120,7 +1120,7 @@ export default function MatchRequest({
                                                 key={dev.id}
                                                 className={`bg-white dark:bg-zinc-900 rounded-sm border p-5 ${
                                                     isTopPick
-                                                        ? 'border-[#026eff]/45 dark:border-[#026eff]/50'
+                                                        ? 'border-[#0e87cc]/45 dark:border-[#0e87cc]/50'
                                                         : 'border-zinc-200/80 dark:border-zinc-800'
                                                 }`}
                                             >
@@ -1142,7 +1142,7 @@ export default function MatchRequest({
                                                                 </span>
                                                                 <Link
                                                                     href={route('devices.show', dev.id)}
-                                                                    className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 hover:text-[#026eff] dark:hover:text-sky-400 transition truncate inline-flex items-center gap-1"
+                                                                    className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 hover:text-[#0b71ac] dark:hover:text-sky-400 transition truncate inline-flex items-center gap-1"
                                                                 >
                                                                     <span>
                                                                         {dev.brand} {dev.model}
@@ -1150,7 +1150,7 @@ export default function MatchRequest({
                                                                     <RiArrowRightUpLine className="w-3.5 h-3.5 shrink-0" />
                                                                 </Link>
                                                                 {isTopPick && (
-                                                                    <span className="px-2 py-0.5 rounded-sm border border-[#026eff]/25 text-[10px] font-medium bg-[#026eff]/10 text-[#026eff] dark:text-sky-400">
+                                                                    <span className="px-2 py-0.5 rounded-sm border border-[#0e87cc]/25 text-[10px] font-medium bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400">
                                                                         Recommended Pick
                                                                     </span>
                                                                 )}
@@ -1262,7 +1262,7 @@ export default function MatchRequest({
                                                                                     <div
                                                                                         className={`h-full rounded-sm ${
                                                                                             pct >= 80
-                                                                                                ? 'bg-[#026eff]'
+                                                                                                ? 'bg-[#0b71ac]'
                                                                                                 : pct >= 50
                                                                                                 ? 'bg-zinc-500 dark:bg-zinc-400'
                                                                                                 : 'bg-amber-500'
@@ -1328,7 +1328,7 @@ export default function MatchRequest({
                                                                 disabled={assigningDeviceId === dev.id}
                                                                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border text-[11px] font-medium transition cursor-pointer disabled:opacity-50 ${
                                                                     isTopPick
-                                                                        ? 'border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white'
+                                                                        ? 'border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white'
                                                                         : 'border-zinc-900 dark:border-zinc-100 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900'
                                                                 }`}
                                                             >
@@ -1367,7 +1367,7 @@ export default function MatchRequest({
                                 <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 p-5 space-y-3">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                                            <RiSwapLine className="w-4 h-4 text-[#0aceb3]" />
+                                            <RiSwapLine className="w-4 h-4 text-[#347519] dark:text-[#78cf52]" />
                                             <span>Available Bridge Swap Pathways ({bridgeSwaps.length})</span>
                                         </div>
                                         <span className="text-[11px] text-zinc-400">
@@ -1402,7 +1402,7 @@ export default function MatchRequest({
                                                         setActiveBridgeSwap(swap);
                                                         setShowBridgeModal(true);
                                                     }}
-                                                    className="px-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#0aceb3] hover:text-teal-700 dark:hover:text-[#0aceb3] transition shrink-0 cursor-pointer"
+                                                    className="px-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#4fad27] hover:text-[#347519] dark:hover:text-[#78cf52] transition shrink-0 cursor-pointer"
                                                 >
                                                     Review Cascade
                                                 </button>

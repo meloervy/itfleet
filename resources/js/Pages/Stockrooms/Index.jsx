@@ -42,8 +42,8 @@ export default function StockroomsIndex({
 }) {
     const { auth } = usePage().props;
     const role = auth?.user?.role;
-    const isAdminOrManager = ['admin', 'manager'].includes(role);
-    const canScanAudit = ['admin', 'manager', 'technician'].includes(role);
+    const isAdminOrManager = ['admin'].includes(role);
+    const canScanAudit = ['admin', 'technician'].includes(role);
 
     const [showRoomModal, setShowRoomModal] = useState(false);
     const [editingRoom, setEditingRoom] = useState(null);
@@ -208,7 +208,7 @@ export default function StockroomsIndex({
                         <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                             In-Transit Transfers
                         </div>
-                        <div className="mt-1.5 text-2xl font-semibold text-[#026eff] dark:text-sky-400 tabular-nums">
+                        <div className="mt-1.5 text-2xl font-semibold text-[#0b71ac] dark:text-sky-400 tabular-nums">
                             {stats.in_transit_transfers ?? 0}
                         </div>
                     </div>
@@ -227,7 +227,7 @@ export default function StockroomsIndex({
                     <div className="lg:col-span-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                                <RiStore2Line className="w-4 h-4 text-[#026eff] dark:text-sky-400" />
+                                <RiStore2Line className="w-4 h-4 text-[#0b71ac] dark:text-sky-400" />
                                 <span>Depot &amp; Stockroom Operations</span>
                             </h2>
                             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -247,7 +247,7 @@ export default function StockroomsIndex({
                                 <button
                                     type="button"
                                     onClick={openCreateRoom}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#026eff] hover:bg-[#025ce0] text-white text-xs font-medium transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer"
                                 >
                                     <RiAddLine className="w-3.5 h-3.5" />
                                     <span>New Stockroom</span>
@@ -263,7 +263,7 @@ export default function StockroomsIndex({
                         >
                             <div className="flex items-center justify-between">
                                 <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
-                                    <RiQrScan2Line className="w-4 h-4 text-[#026eff] dark:text-sky-400" />
+                                    <RiQrScan2Line className="w-4 h-4 text-[#0b71ac] dark:text-sky-400" />
                                     <span>Barcode / QR Audit Scan</span>
                                 </h3>
                                 <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer">
@@ -271,7 +271,7 @@ export default function StockroomsIndex({
                                         type="checkbox"
                                         checked={scanForm.data.reconcile}
                                         onChange={(e) => scanForm.setData('reconcile', e.target.checked)}
-                                        className="rounded-sm border-zinc-300 dark:border-zinc-700 text-[#026eff]"
+                                        className="rounded-sm border-zinc-300 dark:border-zinc-700 text-[#0b71ac]"
                                     />
                                     <span>Auto-reconcile</span>
                                 </label>
@@ -490,7 +490,7 @@ export default function StockroomsIndex({
                                 <button
                                     type="submit"
                                     disabled={campaignStartForm.processing || stockrooms.length === 0}
-                                    className="px-3 py-1.5 rounded-sm bg-[#026eff] hover:bg-[#025ce0] text-white text-xs font-medium cursor-pointer"
+                                    className="px-3 py-1.5 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium cursor-pointer"
                                 >
                                     Start Audit Campaign
                                 </button>
@@ -716,7 +716,7 @@ export default function StockroomsIndex({
                         <button
                             type="submit"
                             disabled={roomForm.processing}
-                            className="px-3 py-1.5 rounded-sm bg-[#026eff] text-white text-xs font-medium cursor-pointer"
+                            className="px-3 py-1.5 rounded-sm bg-[#0b71ac] text-white text-xs font-medium cursor-pointer"
                         >
                             {editingRoom ? 'Save Changes' : 'Create Stockroom'}
                         </button>
@@ -789,7 +789,7 @@ export default function StockroomsIndex({
                         <button
                             type="submit"
                             disabled={transferForm.processing}
-                            className="px-3 py-1.5 rounded-sm bg-[#026eff] text-white text-xs font-medium cursor-pointer"
+                            className="px-3 py-1.5 rounded-sm bg-[#0b71ac] text-white text-xs font-medium cursor-pointer"
                         >
                             Initiate Transfer
                         </button>

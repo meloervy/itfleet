@@ -15,10 +15,9 @@ class CsvImportExportTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_and_manager_can_export_employees_csv_with_formula_neutralization(): void
+    public function test_admin_can_export_employees_csv_with_formula_neutralization(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
 
         $profile = RoleProfile::create([
             'name' => 'Software Engineer',
@@ -57,17 +56,15 @@ class CsvImportExportTest extends TestCase
             'assignment_source' => 'manual_override',
         ]);
 
-        foreach ([$admin, $manager] as $actor) {
-            $response = $this->actingAs($actor)->get(route('employees.export.csv'));
+        $response = $this->actingAs($admin)->get(route('employees.export.csv'));
 
-            $response->assertOk();
-            $this->assertStringContainsString('text/csv', (string) $response->headers->get('content-type'));
-            $content = $response->streamedContent();
-            $this->assertStringContainsString('name,department,role_profile,assigned_asset_tag,assigned_device,notes', $content);
-            $this->assertStringContainsString('Elena Rostova', $content);
-            $this->assertStringContainsString('LAP-CSV-01', $content);
-            $this->assertStringContainsString("'=SUM(A1:A2)", $content);
-        }
+        $response->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $response->headers->get('content-type'));
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('name,department,role_profile,assigned_asset_tag,assigned_device,notes', $content);
+        $this->assertStringContainsString('Elena Rostova', $content);
+        $this->assertStringContainsString('LAP-CSV-01', $content);
+        $this->assertStringContainsString("'=SUM(A1:A2)", $content);
     }
 
     public function test_technician_and_viewer_cannot_export_or_import_csv(): void

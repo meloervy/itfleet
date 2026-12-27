@@ -5,7 +5,6 @@ namespace App\Enums;
 enum UserRole: string
 {
     case Admin = 'admin';
-    case Manager = 'manager';
     case Technician = 'technician';
     case Viewer = 'viewer';
     case Employee = 'employee';
@@ -17,7 +16,6 @@ enum UserRole: string
     {
         return match ($this) {
             self::Admin => 'IT Administrator',
-            self::Manager => 'IT Asset Manager',
             self::Technician => 'Hardware Technician',
             self::Viewer => 'IT Auditor',
             self::Employee => 'Employee',
@@ -29,7 +27,7 @@ enum UserRole: string
      */
     public function canManageAssets(): bool
     {
-        return in_array($this, [self::Admin, self::Manager], true);
+        return $this === self::Admin;
     }
 
     /**
@@ -37,7 +35,7 @@ enum UserRole: string
      */
     public function canPerformMaintenance(): bool
     {
-        return in_array($this, [self::Admin, self::Manager, self::Technician], true);
+        return in_array($this, [self::Admin, self::Technician], true);
     }
 
     /**
@@ -45,6 +43,6 @@ enum UserRole: string
      */
     public function canMatch(): bool
     {
-        return in_array($this, [self::Admin, self::Manager], true);
+        return $this === self::Admin;
     }
 }

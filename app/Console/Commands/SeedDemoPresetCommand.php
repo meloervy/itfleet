@@ -14,7 +14,7 @@ class SeedDemoPresetCommand extends Command
      * @var string
      */
     protected $signature = 'itfleet:demo-preset
-                            {preset=small : The company preset to load (small, medium, large)}';
+                            {preset=small : The company preset to load (small, medium)}';
 
     /**
      * The console command description.

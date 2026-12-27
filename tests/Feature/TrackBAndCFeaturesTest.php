@@ -185,7 +185,6 @@ class TrackBAndCFeaturesTest extends TestCase
         Notification::fake();
 
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
 
         $ghost = Device::create([
             'asset_tag' => 'LAP-GHOST-01',
@@ -223,7 +222,7 @@ class TrackBAndCFeaturesTest extends TestCase
         $this->assertNotNull($ghost->fresh()->flagged_stale_at);
         $this->assertSame('expiring_soon', $contract->fresh()->status);
 
-        Notification::assertSentTo([$admin, $manager], ItamAlertNotification::class);
+        Notification::assertSentTo([$admin], ItamAlertNotification::class);
 
         $stockroom = Stockroom::create([
             'name' => 'South Hub',
@@ -379,26 +378,16 @@ class TrackBAndCFeaturesTest extends TestCase
         }
     }
 
-    public function test_regional_abac_in_device_policy_scopes_regional_managers(): void
+    public function test_admin_can_transition_devices_across_regions_while_technician_is_forbidden(): void
     {
         $admin = User::factory()->admin()->create(['region' => 'APAC']);
-        $apacManager = User::factory()->manager()->create(['region' => 'APAC']);
-        $globalManager = User::factory()->manager()->create(['region' => null]);
+        $technician = User::factory()->technician()->create(['region' => 'APAC']);
 
         $emeaStockroom = Stockroom::create([
             'name' => 'London Vault',
             'code' => 'STK-LDN-01',
             'location' => 'London',
             'region' => 'EMEA',
-            'min_stock_threshold' => 2,
-            'is_active' => true,
-        ]);
-
-        $apacStockroom = Stockroom::create([
-            'name' => 'Manila Vault',
-            'code' => 'STK-MNL-99',
-            'location' => 'Manila',
-            'region' => 'APAC',
             'min_stock_threshold' => 2,
             'is_active' => true,
         ]);
@@ -421,38 +410,9 @@ class TrackBAndCFeaturesTest extends TestCase
             'lifecycle_stage' => 'acquisition',
         ]);
 
-        $apacDevice = Device::create([
-            'asset_tag' => 'LAP-APAC-01',
-            'device_type' => 'laptop',
-            'brand' => 'Dell',
-            'model' => 'Latitude 5440',
-            'cpu' => 'Core i7',
-            'cpu_tier' => 'high',
-            'ram_gb' => 16,
-            'storage_type' => 'SSD',
-            'storage_gb' => 512,
-            'gpu_tier' => 'integrated',
-            'year_acquired' => 2025,
-            'stockroom_id' => $apacStockroom->id,
-            'condition' => 'good',
-            'status' => 'available',
-            'lifecycle_stage' => 'acquisition',
-        ]);
-
-        // APAC manager blocked from EMEA asset lifecycle transition (403)
-        $this->actingAs($apacManager)
+        $this->actingAs($technician)
             ->post("/devices/{$emeaDevice->id}/lifecycle", ['to_stage' => 'deployment'])
             ->assertForbidden();
-
-        // APAC manager allowed for APAC asset
-        $this->actingAs($apacManager)
-            ->post("/devices/{$apacDevice->id}/lifecycle", ['to_stage' => 'deployment'])
-            ->assertRedirect();
-
-        // Global manager (null region) and Admin allowed across EMEA
-        $this->actingAs($globalManager)
-            ->post("/devices/{$emeaDevice->id}/lifecycle", ['to_stage' => 'maintenance'])
-            ->assertRedirect();
 
         $this->actingAs($admin)
             ->post("/devices/{$emeaDevice->id}/lifecycle", ['to_stage' => 'deployment'])

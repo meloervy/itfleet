@@ -94,10 +94,9 @@ class PhaseASecurityHardeningTest extends TestCase
         $this->getJson('/api/v1/assets')->assertForbidden();
     }
 
-    public function test_software_license_key_is_hidden_from_viewer_and_technician_but_visible_to_admin_and_manager(): void
+    public function test_software_license_key_is_hidden_from_viewer_and_technician_but_visible_to_admin(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
         $viewer = User::factory()->viewer()->create();
         $technician = User::factory()->technician()->create();
 
@@ -113,14 +112,12 @@ class PhaseASecurityHardeningTest extends TestCase
             'status' => 'active',
         ]);
 
-        foreach ([$admin, $manager] as $privileged) {
-            $this->actingAs($privileged)
-                ->get(route('licenses.index'))
-                ->assertOk()
-                ->assertInertia(fn ($page) => $page
-                    ->where('licenses.data.0.license_key', 'SECRET-KEY-XYZ-9999')
-                );
-        }
+        $this->actingAs($admin)
+            ->get(route('licenses.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('licenses.data.0.license_key', 'SECRET-KEY-XYZ-9999')
+            );
 
         foreach ([$viewer, $technician] as $restricted) {
             $this->actingAs($restricted)
@@ -135,12 +132,11 @@ class PhaseASecurityHardeningTest extends TestCase
     public function test_fleet_ai_agent_and_index_redact_financials_and_audit_logs_for_technician_and_employee(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
         $viewer = User::factory()->viewer()->create();
         $technician = User::factory()->technician()->create();
         $employee = User::factory()->create(['role' => UserRole::Employee->value]);
 
-        foreach ([$admin, $manager, $viewer] as $authorized) {
+        foreach ([$admin, $viewer] as $authorized) {
             $agent = new FleetAnalyticsAgent($authorized);
             $toolNames = array_map(fn ($t) => $t->name(), iterator_to_array($agent->tools()));
             $this->assertContains('inspect_fleet_financials', $toolNames);
@@ -220,15 +216,15 @@ class PhaseASecurityHardeningTest extends TestCase
     public function test_deactivating_user_and_offboarding_employee_revoke_tokens_and_block_access(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
-        $token = $manager->createToken('Manager Automation', ['assets:read'])->plainTextToken;
+        $operator = User::factory()->technician()->create();
+        $token = $operator->createToken('Operator Automation', ['assets:read'])->plainTextToken;
 
         $this->actingAs($admin)
-            ->post("/admin/users/{$manager->id}/toggle-active")
+            ->post("/admin/users/{$operator->id}/toggle-active")
             ->assertRedirect();
 
-        $this->assertFalse($manager->fresh()->is_active);
-        $this->assertSame(0, $manager->tokens()->count());
+        $this->assertFalse($operator->fresh()->is_active);
+        $this->assertSame(0, $operator->tokens()->count());
 
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => "Bearer {$token}"])
@@ -236,7 +232,7 @@ class PhaseASecurityHardeningTest extends TestCase
             ->assertUnauthorized();
 
         $this->app['auth']->forgetGuards();
-        $this->actingAs($manager->fresh())
+        $this->actingAs($operator->fresh())
             ->get('/dashboard')
             ->assertRedirect(route('login'));
 

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\AuditLog;
+use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,10 +46,7 @@ class ProfileController extends Controller
         if ($request->hasFile('avatar_file')) {
             $file = $request->file('avatar_file');
             $guessedExt = strtolower((string) $file->extension());
-            $clientExt = strtolower((string) $file->getClientOriginalExtension());
-            $ext = in_array($guessedExt, $allowedExtensions, true)
-                ? $guessedExt
-                : (in_array($clientExt, $allowedExtensions, true) ? $clientExt : null);
+            $ext = in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : null;
 
             if ($ext === null) {
                 throw ValidationException::withMessages([
@@ -89,9 +89,39 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if (
+            $user->isAdmin()
+            && User::where('role', UserRole::Admin->value)->where('is_active', true)->count() <= 1
+        ) {
+            return Redirect::back()->with('error', 'Cannot delete the last active IT Administrator account.');
+        }
+
+        $userId = $user->id;
+        $userName = $user->name;
+        $userEmail = $user->email;
+        $userRole = $user->role?->value ?? (is_string($user->role) ? $user->role : 'user');
+        $ipAddress = $request->ip();
+
+        $user->tokens()->delete();
+
         Auth::logout();
 
         $user->delete();
+
+        AuditLog::create([
+            'user_id' => null,
+            'actor_name' => $userName,
+            'actor_role' => $userRole,
+            'category' => 'rbac',
+            'action' => 'user.self_deleted',
+            'subject_type' => 'User',
+            'subject_id' => $userId,
+            'subject_label' => "{$userName} ({$userEmail})",
+            'summary' => "User {$userName} ({$userEmail}) deleted their own account",
+            'metadata' => null,
+            'ip_address' => $ipAddress,
+            'created_at' => now(),
+        ]);
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

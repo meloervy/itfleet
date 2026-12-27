@@ -7,11 +7,7 @@ export default function PrimaryButton({
     return (
         <button
             {...props}
-            className={
-                `inline-flex items-center justify-center gap-1.5 rounded-sm border border-[#026eff] bg-[#026eff] px-3.5 py-2 text-xs font-medium text-white transition duration-150 ease-in-out hover:bg-[#0258d1] hover:border-[#0258d1] focus:outline-none active:bg-[#024eb8] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                    disabled ? 'opacity-50' : ''
-                } ` + className
-            }
+            className={`inline-flex items-center justify-center gap-1.5 rounded-sm border border-[#0b71ac] bg-[#0b71ac] px-3.5 py-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#095d8e] hover:border-[#095d8e] active:bg-[#074b73] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e87cc] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
             disabled={disabled}
         >
             {children}

@@ -13,7 +13,7 @@
         }
         .header {
             margin-bottom: 15px;
-            border-bottom: 2px solid #026eff;
+            border-bottom: 2px solid #0e87cc;
             padding-bottom: 8px;
         }
         .title {
@@ -64,7 +64,7 @@
             font-weight: bold;
             border-radius: 3px;
         }
-        .badge-assigned { background-color: #eff6ff; color: #026eff; border: 1px solid #bfdbfe; }
+        .badge-assigned { background-color: #eff6ff; color: #0b71ac; border: 1px solid #bfdbfe; }
         .badge-unassigned { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
         .footer {
             margin-top: 20px;
@@ -85,7 +85,7 @@
                     <div class="subtitle">Philippine Enterprise Hardware Optimization & Workforce Asset Tracking</div>
                 </td>
                 <td style="text-align: right; vertical-align: top;">
-                    <span style="font-weight: bold; color: #026eff; font-size: 12px;">AppCon 2026</span><br>
+                    <span style="font-weight: bold; color: #0b71ac; font-size: 12px;">AppCon 2026</span><br>
                     <span style="font-size: 9px; color: #64748b;">Code Titans (Team 10)</span>
                 </td>
             </tr>
@@ -145,7 +145,7 @@
                         @if ($device)
                             <strong>{{ $device->asset_tag }}</strong> &bull; {{ $device->brand }} {{ $device->model }}
                             @if ($extraAssetsCount > 0)
-                                <span style="color: #026eff; font-size: 8px;">(+{{ $extraAssetsCount }} more)</span>
+                                <span style="color: #0b71ac; font-size: 8px;">(+{{ $extraAssetsCount }} more)</span>
                             @endif
                             <br>
                             <span style="color: #64748b; font-size: 8px;">

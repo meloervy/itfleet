@@ -76,7 +76,7 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-zinc-800">
                 <div>
                     <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                        <RiKey2Line className="w-4 h-4 text-[#026eff] dark:text-sky-400" />
+                        <RiKey2Line className="w-4 h-4 text-[#0b71ac] dark:text-sky-400" />
                         <span>Sanctum Personal Access Tokens</span>
                     </h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -108,8 +108,13 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
                             onClick={copyToken}
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-sm bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition cursor-pointer shrink-0"
                         >
-                            {copied ? <RiCheckLine className="w-3.5 h-3.5" /> : <RiFileCopyLine className="w-3.5 h-3.5" />}
-                            <span>{copied ? 'Copied' : 'Copy'}</span>
+                            {copied ? <RiCheckLine className="w-3.5 h-3.5 shrink-0" /> : <RiFileCopyLine className="w-3.5 h-3.5 shrink-0" />}
+                            <span className="btn-label-stack">
+                                <span data-hidden={copied ? 'true' : undefined}>Copy</span>
+                                <span data-hidden={copied ? undefined : 'true'} aria-hidden={!copied}>
+                                    Copied
+                                </span>
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -145,7 +150,7 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
                                     key={opt.value}
                                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border text-[11px] font-mono cursor-pointer transition ${
                                         selected
-                                            ? 'bg-[#026eff]/10 border-[#026eff]/40 text-[#026eff] dark:text-sky-300'
+                                            ? 'bg-[#0e87cc]/10 border-[#0e87cc]/40 text-[#0b71ac] dark:text-sky-300'
                                             : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400'
                                     }`}
                                 >
@@ -153,7 +158,7 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
                                         type="checkbox"
                                         checked={selected}
                                         onChange={() => toggleAbility(opt.value)}
-                                        className="rounded-sm border-zinc-300 dark:border-zinc-700 text-[#026eff]"
+                                        className="rounded-sm border-zinc-300 dark:border-zinc-700 text-[#0b71ac]"
                                     />
                                     <span>{opt.label}</span>
                                 </label>
@@ -166,7 +171,7 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
                     <button
                         type="submit"
                         disabled={form.processing}
-                        className="px-4 py-2 rounded-sm bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
                     >
                         {form.processing ? 'Generating...' : 'Generate API Token'}
                     </button>

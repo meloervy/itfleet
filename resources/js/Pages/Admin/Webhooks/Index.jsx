@@ -64,7 +64,7 @@ export default function WebhooksIndex({ webhooks = [], supported_events = [] }) 
                 <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                            <RiWebhookLine className="w-4 h-4 text-[#026eff] dark:text-sky-400" />
+                            <RiWebhookLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400" />
                             <span>Webhook Event Subscriptions</span>
                         </h2>
                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -74,7 +74,7 @@ export default function WebhooksIndex({ webhooks = [], supported_events = [] }) 
                     <button
                         type="button"
                         onClick={() => setShowModal(true)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#026eff] hover:bg-[#025ce0] text-white text-xs font-medium cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium cursor-pointer"
                     >
                         <RiAddLine className="w-3.5 h-3.5" />
                         <span>Add Webhook</span>
@@ -218,7 +218,7 @@ export default function WebhooksIndex({ webhooks = [], supported_events = [] }) 
                                             key={ev}
                                             className={`inline-flex items-center gap-1 px-2 py-1 rounded-sm border font-mono text-[11px] cursor-pointer ${
                                                 active
-                                                    ? 'bg-[#026eff]/10 border-[#026eff]/40 text-[#026eff]'
+                                                    ? 'bg-[#0e87cc]/10 border-[#0e87cc]/40 text-[#0b71ac]'
                                                     : 'border-zinc-200 dark:border-zinc-700 text-zinc-500'
                                             }`}
                                         >
@@ -239,7 +239,7 @@ export default function WebhooksIndex({ webhooks = [], supported_events = [] }) 
                         <button type="button" onClick={() => setShowModal(false)} className="px-3 py-1.5 rounded-sm border border-zinc-300 dark:border-zinc-700 text-xs cursor-pointer">
                             Cancel
                         </button>
-                        <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-sm bg-[#026eff] text-white text-xs font-medium cursor-pointer">
+                        <button type="submit" disabled={form.processing} className="px-3 py-1.5 rounded-sm bg-[#0b71ac] text-white text-xs font-medium cursor-pointer">
                             Save Subscription
                         </button>
                     </div>

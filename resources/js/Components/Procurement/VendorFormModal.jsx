@@ -137,7 +137,7 @@ export default function VendorFormModal({ show, editingVendor, vendorForm, onClo
                     <button
                         type="submit"
                         disabled={vendorForm.processing}
-                        className="px-4 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                     >
                         {vendorForm.processing ? 'Saving...' : editingVendor ? 'Update Vendor' : 'Register Vendor'}
                     </button>

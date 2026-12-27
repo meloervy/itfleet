@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Seed Enterprise ITAM Staff Users (Admin, Asset Manager, Technician, Auditor)
+        // 1. Seed Enterprise ITAM Staff Users (Admin, Technician, Auditor)
         $this->call(UserSeeder::class);
 
         // Guard against duplicate seeding if database already contains records

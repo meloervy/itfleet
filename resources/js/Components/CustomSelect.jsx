@@ -69,9 +69,9 @@ export default function CustomSelect({
 
     // State styling: neutral form style by default, filter tint only if explicitly requested
     const triggerBgClasses = open
-        ? 'border-[#026eff] bg-white dark:bg-zinc-900'
+        ? 'border-[#0e87cc] bg-white dark:bg-zinc-900'
         : variant === 'filter' && isSelected
-        ? 'border-[#026eff] bg-[#026eff]/5 dark:bg-[#026eff]/10 text-zinc-900 dark:text-zinc-100'
+        ? 'border-[#0e87cc] bg-[#0e87cc]/5 dark:bg-[#0e87cc]/10 text-zinc-900 dark:text-zinc-100'
         : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 hover:border-zinc-300 dark:hover:border-zinc-700';
 
     return (
@@ -118,7 +118,7 @@ export default function CustomSelect({
                     )}
                     <RiArrowDownSLine
                         className={`w-4 h-4 text-zinc-400 dark:text-zinc-500 transition-transform duration-150 ${
-                            open ? 'rotate-180 text-[#026eff] dark:text-sky-400' : ''
+                            open ? 'rotate-180 text-[#0b71ac] dark:text-sky-400' : ''
                         }`}
                     />
                 </div>
@@ -149,7 +149,7 @@ export default function CustomSelect({
                             >
                                 <span className="truncate">{placeholder}</span>
                                 {!isSelected && (
-                                    <RiCheckLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400 shrink-0" />
+                                    <RiCheckLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                                 )}
                             </button>
                             {normalizedOptions.length > 0 && (
@@ -196,7 +196,7 @@ export default function CustomSelect({
                                             </span>
                                         )}
                                         {optSelected && (
-                                            <RiCheckLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400 shrink-0" />
+                                            <RiCheckLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                                         )}
                                     </div>
                                 </button>

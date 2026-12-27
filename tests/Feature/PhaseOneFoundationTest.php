@@ -343,7 +343,7 @@ class PhaseOneFoundationTest extends TestCase
     public function test_gdpr_employee_anonymization_preserves_assignments_and_audit_trail(): void
     {
         $admin = User::factory()->admin()->create();
-        $manager = User::factory()->manager()->create();
+        $technician = User::factory()->technician()->create();
 
         $employee = Employee::create([
             'name' => 'Johnathan Doe',
@@ -378,7 +378,7 @@ class PhaseOneFoundationTest extends TestCase
         ]);
 
         // Only admin may invoke GDPR erasure
-        $this->actingAs($manager)
+        $this->actingAs($technician)
             ->post("/employees/{$employee->id}/anonymize")
             ->assertForbidden();
 

@@ -55,22 +55,19 @@ class AuthenticationTest extends TestCase
     public function test_user_role_methods_and_title(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'department' => 'IT Systems']);
-        $manager = User::factory()->create(['role' => 'manager', 'department' => 'Asset Management']);
         $tech = User::factory()->create(['role' => 'technician', 'department' => 'Diagnostics Bench']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'department' => 'Audit']);
 
         $this->assertTrue($admin->isAdmin());
-        $this->assertTrue($admin->isManager());
         $this->assertTrue($admin->isTechnician());
         $this->assertEquals('IT Administrator', $admin->role_title);
 
-        $this->assertFalse($manager->isAdmin());
-        $this->assertTrue($manager->isManager());
-        $this->assertTrue($manager->isTechnician());
-        $this->assertEquals('IT Asset Manager', $manager->role_title);
-
         $this->assertFalse($tech->isAdmin());
-        $this->assertFalse($tech->isManager());
         $this->assertTrue($tech->isTechnician());
         $this->assertEquals('Hardware Technician', $tech->role_title);
+
+        $this->assertFalse($viewer->isAdmin());
+        $this->assertFalse($viewer->isTechnician());
+        $this->assertEquals('IT Auditor', $viewer->role_title);
     }
 }

@@ -160,7 +160,7 @@ export default function EmployeeFormModal({
                             value={data.notes}
                             onChange={(e) => setData('notes', e.target.value)}
                             placeholder="Optional seating location, accessory preferences, or accessibility needs..."
-                            className="mt-1.5 block w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                            className="mt-1.5 block w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                         />
                         <InputError message={errors.notes} className="mt-1" />
                     </div>

@@ -66,7 +66,7 @@ export default function DeviceSoftwarePanel({
                         <button
                             type="button"
                             onClick={onViewAllSoftware}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#026eff] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#0b71ac] dark:text-sky-400 hover:underline shrink-0 cursor-pointer"
                         >
                             <span>View all software</span>
                             <RiArrowRightLine className="w-3.5 h-3.5" />
@@ -97,7 +97,7 @@ export default function DeviceSoftwarePanel({
                     </div>
 
                     <div className="flex items-center gap-3 md:border-l md:border-zinc-100 dark:md:border-zinc-800 md:pl-4">
-                        <span className="text-2xl font-semibold tabular-nums text-[#026eff] dark:text-sky-400 leading-none">
+                        <span className="text-2xl font-semibold tabular-nums text-[#0b71ac] dark:text-sky-400 leading-none">
                             {sw.installations_count ?? apps.length}
                         </span>
                         <div>
@@ -113,7 +113,7 @@ export default function DeviceSoftwarePanel({
                     </div>
 
                     <div className="flex items-center gap-3 md:border-l md:border-zinc-100 dark:md:border-zinc-800 md:pl-4">
-                        <span className="text-2xl font-semibold tabular-nums text-[#026eff] dark:text-sky-400 leading-none">
+                        <span className="text-2xl font-semibold tabular-nums text-[#0b71ac] dark:text-sky-400 leading-none">
                             {uptimeDisplay}
                         </span>
                         <div>
@@ -192,7 +192,7 @@ export default function DeviceSoftwarePanel({
                                         value={appSearch}
                                         onChange={(e) => setAppSearch(e.target.value)}
                                         placeholder="Filter applications..."
-                                        className="w-full text-xs pl-8 pr-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff]"
+                                        className="w-full text-xs pl-8 pr-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc]"
                                     />
                                 </div>
                             )}
@@ -244,7 +244,7 @@ export default function DeviceSoftwarePanel({
                     <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 p-5">
                         <div className="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-3 gap-2">
                             <div className="flex items-center gap-2">
-                                <RiKey2Line className="w-4 h-4 text-[#026eff] dark:text-sky-400 shrink-0" />
+                                <RiKey2Line className="w-4 h-4 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                                 <div>
                                     <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                         Assigned Custodian Licenses ({licenseAssignments.length})
@@ -258,7 +258,7 @@ export default function DeviceSoftwarePanel({
                             </div>
                             <Link
                                 href={route('licenses.index')}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-[#026eff] dark:text-sky-400 hover:underline shrink-0"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-[#0b71ac] dark:text-sky-400 hover:underline shrink-0"
                             >
                                 <span>Manage licenses</span>
                                 <RiArrowRightLine className="w-3.5 h-3.5" />

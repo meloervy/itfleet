@@ -20,8 +20,6 @@ class DemoPresetService
 
     public const PRESET_MEDIUM = 'medium';
 
-    public const PRESET_LARGE = 'large';
-
     private const SETTING_KEY = 'active_demo_preset';
 
     /**
@@ -35,20 +33,14 @@ class DemoPresetService
             self::PRESET_SMALL => [
                 'key' => self::PRESET_SMALL,
                 'label' => 'Small',
-                'company_name' => 'Manila Digital Studio',
-                'subtitle' => 'Boutique Firm (37 assets · 15 staff · 6 licenses)',
+                'company_name' => 'NorthPoint Capital Corp.',
+                'subtitle' => 'Investment & Capital Firm (37 assets · 15 staff · 6 licenses)',
             ],
             self::PRESET_MEDIUM => [
                 'key' => self::PRESET_MEDIUM,
                 'label' => 'Medium',
-                'company_name' => 'Archipelago FinTech Corp',
-                'subtitle' => 'Mid-Market Enterprise (150 assets · 65 staff · 14 licenses)',
-            ],
-            self::PRESET_LARGE => [
-                'key' => self::PRESET_LARGE,
-                'label' => 'Large',
-                'company_name' => 'Pacific Metro Holdings Group',
-                'subtitle' => 'Large Scale Corporation (450 assets · 200 staff · 25 licenses)',
+                'company_name' => 'Crescent Global Holdings, Inc.',
+                'subtitle' => 'Global Holdings Group (150 assets · 65 staff · 14 licenses)',
             ],
         ];
     }
@@ -68,14 +60,6 @@ class DemoPresetService
                 'department' => 'IT Infrastructure & Systems',
                 'job_title' => 'Chief IT Architect & Fleet Administrator',
                 'phone' => '+63 917 123 4567',
-            ],
-            'manager' => [
-                'name' => 'IT Asset Manager',
-                'email' => 'manager@itfleet.local',
-                'role' => 'manager',
-                'department' => 'Asset Lifecycle & Procurement',
-                'job_title' => 'IT Asset & Fleet Operations Manager',
-                'phone' => '+63 918 234 5678',
             ],
             'technician' => [
                 'name' => 'Hardware Technician',
@@ -205,10 +189,8 @@ class DemoPresetService
 
             if ($preset === self::PRESET_SMALL) {
                 $this->seedSmall($adminId);
-            } elseif ($preset === self::PRESET_MEDIUM) {
-                $this->seedEnterpriseScale(self::PRESET_MEDIUM, $adminId);
             } else {
-                $this->seedEnterpriseScale(self::PRESET_LARGE, $adminId);
+                $this->seedEnterpriseScale(self::PRESET_MEDIUM, $adminId);
             }
 
             $this->seedEnterpriseGovernanceData($preset, $adminId);
@@ -632,72 +614,42 @@ class DemoPresetService
     }
 
     /**
-     * Seed Medium (150 assets) or Large (450 assets) scale deterministically via chunked bulk inserts.
+     * Seed Medium (150 assets) scale deterministically via chunked bulk inserts.
      */
     private function seedEnterpriseScale(string $preset, ?int $adminId): void
     {
         $now = CarbonImmutable::now();
-        $isLarge = $preset === self::PRESET_LARGE;
+        $isLarge = false;
 
-        $cfg = $isLarge
-            ? [
-                'extra_profiles' => true,
-                'laptops' => 165,
-                'desktops' => 85,
-                'monitors' => 95,
-                'mobiles' => 55,
-                'peripherals' => 50,
-                'employees' => 200,
-                'assigned_compute' => 180,
-                'mismatches' => 22,
-                'assigned_non_compute' => 140,
-                'maintenance_logs' => 45,
-                'licenses' => 25,
-                'compute_repair' => 12,
-                'compute_retired' => 10,
-                'compute_acquisition' => 6,
-                'non_compute_repair' => 6,
-                'non_compute_retired' => 6,
-            ]
-            : [
-                'extra_profiles' => true,
-                'laptops' => 55,
-                'desktops' => 30,
-                'monitors' => 30,
-                'mobiles' => 18,
-                'peripherals' => 17,
-                'employees' => 65,
-                'assigned_compute' => 58,
-                'mismatches' => 10,
-                'assigned_non_compute' => 45,
-                'maintenance_logs' => 18,
-                'licenses' => 14,
-                'compute_repair' => 5,
-                'compute_retired' => 4,
-                'compute_acquisition' => 2,
-                'non_compute_repair' => 2,
-                'non_compute_retired' => 2,
-            ];
+        $cfg = [
+            'extra_profiles' => true,
+            'laptops' => 55,
+            'desktops' => 30,
+            'monitors' => 30,
+            'mobiles' => 18,
+            'peripherals' => 17,
+            'employees' => 65,
+            'assigned_compute' => 58,
+            'mismatches' => 10,
+            'assigned_non_compute' => 45,
+            'maintenance_logs' => 18,
+            'licenses' => 14,
+            'compute_repair' => 5,
+            'compute_retired' => 4,
+            'compute_acquisition' => 2,
+            'non_compute_repair' => 2,
+            'non_compute_retired' => 2,
+        ];
 
         $profileIds = $this->insertRoleProfiles($cfg['extra_profiles'], $now, $isLarge);
 
-        $hubs = $isLarge
-            ? [
-                'BGC, Taguig City - Bonifacio High Street Hub Level 15',
-                'Makati City - Ayala Triangle Tower One Level 22',
-                'Ortigas Center, Pasig City - Exchange Road Tech Center',
-                'Quezon City - Eastwood Cyberpark Tower 3',
-                'Alabang, Muntinlupa - Filinvest Corporate City Level 5',
-                'Cebu City - Cebu IT Park Tower 2',
-                'Davao City - Damosa IT Park Business Hub',
-            ]
-            : [
-                'BGC, Taguig City - Bonifacio High Street Hub Level 15',
-                'Makati City - Ayala Triangle Tower One Level 22',
-                'Ortigas Center, Pasig City - Exchange Road Tech Center',
-                'Quezon City - Eastwood Cyberpark Tower 3',
-                'Alabang, Muntinlupa - Filinvest Corporate City Level 5',
-            ];
+        $hubs = [
+            'BGC, Taguig City - Bonifacio High Street Hub Level 15',
+            'Makati City - Ayala Triangle Tower One Level 22',
+            'Ortigas Center, Pasig City - Exchange Road Tech Center',
+            'Quezon City - Eastwood Cyberpark Tower 3',
+            'Alabang, Muntinlupa - Filinvest Corporate City Level 5',
+        ];
 
         // 1. Insert Employees deterministically with unique Filipino names
         $roleRoster = $this->enterpriseRoleRoster($isLarge);
@@ -2342,7 +2294,7 @@ class DemoPresetService
         }
 
         $now = CarbonImmutable::now();
-        $managerId = User::where('email', 'manager@itfleet.local')->value('id') ?? $adminId;
+        $adminId = User::where('email', 'admin@itfleet.local')->value('id') ?? $adminId;
         $techId = User::where('email', 'tech@itfleet.local')->value('id') ?? $adminId;
 
         $vendorsData = [
@@ -2441,7 +2393,6 @@ class DemoPresetService
         }
 
         $scaleMultiplier = match ($preset) {
-            self::PRESET_LARGE => 4,
             self::PRESET_MEDIUM => 2,
             default => 1,
         };
@@ -2578,7 +2529,7 @@ class DemoPresetService
             $poId = DB::table('purchase_orders')->insertGetId([
                 'po_number' => $spec['po_number'],
                 'vendor_id' => $vendorIds[$spec['vendor_code']],
-                'requested_by_user_id' => $managerId,
+                'requested_by_user_id' => $adminId,
                 'approved_by_user_id' => $spec['approved_by_user_id'],
                 'title' => $spec['title'],
                 'department' => $spec['department'],
@@ -2622,7 +2573,7 @@ class DemoPresetService
 
         if (isset($sampleAssignments[0])) {
             DB::table('assignments')->where('id', $sampleAssignments[0])->update([
-                'checked_out_by_user_id' => $managerId,
+                'checked_out_by_user_id' => $adminId,
                 'checkout_condition' => 'excellent',
                 'expected_return_at' => $now->subDays(3)->toDateString(),
                 'accessories' => json_encode(['Power Adapter / Charger', 'USB-C / Thunderbolt Dock', 'Carrying Sleeve / Bag']),
@@ -2631,7 +2582,7 @@ class DemoPresetService
         }
         if (isset($sampleAssignments[1])) {
             DB::table('assignments')->where('id', $sampleAssignments[1])->update([
-                'checked_out_by_user_id' => $managerId,
+                'checked_out_by_user_id' => $adminId,
                 'checkout_condition' => 'excellent',
                 'expected_return_at' => $now->addDays(7)->toDateString(),
                 'accessories' => json_encode(['Power Adapter / Charger', 'HDMI / DisplayPort Cable']),
@@ -2663,9 +2614,9 @@ class DemoPresetService
                 'created_at' => $now->subHours(2),
             ],
             [
-                'user_id' => $managerId,
-                'actor_name' => 'IT Asset Manager',
-                'actor_role' => 'manager',
+                'user_id' => $adminId,
+                'actor_name' => 'IT Administrator',
+                'actor_role' => 'admin',
                 'category' => 'custody',
                 'action' => 'custody.checked_out',
                 'subject_type' => 'Device',
@@ -2691,9 +2642,9 @@ class DemoPresetService
                 'created_at' => $now->subDay(),
             ],
             [
-                'user_id' => $managerId,
-                'actor_name' => 'IT Asset Manager',
-                'actor_role' => 'manager',
+                'user_id' => $adminId,
+                'actor_name' => 'IT Administrator',
+                'actor_role' => 'admin',
                 'category' => 'procurement',
                 'action' => 'po.received',
                 'subject_type' => 'PurchaseOrder',
@@ -2744,7 +2695,7 @@ class DemoPresetService
                     'code' => 'STK-HQ-01',
                     'location' => 'Manila HQ - Floor 2',
                     'region' => 'APAC',
-                    'manager_name' => 'IT Asset Manager',
+                    'manager_name' => 'IT Administrator',
                     'min_stock_threshold' => 3,
                     'is_active' => true,
                     'notes' => 'Primary hardware intake, staging, and deployment hub.',
@@ -2768,7 +2719,7 @@ class DemoPresetService
                     'code' => 'STK-RMT-01',
                     'location' => 'EMEA Logistics Center',
                     'region' => 'EMEA',
-                    'manager_name' => 'IT Asset Manager',
+                    'manager_name' => 'IT Administrator',
                     'min_stock_threshold' => 2,
                     'is_active' => true,
                     'notes' => 'Remote onboarding kit depot (kept below threshold to illustrate low-stock alerts).',
@@ -2826,7 +2777,7 @@ class DemoPresetService
                     'notice_days' => 60,
                     'auto_renew' => true,
                     'annual_value' => 1420000.00,
-                    'owner_user_id' => $managerId,
+                    'owner_user_id' => $adminId,
                     'notes' => 'Within opt-out renewal notice window; review true-up seat count.',
                     'created_at' => $now->subMonths(11),
                     'updated_at' => $now->subDays(2),
@@ -2842,7 +2793,7 @@ class DemoPresetService
                     'notice_days' => 30,
                     'auto_renew' => false,
                     'annual_value' => 520000.00,
-                    'owner_user_id' => $managerId,
+                    'owner_user_id' => $adminId,
                     'notes' => 'Accidental damage and battery replacement SLA for MacBook fleet.',
                     'created_at' => $now->subMonths(4),
                     'updated_at' => $now->subDays(4),
@@ -2866,10 +2817,10 @@ class DemoPresetService
             }
         }
 
-        // Seed realistic unread ITAM governance alerts for demo admins & managers
+        // Seed realistic unread ITAM governance alerts for demo admins
         if (Schema::hasTable('notifications')) {
             $notifyUsers = User::query()
-                ->whereIn('role', ['admin', 'manager'])
+                ->where('role', 'admin')
                 ->where('is_active', true)
                 ->get();
 

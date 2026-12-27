@@ -1,5 +1,14 @@
 import { Link } from '@inertiajs/react';
 
+function formatPaginationLabel(label) {
+    return String(label ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&laquo;/g, '«')
+        .replace(/&raquo;/g, '»')
+        .replace(/&amp;/g, '&')
+        .trim();
+}
+
 /**
  * Clean minimal pagination bar shared across paginated directory & inventory views.
  */
@@ -20,13 +29,14 @@ export default function Pagination({ links = [], from, to, total, label = 'recor
                     <Link
                         key={idx}
                         href={link.url || '#'}
-                        dangerouslySetInnerHTML={{ __html: link.label }}
                         className={`px-2.5 py-1.5 text-xs rounded-sm font-medium tabular-nums border transition ${
                             link.active
-                                ? 'bg-[#026eff] border-[#026eff] text-white'
+                                ? 'bg-[#0b71ac] border-[#0e87cc] text-white'
                                 : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                         } ${!link.url ? 'opacity-40 pointer-events-none' : ''}`}
-                    />
+                    >
+                        {formatPaginationLabel(link.label)}
+                    </Link>
                 ))}
             </div>
         </div>

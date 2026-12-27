@@ -19,19 +19,19 @@ import {
     RiShieldKeyholeLine,
     RiShieldUserLine,
     RiSparkling2Line,
-    RiSparklingLine,
+    RiRobot2Line,
     RiTeamLine,
     RiToolsLine,
 } from 'react-icons/ri';
 
 const STATUS_BADGES = {
     available: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
-    assigned: 'bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border-[#026eff]/20',
+    assigned: 'bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 border-[#0e87cc]/20',
     in_repair: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
     retired: 'bg-zinc-200/70 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border-zinc-300 dark:border-zinc-700',
     active: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
-    preferred: 'bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border-[#026eff]/20',
-    ordered: 'bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border-[#026eff]/20',
+    preferred: 'bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 border-[#0e87cc]/20',
+    ordered: 'bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 border-[#0e87cc]/20',
     approved: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/20',
     submitted: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
     received: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
@@ -179,7 +179,7 @@ export default function CommandPalette({
             group: 'Quick Actions',
             title: 'Open Fleet Assistant',
             subtitle: 'Ask about IT assets, custody, stockrooms, licenses & contracts (⌘K)',
-            icon: RiSparklingLine,
+            icon: RiRobot2Line,
             action: () => {
                 onClose();
                 onOpenAssistant();
@@ -384,7 +384,7 @@ export default function CommandPalette({
                 {/* Search Input Header */}
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-zinc-200 dark:border-zinc-800">
                     {loading ? (
-                        <RiLoader4Line className="w-4 h-4 text-[#026eff] animate-spin shrink-0" />
+                        <RiLoader4Line className="w-4 h-4 text-[#0b71ac] animate-spin shrink-0" />
                     ) : (
                         <RiSearchLine className="w-4 h-4 text-zinc-400 shrink-0" />
                     )}
@@ -441,7 +441,7 @@ export default function CommandPalette({
                                                 onClick={() => executeItem(item)}
                                                 className={`w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-sm text-left transition cursor-pointer ${
                                                     isActive
-                                                        ? 'bg-[#026eff]/10 dark:bg-[#026eff]/20 text-[#026eff] dark:text-sky-300'
+                                                        ? 'bg-[#0e87cc]/10 dark:bg-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-300'
                                                         : 'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70'
                                                 }`}
                                             >
@@ -449,7 +449,7 @@ export default function CommandPalette({
                                                     <IconComponent
                                                         className={`w-4 h-4 shrink-0 ${
                                                             isActive
-                                                                ? 'text-[#026eff] dark:text-sky-400'
+                                                                ? 'text-[#0b71ac] dark:text-sky-400'
                                                                 : 'text-zinc-400 dark:text-zinc-500'
                                                         }`}
                                                     />
@@ -478,7 +478,7 @@ export default function CommandPalette({
                                                     )}
                                                     <RiArrowRightLine
                                                         className={`w-3.5 h-3.5 transition ${
-                                                            isActive ? 'opacity-100 text-[#026eff]' : 'opacity-0'
+                                                            isActive ? 'opacity-100 text-[#0b71ac]' : 'opacity-0'
                                                         }`}
                                                     />
                                                 </div>

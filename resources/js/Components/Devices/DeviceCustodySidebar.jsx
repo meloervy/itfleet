@@ -16,7 +16,7 @@ const fitTextClass = (score) => {
         return 'text-emerald-700 dark:text-emerald-400';
     }
     if (s >= 0.65) {
-        return 'text-[#026eff] dark:text-sky-400';
+        return 'text-[#0b71ac] dark:text-sky-400';
     }
     return 'text-rose-700 dark:text-rose-400';
 };
@@ -151,7 +151,7 @@ export default function DeviceCustodySidebar({
                         {isAdminOrManager && isCompute && (
                             <Link
                                 href={route('match.index')}
-                                className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition"
+                                className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition"
                             >
                                 <RiEqualizerLine className="w-3.5 h-3.5" />
                                 <span>Assign via Match Engine</span>

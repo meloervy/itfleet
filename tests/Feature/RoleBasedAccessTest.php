@@ -20,15 +20,6 @@ class RoleBasedAccessTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_manager_can_access_device_creation(): void
-    {
-        $manager = User::factory()->manager()->create();
-
-        $response = $this->actingAs($manager)->get('/devices/create');
-
-        $response->assertOk();
-    }
-
     public function test_viewer_cannot_access_device_creation(): void
     {
         $viewer = User::factory()->viewer()->create();

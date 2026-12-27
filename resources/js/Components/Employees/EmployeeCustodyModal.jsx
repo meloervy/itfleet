@@ -55,14 +55,14 @@ export default function EmployeeCustodyModal({
                                             <div className="flex items-center gap-2">
                                                 <Link
                                                     href={route('devices.show', asg.device?.id)}
-                                                    className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:text-[#026eff] dark:hover:text-sky-400 truncate"
+                                                    className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:text-[#0b71ac] dark:hover:text-sky-400 truncate"
                                                 >
                                                     {asg.device?.brand} {asg.device?.model}
                                                 </Link>
                                                 <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                                                     {asg.device?.asset_tag}
                                                 </span>
-                                                <span className="capitalize text-[11px] text-[#026eff] dark:text-sky-400">
+                                                <span className="capitalize text-[11px] text-[#0b71ac] dark:text-sky-400">
                                                     {asg.device?.device_type}
                                                 </span>
                                             </div>
@@ -121,7 +121,7 @@ export default function EmployeeCustodyModal({
                             </h3>
                             <Link
                                 href={route('licenses.index')}
-                                className="text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline"
+                                className="text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                             >
                                 Manage Licenses &rarr;
                             </Link>

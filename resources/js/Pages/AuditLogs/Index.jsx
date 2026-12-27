@@ -12,7 +12,7 @@ import {
 } from 'react-icons/ri';
 
 const CATEGORY_STYLES = {
-    asset: 'bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border-[#026eff]/25',
+    asset: 'bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 border-[#0e87cc]/25',
     custody: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25',
     procurement: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-indigo-500/25',
     vendor: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/25',
@@ -47,7 +47,7 @@ export default function AuditLogsIndex({
     filters = {},
 }) {
     const { auth } = usePage().props;
-    const canExport = ['admin', 'manager', 'viewer'].includes(auth?.user?.role);
+    const canExport = ['admin', 'viewer'].includes(auth?.user?.role);
 
     const [search, setSearch] = useState(filters.search || '');
     const [category, setCategory] = useState(filters.category || '');
@@ -117,7 +117,7 @@ export default function AuditLogsIndex({
                     </div>
                     <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 p-4">
                         <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Events (Last 24h)</div>
-                        <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-[#026eff] dark:text-sky-400">
+                        <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-[#0b71ac] dark:text-sky-400">
                             {stats.last_24h ?? 0}
                         </div>
                     </div>
@@ -163,7 +163,7 @@ export default function AuditLogsIndex({
                                     }}
                                     className={`px-2.5 py-1 rounded-sm border text-[11px] font-medium capitalize transition cursor-pointer tabular-nums ${
                                         category === cat
-                                            ? 'bg-[#026eff] text-white border-[#026eff]'
+                                            ? 'bg-[#0b71ac] text-white border-[#0e87cc]'
                                             : 'bg-white dark:bg-zinc-950 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                                     }`}
                                 >
@@ -186,7 +186,7 @@ export default function AuditLogsIndex({
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder="Search summary, actor, subject, action code..."
-                                    className="w-full pl-8 pr-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 focus:border-[#026eff] focus:ring-0"
+                                    className="w-full pl-8 pr-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 focus:border-[#0e87cc] focus:ring-0"
                                 />
                             </form>
 
@@ -200,7 +200,6 @@ export default function AuditLogsIndex({
                             >
                                 <option value="">All Roles</option>
                                 <option value="admin">Admin</option>
-                                <option value="manager">Manager</option>
                                 <option value="technician">Technician</option>
                                 <option value="viewer">Auditor</option>
                             </select>

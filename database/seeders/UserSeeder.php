@@ -13,7 +13,6 @@ class UserSeeder extends Seeder
      *
      * Demo Credentials:
      * - IT Administrator: admin@itfleet.local / password (Role: admin)
-     * - Asset Manager:    manager@itfleet.local / password (Role: manager)
      * - Hardware Tech:    tech@itfleet.local / password (Role: technician)
      * - IT Auditor:       auditor@itfleet.local / password (Role: viewer)
      */
@@ -28,19 +27,6 @@ class UserSeeder extends Seeder
                 'department' => 'IT Infrastructure & Systems',
                 'job_title' => 'Chief IT Architect & Fleet Administrator',
                 'phone' => '+63 917 123 4567',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        User::updateOrCreate(
-            ['email' => 'manager@itfleet.local'],
-            [
-                'name' => 'IT Asset Manager',
-                'password' => Hash::make('password'),
-                'role' => 'manager',
-                'department' => 'Asset Lifecycle & Procurement',
-                'job_title' => 'IT Asset & Fleet Operations Manager',
-                'phone' => '+63 918 234 5678',
                 'email_verified_at' => now(),
             ]
         );

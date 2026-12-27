@@ -73,10 +73,6 @@ class DeviceDetailedSpecificationsTest extends TestCase
         // Medium preset
         $presetService->applyPreset(DemoPresetService::PRESET_MEDIUM);
         $this->assertEquals(85, Device::compute()->whereNotNull('software_info')->whereNotNull('system_status')->whereNotNull('identification_info')->count());
-
-        // Large preset
-        $presetService->applyPreset(DemoPresetService::PRESET_LARGE);
-        $this->assertEquals(250, Device::compute()->whereNotNull('software_info')->whereNotNull('system_status')->whereNotNull('identification_info')->count());
     }
 
     public function test_device_show_page_exposes_detailed_profiles_and_custodian_licenses(): void

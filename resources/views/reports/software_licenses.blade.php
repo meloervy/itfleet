@@ -13,7 +13,7 @@
         }
         .header {
             margin-bottom: 15px;
-            border-bottom: 2px solid #026eff;
+            border-bottom: 2px solid #0e87cc;
             padding-bottom: 8px;
         }
         .title {
@@ -89,7 +89,7 @@
                     <div class="subtitle">Enterprise Seat Utilization, Contract Renewals &amp; Annualized Software Spend</div>
                 </td>
                 <td style="text-align: right; vertical-align: top;">
-                    <span style="font-weight: bold; color: #026eff; font-size: 12px;">ITFleet ITAM</span><br>
+                    <span style="font-weight: bold; color: #0b71ac; font-size: 12px;">ITFleet ITAM</span><br>
                     <span style="font-size: 9px; color: #64748b;">ISO 19770-1 SAM Compliance</span>
                 </td>
             </tr>

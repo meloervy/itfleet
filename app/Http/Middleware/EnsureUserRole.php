@@ -13,7 +13,7 @@ class EnsureUserRole
      * Handle an incoming request.
      *
      * Accepts one or more role names separated by commas.
-     * Example usage in routes: ->middleware('role:admin,manager')
+     * Example usage in routes: ->middleware('role:admin,technician')
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {

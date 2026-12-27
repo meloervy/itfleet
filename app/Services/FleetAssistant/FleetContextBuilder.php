@@ -26,7 +26,7 @@ class FleetContextBuilder
 
         return Cache::remember('fleet_catalog_json', 30, function () {
             $devices = Device::with(['activeAssignment.employee.roleProfile'])->get();
-            $employees = Employee::with(['activeAssignment.device'])->get();
+            $employees = Employee::with(['roleProfile', 'activeAssignment.device'])->get();
 
             $totalDevices = $devices->count();
             $availableDevices = $devices->where('status', 'available');

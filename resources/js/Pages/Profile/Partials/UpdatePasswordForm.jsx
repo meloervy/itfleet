@@ -202,7 +202,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                     <button
                         type="submit"
                         disabled={processing}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] hover:border-[#0258d1] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] hover:border-[#095d8e] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer"
                     >
                         {processing ? (
                             <>

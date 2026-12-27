@@ -18,8 +18,8 @@ const STATUS_DOTS = {
     healthy: 'bg-emerald-500',
     active: 'bg-emerald-500',
     received: 'bg-emerald-500',
-    assigned: 'bg-[#026eff]',
-    ordered: 'bg-[#026eff]',
+    assigned: 'bg-[#0b71ac]',
+    ordered: 'bg-[#0b71ac]',
     approved: 'bg-indigo-500',
     in_repair: 'bg-amber-500',
     in_progress: 'bg-amber-500',
@@ -45,7 +45,7 @@ function CardLeadingIcon({ card }) {
 
     const configMap = {
         license: {
-            wrap: 'border-[#026eff]/20 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400',
+            wrap: 'border-[#0e87cc]/20 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400',
             Icon: RiKey2Line,
         },
         employee: {
@@ -65,7 +65,7 @@ function CardLeadingIcon({ card }) {
             Icon: RiStore2Line,
         },
         procurement: {
-            wrap: 'border-[#026eff]/20 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400',
+            wrap: 'border-[#0e87cc]/20 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400',
             Icon: RiFileList3Line,
         },
         contract: {
@@ -151,7 +151,7 @@ export default function AssistantRecordCards({ cards = [], isAdminOrManager = fa
                                         <Link
                                             href={`/match?device_id=${card.id}`}
                                             onClick={() => onNavigate?.()}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#026eff] hover:bg-[#0258d1] text-white text-[11px] font-medium transition-colors"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-white text-[11px] font-medium transition-colors"
                                         >
                                             <span>Assign</span>
                                             <RiArrowRightLine className="w-3 h-3" />

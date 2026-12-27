@@ -52,19 +52,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Determine if the user has an IT asset manager role.
-     */
-    public function isManager(): bool
-    {
-        return in_array($this->role, [UserRole::Admin, UserRole::Manager], true);
-    }
-
-    /**
      * Determine if the user is a hardware technician.
      */
     public function isTechnician(): bool
     {
-        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Technician], true);
+        return in_array($this->role, [UserRole::Admin, UserRole::Technician], true);
     }
 
     /**
@@ -80,7 +72,7 @@ class User extends Authenticatable
      */
     public function canViewFinancials(): bool
     {
-        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Viewer], true);
+        return in_array($this->role, [UserRole::Admin, UserRole::Viewer], true);
     }
 
     /**
@@ -88,7 +80,7 @@ class User extends Authenticatable
      */
     public function canViewAuditLogs(): bool
     {
-        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Viewer], true);
+        return in_array($this->role, [UserRole::Admin, UserRole::Viewer], true);
     }
 
     /**
@@ -96,7 +88,7 @@ class User extends Authenticatable
      */
     public function canManageApiTokens(): bool
     {
-        return in_array($this->role, [UserRole::Admin, UserRole::Manager, UserRole::Technician, UserRole::Viewer], true);
+        return in_array($this->role, [UserRole::Admin, UserRole::Technician, UserRole::Viewer], true);
     }
 
     /**

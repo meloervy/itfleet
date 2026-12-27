@@ -54,7 +54,7 @@ const resolveAvatarUrl = (emp) => {
 export default function EmployeesIndex({ employees, role_profiles = [], onboarding_kits = [], departments = [], stats = {}, filters = {} }) {
     const { auth } = usePage().props;
     const user = auth?.user;
-    const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
+    const isAdminOrManager = ['admin'].includes(user?.role);
 
     const [search, setSearch] = useState(filters.search || '');
     const [department, setDepartment] = useState(filters.department || '');
@@ -456,13 +456,13 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                 href={route('match.index')}
                                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
                             >
-                                <RiSparkling2Line className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                                <RiSparkling2Line className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                                 <span>Smart Match</span>
                             </Link>
                             <button
                                 type="button"
                                 onClick={openCreateModal}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer"
                             >
                                 <RiAddLine className="w-3.5 h-3.5" />
                                 <span>Add Employee</span>
@@ -562,7 +562,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Search name, department, role, asset..."
-                                className="w-full pl-9 pr-8 py-2 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                                className="w-full pl-9 pr-8 py-2 text-xs rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                             />
                             {search && (
                                 <button
@@ -653,7 +653,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                             onClick={() => setWrapText(!wrapText)}
                             className={`px-2.5 py-1 rounded-md border text-[11px] font-medium transition cursor-pointer ${
                                 wrapText
-                                    ? 'bg-[#026eff]/10 text-[#026eff] border-[#026eff]/30 dark:text-sky-400'
+                                    ? 'bg-[#0e87cc]/10 text-[#0b71ac] border-[#0e87cc]/30 dark:text-sky-400'
                                     : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                             }`}
                         >
@@ -862,7 +862,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                                     <div className="min-w-0">
                                                         <Link
                                                             href={route('devices.show', device.id)}
-                                                            className={`block font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#026eff] dark:hover:text-sky-400 transition ${
+                                                            className={`block font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0b71ac] dark:hover:text-sky-400 transition ${
                                                                 wrapText ? 'whitespace-normal wrap-break-word' : 'truncate'
                                                             }`}
                                                         >
@@ -880,7 +880,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                                                     fitPct >= 80
                                                                         ? 'text-emerald-700 dark:text-emerald-400'
                                                                         : fitPct >= 65
-                                                                        ? 'text-[#026eff] dark:text-sky-400'
+                                                                        ? 'text-[#0b71ac] dark:text-sky-400'
                                                                         : 'text-rose-600 dark:text-rose-400';
 
                                                                 return (
@@ -893,7 +893,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setCustodyTargetId(emp.id)}
-                                                                    className="text-[#026eff] dark:text-sky-400 font-medium hover:underline cursor-pointer"
+                                                                    className="text-[#0b71ac] dark:text-sky-400 font-medium hover:underline cursor-pointer"
                                                                     title="Inspect all assigned gear and licenses"
                                                                 >
                                                                     {extraGearCount > 0 && `+${extraGearCount} gear`}
@@ -913,7 +913,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setCustodyTargetId(emp.id)}
-                                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                                                             >
                                                                 <RiKey2Line className="w-3 h-3" />
                                                                 <span>{activeLicenses.length} lic</span>
@@ -930,7 +930,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setCustodyTargetId(emp.id)}
-                                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                                                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                                                             >
                                                                 <RiKey2Line className="w-3 h-3" />
                                                                 <span>{activeLicenses.length} lic</span>
@@ -980,10 +980,10 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                                                     {isAdminOrManager && (
                                                         <Link
                                                             href={route('match.index', { employee_id: emp.id })}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 transition"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#0e87cc] hover:text-[#0b71ac] dark:hover:text-sky-400 transition"
                                                             title="Match hardware for employee"
                                                         >
-                                                            <RiSparkling2Line className="w-3 h-3 text-[#026eff] dark:text-sky-400" />
+                                                            <RiSparkling2Line className="w-3 h-3 text-[#0b71ac] dark:text-sky-400" />
                                                             <span>Match</span>
                                                         </Link>
                                                     )}
@@ -1247,7 +1247,7 @@ export default function EmployeesIndex({ employees, role_profiles = [], onboardi
                         <button
                             type="submit"
                             disabled={kitForm.processing || !kitForm.data.kit_id || !kitForm.data.employee_id}
-                            className="px-4 py-2 rounded-sm bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
+                            className="px-4 py-2 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
                         >
                             {kitForm.processing ? 'Provisioning...' : 'Provision Kit'}
                         </button>

@@ -64,7 +64,7 @@ class ProfileTest extends TestCase
 
     public function test_user_can_delete_their_account(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->viewer()->create();
 
         $response = $this
             ->actingAs($user)

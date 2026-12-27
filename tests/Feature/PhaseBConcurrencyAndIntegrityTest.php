@@ -573,9 +573,9 @@ class PhaseBConcurrencyAndIntegrityTest extends TestCase
             ->assertStatus(201);
     }
 
-    public function test_regional_abac_is_enforced_across_api_custody_and_device_assign(): void
+    public function test_non_admin_is_blocked_across_api_custody_and_device_assign(): void
     {
-        $apacManager = User::factory()->manager()->create(['region' => 'APAC']);
+        $technician = User::factory()->technician()->create(['region' => 'APAC']);
         $emeaStockroom = Stockroom::create([
             'name' => 'EMEA Vault',
             'code' => 'STK-EMEA-ABAC',
@@ -592,8 +592,8 @@ class PhaseBConcurrencyAndIntegrityTest extends TestCase
         ]);
         $emp = Employee::create(['name' => 'Staff Member', 'department' => 'Engineering']);
 
-        // Web custody checkout and direct assign blocked for APAC manager
-        $this->actingAs($apacManager)
+        // Web custody checkout and direct assign blocked for technician
+        $this->actingAs($technician)
             ->post('/custody/checkout', [
                 'device_id' => $emeaDevice->id,
                 'employee_id' => $emp->id,
@@ -601,12 +601,12 @@ class PhaseBConcurrencyAndIntegrityTest extends TestCase
             ])
             ->assertForbidden();
 
-        $this->actingAs($apacManager)
+        $this->actingAs($technician)
             ->post("/devices/{$emeaDevice->id}/assign", ['employee_id' => $emp->id])
             ->assertForbidden();
 
-        // API v1 update & lifecycle transition blocked for APAC manager
-        Sanctum::actingAs($apacManager, ['*']);
+        // API v1 update & lifecycle transition blocked for technician
+        Sanctum::actingAs($technician, ['*']);
 
         $this->putJson("/api/v1/assets/{$emeaDevice->id}", ['location' => 'Manila'])
             ->assertForbidden();

@@ -8,6 +8,7 @@ use App\Services\Security\WebhookUrlValidator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Throwable;
@@ -17,6 +18,8 @@ class DeliverWebhookJob implements ShouldQueue
     use Queueable;
 
     public int $tries = 4;
+
+    public int $timeout = 30;
 
     /** @var array<int, int> */
     public array $backoff = [10, 60, 300];
@@ -115,5 +118,14 @@ class DeliverWebhookJob implements ShouldQueue
 
             throw $e;
         }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        Log::error('Webhook delivery permanently failed', [
+            'subscription_id' => $this->subscriptionId,
+            'event' => $this->event,
+            'error' => $exception?->getMessage(),
+        ]);
     }
 }

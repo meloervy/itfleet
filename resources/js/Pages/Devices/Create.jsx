@@ -38,7 +38,7 @@ import {
 } from 'react-icons/ri';
 
 const inputClasses =
-    'w-full text-sm rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0 transition';
+    'w-full text-sm rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0 transition';
 
 const labelClasses = 'block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5';
 
@@ -312,11 +312,11 @@ export default function DevicesCreate({ stockrooms = [] }) {
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="space-y-1 max-w-xl">
                             <div className="flex items-center gap-2">
-                                <RiSparklingLine className="w-4 h-4 text-[#026eff] dark:text-sky-400" />
+                                <RiSparklingLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400" />
                                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                     AI Specification Auto-Fill
                                 </h2>
-                                <span className="px-2 py-0.5 text-[10px] font-medium bg-[#026eff]/10 border border-[#026eff]/20 text-[#026eff] dark:text-sky-400 rounded-sm">
+                                <span className="px-2 py-0.5 text-[10px] font-medium bg-[#0e87cc]/10 border border-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-400 rounded-sm">
                                     Gemini 4 Hydrogen
                                 </span>
                             </div>
@@ -335,7 +335,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                         : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                                 }`}
                             >
-                                <RiApps2Line className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                                <RiApps2Line className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                                 <span>{showTemplatesDrawer ? 'Hide Presets' : '1-Click Presets'}</span>
                             </button>
 
@@ -347,13 +347,13 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         placeholder="e.g. Surface Laptop 7, M4 Pro..."
-                                        className="w-full text-xs pl-8 pr-3 py-2 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/50 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:border-[#026eff] focus:ring-0 transition"
+                                        className="w-full text-xs pl-8 pr-3 py-2 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/50 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none focus:border-[#0e87cc] focus:ring-0 transition"
                                     />
                                 </div>
                                 <button
                                     type="submit"
                                     disabled={identifying || searchQuery.trim().length < 2}
-                                    className="shrink-0 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium disabled:opacity-50 transition flex items-center gap-1.5 cursor-pointer"
+                                    className="shrink-0 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium disabled:opacity-50 transition flex items-center gap-1.5 cursor-pointer"
                                 >
                                     {identifying ? (
                                         <>
@@ -401,7 +401,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                         <button
                                             type="button"
                                             onClick={() => handleApplyTemplate(template)}
-                                            className="mt-3 w-full py-1.5 px-2.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 text-zinc-700 dark:text-zinc-200 text-[11px] font-medium transition flex items-center justify-center gap-1 cursor-pointer"
+                                            className="mt-3 w-full py-1.5 px-2.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-[#0e87cc] hover:text-[#0b71ac] dark:hover:text-sky-400 text-zinc-700 dark:text-zinc-200 text-[11px] font-medium transition flex items-center justify-center gap-1 cursor-pointer"
                                         >
                                             <RiCheckLine className="w-3.5 h-3.5" />
                                             <span>Apply Preset</span>
@@ -445,7 +445,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                         type="button"
                                         disabled={identifying}
                                         onClick={() => handleAiIdentify(null, chip.query)}
-                                        className="px-2.5 py-1 rounded-sm bg-zinc-50 dark:bg-zinc-800/60 hover:border-[#026eff] border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-[#026eff] dark:hover:text-sky-400 font-medium transition cursor-pointer disabled:opacity-50"
+                                        className="px-2.5 py-1 rounded-sm bg-zinc-50 dark:bg-zinc-800/60 hover:border-[#0e87cc] border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-700 dark:text-zinc-300 hover:text-[#0b71ac] dark:hover:text-sky-400 font-medium transition cursor-pointer disabled:opacity-50"
                                     >
                                         {chip.label}
                                     </button>
@@ -503,7 +503,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                         <button
                                             type="button"
                                             onClick={generateAssetTag}
-                                            className="text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                                            className="text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                                         >
                                             <RiMagicLine className="w-3 h-3" />
                                             <span>Auto</span>
@@ -540,7 +540,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                         <button
                                             type="button"
                                             onClick={generateBarcode}
-                                            className="text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                                            className="text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                                         >
                                             <RiBarcodeLine className="w-3 h-3" />
                                             <span>Auto</span>
@@ -666,12 +666,12 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                                 type="button"
                                                 onClick={() => handleFetchHardwarePhoto('public_asset')}
                                                 disabled={fetchingPhoto || (!data.brand && !data.model)}
-                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-[#026eff] text-zinc-700 dark:text-zinc-200 text-[11px] font-medium transition disabled:opacity-40 cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-[#0e87cc] text-zinc-700 dark:text-zinc-200 text-[11px] font-medium transition disabled:opacity-40 cursor-pointer"
                                             >
                                                 {fetchingPhoto ? (
                                                     <RiLoader4Line className="animate-spin w-3.5 h-3.5" />
                                                 ) : (
-                                                    <RiFolderImageLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                                                    <RiFolderImageLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                                                 )}
                                                 <span>Public Asset</span>
                                             </button>
@@ -680,7 +680,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                                 type="button"
                                                 onClick={() => handleFetchHardwarePhoto('google_search')}
                                                 disabled={fetchingPhoto || (!data.brand && !data.model)}
-                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-[#026eff] text-zinc-700 dark:text-zinc-200 text-[11px] font-medium transition disabled:opacity-40 cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:border-[#0e87cc] text-zinc-700 dark:text-zinc-200 text-[11px] font-medium transition disabled:opacity-40 cursor-pointer"
                                             >
                                                 <RiGoogleFill className="w-3.5 h-3.5 text-amber-500" />
                                                 <span>Google Image</span>
@@ -762,7 +762,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                                                 onClick={() => setData('brand', brandName)}
                                                 className={`px-2 py-0.5 rounded-sm border text-[10px] font-medium transition cursor-pointer ${
                                                     data.brand.toLowerCase() === brandName.toLowerCase()
-                                                        ? 'bg-[#026eff] border-[#026eff] text-white'
+                                                        ? 'bg-[#0b71ac] border-[#0e87cc] text-white'
                                                         : 'bg-zinc-100 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700'
                                                 }`}
                                             >
@@ -1181,7 +1181,7 @@ export default function DevicesCreate({ stockrooms = [] }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+                                className="px-5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                                 {processing ? (
                                     <>

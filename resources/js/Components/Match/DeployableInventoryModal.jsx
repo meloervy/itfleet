@@ -73,7 +73,7 @@ export default function DeployableInventoryModal({
                             value={search}
                             onChange={(e) => setSearch?.(e.target.value)}
                             placeholder="Search brand, model, asset tag, CPU, location..."
-                            className="w-full pl-9 pr-8 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                            className="w-full pl-9 pr-8 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                         />
                         {search && (
                             <button
@@ -139,7 +139,7 @@ export default function DeployableInventoryModal({
                                         <div className="flex items-center gap-2">
                                             <Link
                                                 href={route('devices.show', dev.id)}
-                                                className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:text-[#026eff] dark:hover:text-sky-400 truncate inline-flex items-center gap-1"
+                                                className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:text-[#0b71ac] dark:hover:text-sky-400 truncate inline-flex items-center gap-1"
                                             >
                                                 <span>
                                                     {dev.brand} {dev.model}

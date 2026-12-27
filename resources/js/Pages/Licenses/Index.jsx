@@ -105,7 +105,7 @@ export default function LicensesIndex({
 }) {
     const { auth } = usePage().props;
     const user = auth?.user;
-    const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
+    const isAdminOrManager = ['admin'].includes(user?.role);
     const canViewFinancials = !financials_restricted && user?.role !== 'technician';
 
     const [search, setSearch] = useState(filters.search || '');
@@ -308,9 +308,9 @@ export default function LicensesIndex({
                 <span>{label}</span>
                 {isActive ? (
                     direction === 'asc' ? (
-                        <RiArrowUpSLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                        <RiArrowUpSLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                     ) : (
-                        <RiArrowDownSLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                        <RiArrowDownSLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                     )
                 ) : (
                     <RiArrowUpDownLine className="w-3 h-3 opacity-50" />
@@ -355,7 +355,7 @@ export default function LicensesIndex({
                                 <button
                                     type="button"
                                     onClick={openCreateModal}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer"
                                 >
                                     <RiAddLine className="w-3.5 h-3.5" />
                                     <span>Add License</span>
@@ -390,13 +390,13 @@ export default function LicensesIndex({
                         <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                             {summary.assigned_seats ?? 0} / {summary.total_seats ?? 0}
                         </span>
-                        <span className="text-xs font-medium text-[#026eff] dark:text-sky-400">
+                        <span className="text-xs font-medium text-[#0b71ac] dark:text-sky-400">
                             {summary.seat_utilization_pct ?? 0}%
                         </span>
                     </div>
                     <div className="mt-2 w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 overflow-hidden">
                         <div
-                            className="bg-[#026eff] h-full transition-all duration-300"
+                            className="bg-[#0b71ac] h-full transition-all duration-300"
                             style={{ width: `${Math.min(100, summary.seat_utilization_pct ?? 0)}%` }}
                         />
                     </div>
@@ -499,7 +499,7 @@ export default function LicensesIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search software title, vendor..."
-                            className="w-full pl-9 pr-3 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff]"
+                            className="w-full pl-9 pr-3 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc]"
                         />
                     </div>
 
@@ -638,7 +638,7 @@ export default function LicensesIndex({
                                                 </div>
                                                 <div className="w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 overflow-hidden">
                                                     <div
-                                                        className={`h-full ${pct >= 95 ? 'bg-amber-500' : 'bg-[#026eff]'}`}
+                                                        className={`h-full ${pct >= 95 ? 'bg-amber-500' : 'bg-[#0b71ac]'}`}
                                                         style={{ width: `${pct}%` }}
                                                     />
                                                 </div>
@@ -670,7 +670,7 @@ export default function LicensesIndex({
                                                     <button
                                                         type="button"
                                                         onClick={() => setSeatsModalLicenseId(lic.id)}
-                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 transition cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#0e87cc] hover:text-[#0b71ac] dark:hover:text-sky-400 transition cursor-pointer"
                                                     >
                                                         <RiUserAddLine className="w-3.5 h-3.5" />
                                                         <span>Seats</span>
@@ -871,7 +871,7 @@ export default function LicensesIndex({
                                 rows={2}
                                 value={data.notes}
                                 onChange={(e) => setData('notes', e.target.value)}
-                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-3 focus:outline-none focus:border-[#026eff]"
+                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 py-2 px-3 focus:outline-none focus:border-[#0e87cc]"
                             />
                         </div>
                     </div>
@@ -922,7 +922,7 @@ export default function LicensesIndex({
                                     <button
                                         type="button"
                                         onClick={() => handleCopyKey(seatsLicense.license_key)}
-                                        className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#026eff] cursor-pointer"
+                                        className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0b71ac] cursor-pointer"
                                         title="Copy Agreement / Key Ref"
                                     >
                                         <span>{seatsLicense.license_key}</span>

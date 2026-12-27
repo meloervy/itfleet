@@ -1,4 +1,5 @@
 import CommandPalette from '@/Components/CommandPalette';
+import CompanyLogo from '@/Components/CompanyLogo';
 import ITFleetLogo from '@/Components/ITFleetLogo';
 import NotificationsDropdown from '@/Components/NotificationsDropdown';
 import SidebarNavigation from '@/Components/SidebarNavigation';
@@ -12,9 +13,9 @@ import {
     RiMenuLine,
     RiMoonLine,
     RiRefreshLine,
+    RiRobot2Line,
     RiSearchLine,
     RiShieldUserLine,
-    RiSparklingLine,
     RiSunLine,
 } from 'react-icons/ri';
 
@@ -24,7 +25,7 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
     const page = usePage();
     const { auth, flash, demo, nav_counts: navCounts, notifications } = page.props;
     const user = auth.user;
-    const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
+    const isAdminOrManager = ['admin'].includes(user?.role);
     const isAdmin = user?.role === 'admin';
     const isEmployee = user?.role === 'employee';
 
@@ -249,9 +250,17 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                             <Link href={isEmployee ? route('self-service.index') : route('dashboard')} className="lg:hidden flex items-center shrink-0">
                                 <ITFleetLogo variant="full" size={20} showBadge={false} textClassName="dark:text-white" />
                             </Link>
-                            <span className="hidden lg:inline-block text-xs font-medium text-zinc-500 dark:text-zinc-400 truncate">
-                                {workspaceName}
-                            </span>
+                            <div className="hidden lg:flex items-center gap-2.5 min-w-0">
+                                {activePresetMeta && (
+                                    <>
+                                        <CompanyLogo preset={activePresetMeta.key} size="sm" />
+                                        <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 shrink-0" aria-hidden="true" />
+                                    </>
+                                )}
+                                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300 truncate">
+                                    {workspaceName}
+                                </span>
+                            </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
@@ -261,7 +270,7 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                                         type="button"
                                         onClick={() => setIsSearchOpen(true)}
                                         aria-label="Open quick search"
-                                        className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:border-zinc-300 dark:hover:border-zinc-700 transition cursor-pointer"
+                                        className="h-8 inline-flex items-center gap-2 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors cursor-pointer"
                                     >
                                         <RiSearchLine className="w-3.5 h-3.5 shrink-0" />
                                         <span className="hidden sm:inline">Search</span>
@@ -274,9 +283,9 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                                         type="button"
                                         onClick={openAssistant}
                                         aria-label="Open Fleet Assistant"
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#026eff]/50 dark:hover:border-sky-500/40 transition cursor-pointer"
+                                        className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#0e87cc]/60 dark:hover:border-[#4eb2ec]/50 transition-colors cursor-pointer"
                                     >
-                                        <RiSparklingLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400 shrink-0" />
+                                        <RiRobot2Line className="w-3.5 h-3.5 text-[#0e87cc] dark:text-[#4eb2ec] shrink-0" />
                                         <span className="hidden sm:inline">Fleet Assistant</span>
                                         <kbd className="hidden md:inline text-[10px] font-mono px-1 py-0.2 rounded bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-400">
                                             ⌘K
@@ -290,7 +299,7 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                             <button
                                 type="button"
                                 onClick={toggleTheme}
-                                className="p-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                                className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                                 aria-label="Toggle theme"
                                 title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                             >
@@ -307,9 +316,9 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                 {isOffline && (
                     <div
                         role="status"
-                        className="w-full border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-center text-xs font-medium text-amber-800 dark:text-amber-300"
+                        className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-2rem)] rounded-md border border-amber-500/40 bg-amber-50/95 dark:bg-amber-950/95 backdrop-blur-xs shadow-lg px-4 py-2 text-center text-xs font-medium text-amber-900 dark:text-amber-200"
                     >
-                        You're offline. Showing saved pages; changes can't be saved until you reconnect.
+                        You&apos;re offline. Showing saved pages; changes can&apos;t be saved until you reconnect.
                     </div>
                 )}
 
@@ -390,7 +399,7 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                         <div className="mt-5 flex flex-col sm:flex-row gap-2">
                             <a
                                 href={sessionExpiredNotice.loginUrl}
-                                className="flex-1 py-2 px-3.5 rounded-md bg-[#026eff] hover:bg-[#0258d1] text-white font-medium text-center text-xs transition flex items-center justify-center gap-1.5"
+                                className="flex-1 py-2 px-3.5 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-white font-medium text-center text-xs transition flex items-center justify-center gap-1.5"
                             >
                                 <RiLoginBoxLine className="w-4 h-4" />
                                 <span>Log In to Reconnect</span>

@@ -24,7 +24,6 @@
     "dependencies": {
         "@rolldown/pluginutils": "^1.1.1",
         "clsx": "^2.1.1",
-        "framer-motion": "^13.4.2",
         "react-icons": "^5.7.0",
         "tailwind-merge": "^3.7.0"
     }

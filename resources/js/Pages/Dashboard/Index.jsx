@@ -11,7 +11,7 @@ export default function Dashboard({
 }) {
     const { auth } = usePage().props;
     const user = auth?.user;
-    const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
+    const isAdminOrManager = ['admin'].includes(user?.role);
     const canViewFinancials = !metrics?.financials_restricted && user?.role !== 'technician';
 
     const [activeTab, setActiveTab] = useState('assignments');
@@ -33,8 +33,8 @@ export default function Dashboard({
     const activeMaintenanceCount = metrics?.active_maintenance_count ?? 0;
 
     const statusSegments = [
-        { key: 'assigned', label: 'Assigned', count: assignedCount, color: 'bg-emerald-500', href: route('devices.index', { status: 'assigned' }) },
-        { key: 'available', label: 'Available', count: availableCount, color: 'bg-[#026eff]', href: route('devices.index', { status: 'available' }) },
+        { key: 'assigned', label: 'Assigned', count: assignedCount, color: 'bg-[#4fad27]', href: route('devices.index', { status: 'assigned' }) },
+        { key: 'available', label: 'Available', count: availableCount, color: 'bg-[#0e87cc]', href: route('devices.index', { status: 'available' }) },
         { key: 'in_repair', label: 'In Repair', count: inRepairCount, color: 'bg-amber-500', href: route('devices.index', { status: 'in_repair' }) },
         { key: 'retired', label: 'Retired', count: retiredCount, color: 'bg-zinc-400', href: route('devices.index', { status: 'retired' }) },
     ];
@@ -77,7 +77,7 @@ export default function Dashboard({
             label: 'Open Maintenance',
             detail: activeMaintenanceCount > 0 ? 'Scheduled or in-progress repairs' : 'No open service tickets',
             count: activeMaintenanceCount,
-            tone: activeMaintenanceCount > 0 ? 'text-[#026eff] dark:text-sky-400' : 'text-zinc-400',
+            tone: activeMaintenanceCount > 0 ? 'text-[#0b71ac] dark:text-sky-400' : 'text-zinc-400',
             href: route('maintenance.index'),
         },
     ];
@@ -99,13 +99,13 @@ export default function Dashboard({
                             <>
                                 <Link
                                     href={route('match.index')}
-                                    className="px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                                    className="px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-[#4fad27]/60 dark:hover:border-[#78cf52]/50 transition-colors"
                                 >
                                     Hardware Match
                                 </Link>
                                 <Link
                                     href={route('devices.create')}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition"
                                 >
                                     <RiAddLine className="w-3.5 h-3.5" />
                                     <span>Register Asset</span>
@@ -114,7 +114,7 @@ export default function Dashboard({
                         ) : (
                             <Link
                                 href={route('devices.index')}
-                                className="px-3 py-1.5 rounded-md bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition"
+                                className="px-3 py-1.5 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition"
                             >
                                 View Inventory
                             </Link>
@@ -198,7 +198,7 @@ export default function Dashboard({
                                     onClick={() => setActiveTab('assignments')}
                                     className={`pb-0.5 border-b-2 transition cursor-pointer ${
                                         activeTab === 'assignments'
-                                            ? 'border-[#026eff] text-zinc-900 dark:text-zinc-50'
+                                            ? 'border-[#0e87cc] text-zinc-900 dark:text-zinc-50'
                                             : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                                     }`}
                                 >
@@ -209,7 +209,7 @@ export default function Dashboard({
                                     onClick={() => setActiveTab('available')}
                                     className={`pb-0.5 border-b-2 transition cursor-pointer tabular-nums ${
                                         activeTab === 'available'
-                                            ? 'border-[#026eff] text-zinc-900 dark:text-zinc-50'
+                                            ? 'border-[#0e87cc] text-zinc-900 dark:text-zinc-50'
                                             : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                                     }`}
                                 >
@@ -219,7 +219,7 @@ export default function Dashboard({
 
                             <Link
                                 href={activeTab === 'assignments' ? route('custody.index') : route('devices.index', { status: 'available' })}
-                                className="text-xs font-medium text-[#026eff] dark:text-sky-400 hover:underline shrink-0"
+                                className="text-xs font-medium text-[#0b71ac] dark:text-sky-400 hover:underline shrink-0"
                             >
                                 View all
                             </Link>
@@ -227,7 +227,14 @@ export default function Dashboard({
 
                         <div className="overflow-x-auto">
                             {activeTab === 'assignments' ? (
-                                <table className="w-full text-left text-xs">
+                                <table className="w-full min-w-[600px] table-fixed text-left text-xs">
+                                    <colgroup>
+                                        <col className="w-[30%]" />
+                                        <col className="w-[24%]" />
+                                        <col className="w-[18%]" />
+                                        <col className="w-[12%]" />
+                                        <col className="w-[16%]" />
+                                    </colgroup>
                                     <thead className="bg-zinc-50 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                                         <tr>
                                             <th className="py-2.5 px-4">Asset</th>
@@ -251,7 +258,7 @@ export default function Dashboard({
                                                         {asg.device ? (
                                                             <Link
                                                                 href={route('devices.show', asg.device.id)}
-                                                                className="font-mono font-medium text-[#026eff] dark:text-sky-400 hover:underline"
+                                                                className="font-mono font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                                                             >
                                                                 {asg.device.asset_tag}
                                                             </Link>
@@ -262,10 +269,10 @@ export default function Dashboard({
                                                             {asg.device ? `${asg.device.brand} ${asg.device.model}` : 'Unassigned'}
                                                         </div>
                                                     </td>
-                                                    <td className="py-2.5 px-4 font-medium text-zinc-900 dark:text-zinc-100">
+                                                    <td className="py-2.5 px-4 font-medium text-zinc-900 dark:text-zinc-100 truncate" title={asg.employee?.name || 'Unknown'}>
                                                         {asg.employee?.name || 'Unknown'}
                                                     </td>
-                                                    <td className="py-2.5 px-4 text-zinc-600 dark:text-zinc-300">
+                                                    <td className="py-2.5 px-4 text-zinc-600 dark:text-zinc-300 truncate" title={asg.employee?.department || ''}>
                                                         {asg.employee?.department || '—'}
                                                     </td>
                                                     <td className="py-2.5 px-4 tabular-nums">
@@ -276,7 +283,7 @@ export default function Dashboard({
                                                                         asg.match_score >= 0.8
                                                                             ? 'bg-emerald-500'
                                                                             : asg.match_score >= 0.65
-                                                                            ? 'bg-[#026eff]'
+                                                                            ? 'bg-[#0b71ac]'
                                                                             : 'bg-rose-500'
                                                                     }`}
                                                                 />
@@ -301,7 +308,13 @@ export default function Dashboard({
                                     </tbody>
                                 </table>
                             ) : (
-                                <table className="w-full text-left text-xs">
+                                <table className="w-full min-w-[600px] table-fixed text-left text-xs">
+                                    <colgroup>
+                                        <col className="w-[34%]" />
+                                        <col className="w-[14%]" />
+                                        <col className="w-[36%]" />
+                                        <col className="w-[16%]" />
+                                    </colgroup>
                                     <thead className="bg-zinc-50 dark:bg-zinc-950/60 border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                                         <tr>
                                             <th className="py-2.5 px-4">Asset</th>
@@ -333,7 +346,7 @@ export default function Dashboard({
                                                             <div className="min-w-0">
                                                                 <Link
                                                                     href={route('devices.show', device.id)}
-                                                                    className="font-mono font-medium text-[#026eff] dark:text-sky-400 hover:underline"
+                                                                    className="font-mono font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                                                                 >
                                                                     {device.asset_tag}
                                                                 </Link>
@@ -346,7 +359,7 @@ export default function Dashboard({
                                                     <td className="py-2.5 px-4 capitalize text-zinc-600 dark:text-zinc-300">
                                                         {device.device_type}
                                                     </td>
-                                                    <td className="py-2.5 px-4 text-zinc-600 dark:text-zinc-300 tabular-nums">
+                                                    <td className="py-2.5 px-4 text-zinc-600 dark:text-zinc-300 tabular-nums truncate">
                                                         {['laptop', 'desktop'].includes(device.device_type)
                                                             ? `${device.cpu || 'Standard'} · ${device.ram_gb}GB · ${device.storage_gb}GB`
                                                             : device.serial_number || '—'}
@@ -382,7 +395,7 @@ export default function Dashboard({
                                             className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition group"
                                         >
                                             <div className="min-w-0">
-                                                <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 group-hover:text-[#026eff] dark:group-hover:text-sky-400 truncate">
+                                                <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 group-hover:text-[#0b71ac] dark:group-hover:text-sky-400 truncate">
                                                     {item.label}
                                                 </div>
                                                 <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
@@ -393,7 +406,7 @@ export default function Dashboard({
                                                 <span className={`text-sm font-semibold tabular-nums ${item.tone}`}>
                                                     {item.count}
                                                 </span>
-                                                <RiArrowRightLine className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#026eff]" />
+                                                <RiArrowRightLine className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#0b71ac]" />
                                             </div>
                                         </Link>
                                     </li>
@@ -408,7 +421,7 @@ export default function Dashboard({
                                 </h2>
                                 <Link
                                     href={route('devices.index')}
-                                    className="text-xs font-medium text-[#026eff] dark:text-sky-400 hover:underline"
+                                    className="text-xs font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                                 >
                                     Catalog
                                 </Link>
@@ -447,7 +460,7 @@ export default function Dashboard({
                                     <li key={cat.key}>
                                         <Link
                                             href={route('devices.index', { device_type: cat.key })}
-                                            className="py-1.5 flex items-center justify-between hover:text-[#026eff] dark:hover:text-sky-400 transition"
+                                            className="py-1.5 flex items-center justify-between hover:text-[#0b71ac] dark:hover:text-sky-400 transition"
                                         >
                                             <span className="text-zinc-600 dark:text-zinc-300">{cat.label}</span>
                                             <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-100">

@@ -35,7 +35,7 @@ export default function ResizableTh({
             style={{ width: `${width}px`, minWidth: `${width}px` }}
             className={`py-2.5 px-4 relative select-none font-medium uppercase tracking-wider text-[11px] whitespace-nowrap text-zinc-500 dark:text-zinc-400 group ${
                 align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left'
-            } ${isResizing ? 'bg-[#026eff]/5 dark:bg-[#026eff]/15' : ''} ${className}`}
+            } ${isResizing ? 'bg-[#0e87cc]/5 dark:bg-[#0e87cc]/15' : ''} ${className}`}
         >
             <div
                 onClick={handleSortClick}
@@ -55,9 +55,9 @@ export default function ResizableTh({
                     <span className="inline-flex items-center shrink-0 transition-colors">
                         {isActiveSort ? (
                             sortDirection === 'desc' ? (
-                                <RiArrowDownLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                                <RiArrowDownLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                             ) : (
-                                <RiArrowUpLine className="w-3.5 h-3.5 text-[#026eff] dark:text-sky-400" />
+                                <RiArrowUpLine className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400" />
                             )
                         ) : (
                             <RiArrowUpDownLine className="w-3 h-3 text-zinc-400 dark:text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -78,13 +78,13 @@ export default function ResizableTh({
                     }}
                     title="Drag to resize column • Double-click to expand"
                     className={`absolute right-0 top-0 bottom-0 w-2.5 cursor-col-resize flex items-center justify-center transition-colors z-20 ${
-                        isResizing ? 'bg-[#026eff]/15' : 'hover:bg-[#026eff]/10'
+                        isResizing ? 'bg-[#0e87cc]/15' : 'hover:bg-[#0e87cc]/10'
                     }`}
                 >
                     <div
                         className={`w-px rounded-sm transition-all ${
                             isResizing
-                                ? 'bg-[#026eff] h-full'
+                                ? 'bg-[#0b71ac] h-full'
                                 : 'h-3.5 bg-zinc-200 dark:bg-zinc-700 opacity-0 group-hover:opacity-100 group-hover:bg-zinc-400 dark:group-hover:bg-zinc-500'
                         }`}
                     />

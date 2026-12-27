@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Support\CsvSanitizer;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -77,14 +78,14 @@ class AuditLogController extends Controller
             foreach ($logs as $log) {
                 fputcsv($handle, [
                     $log->created_at?->toIso8601String() ?? '',
-                    $this->sanitizeCsvCell($log->actor_name ?? 'System'),
-                    $this->sanitizeCsvCell($log->actor_role ?? ''),
-                    $this->sanitizeCsvCell($log->category),
-                    $this->sanitizeCsvCell($log->action),
-                    $this->sanitizeCsvCell($log->subject_type ?? ''),
-                    $this->sanitizeCsvCell($log->subject_label ?? ''),
-                    $this->sanitizeCsvCell($log->summary),
-                    $this->sanitizeCsvCell($log->ip_address ?? ''),
+                    CsvSanitizer::cell($log->actor_name ?? 'System'),
+                    CsvSanitizer::cell($log->actor_role ?? ''),
+                    CsvSanitizer::cell($log->category),
+                    CsvSanitizer::cell($log->action),
+                    CsvSanitizer::cell($log->subject_type ?? ''),
+                    CsvSanitizer::cell($log->subject_label ?? ''),
+                    CsvSanitizer::cell($log->summary),
+                    CsvSanitizer::cell($log->ip_address ?? ''),
                 ]);
             }
 
@@ -125,18 +126,5 @@ class AuditLogController extends Controller
         }
 
         return $query;
-    }
-
-    /**
-     * Neutralize spreadsheet formula prefixes in exported CSV cells.
-     */
-    private function sanitizeCsvCell(?string $value): string
-    {
-        $text = (string) ($value ?? '');
-        if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text)) {
-            return "'".$text;
-        }
-
-        return $text;
     }
 }

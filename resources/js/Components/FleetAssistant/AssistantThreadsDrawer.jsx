@@ -16,7 +16,7 @@ export default function AssistantThreadsDrawer({
                     <button
                         type="button"
                         onClick={onNewConversation}
-                        className="inline-flex items-center gap-1 text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                     >
                         <RiAddLine className="w-3.5 h-3.5" />
                         <span>New Thread</span>
@@ -34,7 +34,7 @@ export default function AssistantThreadsDrawer({
                             onClick={() => onSelectConversation(conv.id)}
                             className={`group flex items-center justify-between gap-2 px-2.5 py-2 rounded-md border cursor-pointer transition-colors ${
                                 activeConversationId === conv.id
-                                    ? 'border-[#026eff] bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100'
+                                    ? 'border-[#0e87cc] bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100'
                                     : 'border-zinc-200/80 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-700 dark:text-zinc-300'
                             }`}
                         >

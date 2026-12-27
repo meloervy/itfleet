@@ -55,7 +55,7 @@ const fitTextClass = (score) => {
         return 'text-emerald-700 dark:text-emerald-400';
     }
     if (s >= 0.65) {
-        return 'text-[#026eff] dark:text-sky-400';
+        return 'text-[#0b71ac] dark:text-sky-400';
     }
     return 'text-rose-700 dark:text-rose-400';
 };
@@ -73,8 +73,8 @@ const conditionConfig = {
         label: 'Good Condition',
         scoreText: '75% Health',
         barWidth: 'w-3/4',
-        barColor: 'bg-[#026eff]',
-        textColor: 'text-[#026eff] dark:text-sky-400',
+        barColor: 'bg-[#0b71ac]',
+        textColor: 'text-[#0b71ac] dark:text-sky-400',
         desc: 'Minor cosmetic signs of normal operational usage. Full hardware health.',
     },
     fair: {
@@ -111,8 +111,8 @@ const statusConfig = {
     },
     assigned: {
         label: 'Assigned to Custodian',
-        text: 'text-[#026eff] dark:text-sky-400',
-        dot: 'bg-[#026eff] dark:bg-sky-400',
+        text: 'text-[#0b71ac] dark:text-sky-400',
+        dot: 'bg-[#0b71ac] dark:bg-sky-400',
     },
     in_repair: {
         label: 'Under Servicing',
@@ -129,8 +129,8 @@ const statusConfig = {
 export default function DevicesShow({ device, asset_tco = null, employees = [], stockrooms = [], can_view_financials = true }) {
     const { auth } = usePage().props;
     const user = auth?.user;
-    const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
-    const canPerformMaintenance = ['admin', 'manager', 'technician'].includes(user?.role);
+    const isAdminOrManager = ['admin'].includes(user?.role);
+    const canPerformMaintenance = ['admin', 'technician'].includes(user?.role);
     const canViewFinancials = Boolean(can_view_financials) && user?.role !== 'technician';
     const isAssigned = device.status === 'assigned' || Boolean(device.active_assignment);
     const isCompute = ['laptop', 'desktop'].includes(device.device_type);
@@ -585,7 +585,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                         type="submit"
                                         form="edit-device-form"
                                         disabled={updateProcessing}
-                                        className="h-8 inline-flex items-center gap-1.5 px-3.5 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer"
+                                        className="h-8 inline-flex items-center gap-1.5 px-3.5 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer"
                                     >
                                         {updateProcessing ? (
                                             <>
@@ -618,7 +618,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                             <button
                                                 type="button"
                                                 onClick={() => setIsEditing(true)}
-                                                className="h-8 inline-flex items-center gap-1.5 px-3.5 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer"
+                                                className="h-8 inline-flex items-center gap-1.5 px-3.5 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer"
                                             >
                                                 <RiEditLine className="w-3.5 h-3.5" />
                                                 <span>Edit Asset</span>
@@ -702,7 +702,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                             onClick={() => setActiveTab(tab.key)}
                                             className={`pb-2.5 px-1 text-xs font-medium border-b-2 transition whitespace-nowrap cursor-pointer ${
                                                 isActive
-                                                    ? 'border-[#026eff] text-[#026eff] dark:text-sky-400'
+                                                    ? 'border-[#0e87cc] text-[#0b71ac] dark:text-sky-400'
                                                     : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                                             }`}
                                         >
@@ -749,7 +749,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                         <div className="bg-white dark:bg-zinc-900 rounded-md border border-zinc-200 dark:border-zinc-800 p-5">
                                             <div className="flex items-center justify-between pb-3.5 border-b border-zinc-100 dark:border-zinc-800 mb-4">
                                                 <div className="flex items-center gap-2">
-                                                    <RiShieldCheckLine className="w-4 h-4 text-[#026eff] dark:text-sky-400 shrink-0" />
+                                                    <RiShieldCheckLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                                                     <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                                         Warranty &amp; Vendor Support Coverage
                                                     </h2>
@@ -825,7 +825,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                             <button
                                                 type="button"
                                                 onClick={() => setShowMaintenanceModal(true)}
-                                                className="text-xs font-medium text-[#026eff] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                                className="text-xs font-medium text-[#0b71ac] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                                             >
                                                 <RiToolsLine className="w-3.5 h-3.5" />
                                                 <span>Log Servicing</span>
@@ -847,14 +847,14 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                                                 log.type === 'repair'
                                                                     ? 'text-rose-700 dark:text-rose-400'
                                                                     : log.type === 'upgrade'
-                                                                    ? 'text-[#026eff] dark:text-sky-400'
+                                                                    ? 'text-[#0b71ac] dark:text-sky-400'
                                                                     : 'text-emerald-700 dark:text-emerald-400'
                                                             }`}>
                                                                 <span className={`w-1.5 h-1.5 rounded-full ${
                                                                     log.type === 'repair'
                                                                         ? 'bg-rose-500'
                                                                         : log.type === 'upgrade'
-                                                                        ? 'bg-[#026eff]'
+                                                                        ? 'bg-[#0b71ac]'
                                                                         : 'bg-emerald-500'
                                                                 }`} />
                                                                 {log.type}
@@ -879,7 +879,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleOpenUpdateLog(log)}
-                                                                    className="text-[#026eff] dark:text-sky-400 font-medium hover:underline cursor-pointer"
+                                                                    className="text-[#0b71ac] dark:text-sky-400 font-medium hover:underline cursor-pointer"
                                                                 >
                                                                     Assess &amp; Close
                                                                 </button>
@@ -957,7 +957,7 @@ export default function DevicesShow({ device, asset_tco = null, employees = [], 
                                                             <div className="font-medium text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                                                                 <span className="capitalize font-mono text-[11px] text-zinc-500">{evt.from_stage}</span>
                                                                 <RiArrowRightLine className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                                                                <span className="capitalize font-mono text-[11px] font-semibold text-[#026eff] dark:text-sky-400">
+                                                                <span className="capitalize font-mono text-[11px] font-semibold text-[#0b71ac] dark:text-sky-400">
                                                                     {evt.to_stage}
                                                                 </span>
                                                             </div>

@@ -81,7 +81,7 @@ export default function GeminiDiagnosticModal({ show, result, onClose }) {
 
                     <div className="rounded-sm border border-zinc-200 dark:border-zinc-800 p-3.5 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
                         <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-900 dark:text-zinc-100 mb-1">
-                            <RiSparkling2Line className="w-3.5 h-3.5 text-[#026eff]" />
+                            <RiSparkling2Line className="w-3.5 h-3.5 text-[#0b71ac]" />
                             <span>Diagnostic Summary</span>
                         </div>
                         <p>{result.message}</p>

@@ -33,7 +33,7 @@ const CATEGORY_LABELS = {
 const TX_BADGES = {
     issue: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20',
     restock: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
-    return: 'bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border-[#026eff]/20',
+    return: 'bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 border-[#0e87cc]/20',
 };
 
 export default function ConsumablesIndex({
@@ -47,8 +47,8 @@ export default function ConsumablesIndex({
 }) {
     const { auth } = usePage().props;
     const role = auth?.user?.role;
-    const isAdminOrManager = ['admin', 'manager'].includes(role);
-    const canAdjust = ['admin', 'manager', 'technician'].includes(role);
+    const isAdminOrManager = ['admin'].includes(role);
+    const canAdjust = ['admin', 'technician'].includes(role);
     const canViewFinancials = !stats.financials_restricted;
 
     const [activeView, setActiveView] = useState('catalog');
@@ -220,7 +220,7 @@ export default function ConsumablesIndex({
                         <button
                             type="button"
                             onClick={openCreateModal}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition cursor-pointer self-start sm:self-auto"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer self-start sm:self-auto"
                         >
                             <RiAddLine className="w-4 h-4" />
                             <span>Add Consumable</span>
@@ -288,7 +288,7 @@ export default function ConsumablesIndex({
                         <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                             Issued (30d)
                         </div>
-                        <div className="mt-1.5 text-2xl font-semibold text-[#026eff] dark:text-sky-400 tabular-nums">
+                        <div className="mt-1.5 text-2xl font-semibold text-[#0b71ac] dark:text-sky-400 tabular-nums">
                             {stats.issued_30d ?? 0}
                         </div>
                         <div className="mt-1 text-[11px] text-zinc-400">Distributed to employees</div>
@@ -351,7 +351,7 @@ export default function ConsumablesIndex({
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         placeholder="Search SKU, item, brand..."
-                                        className="pl-8 pr-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-[#026eff] focus:ring-0 w-48"
+                                        className="pl-8 pr-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-[#0e87cc] focus:ring-0 w-48"
                                     />
                                 </form>
 
@@ -366,7 +366,7 @@ export default function ConsumablesIndex({
                                         setCategory(e.target.value);
                                         applyFilters({ category: e.target.value });
                                     }}
-                                    className="px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#026eff] focus:ring-0"
+                                    className="px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#0e87cc] focus:ring-0"
                                 >
                                     <option value="">All Categories</option>
                                     {categories.map((cat) => (
@@ -387,7 +387,7 @@ export default function ConsumablesIndex({
                                         setStockroomId(e.target.value);
                                         applyFilters({ stockroom_id: e.target.value });
                                     }}
-                                    className="px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#026eff] focus:ring-0"
+                                    className="px-2.5 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#0e87cc] focus:ring-0"
                                 >
                                     <option value="">All Stockrooms</option>
                                     {stockrooms.map((sr) => (
@@ -451,7 +451,7 @@ export default function ConsumablesIndex({
                                                         className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors"
                                                     >
                                                         <td className="py-3 px-4">
-                                                            <div className="font-mono text-[11px] font-semibold text-[#026eff] dark:text-sky-400">
+                                                            <div className="font-mono text-[11px] font-semibold text-[#0b71ac] dark:text-sky-400">
                                                                 {item.sku}
                                                             </div>
                                                             <div className="font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
@@ -531,7 +531,7 @@ export default function ConsumablesIndex({
                                                                             type="button"
                                                                             disabled={item.qty_on_hand === 0}
                                                                             onClick={() => openAdjustModal(item, 'issue')}
-                                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-[#026eff]/30 bg-[#026eff]/10 hover:bg-[#026eff]/20 text-[#026eff] dark:text-sky-400 text-[11px] font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm border border-[#0e87cc]/30 bg-[#0e87cc]/10 hover:bg-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-400 text-[11px] font-medium transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                                                             title="Issue to employee (-1 or bulk)"
                                                                         >
                                                                             <RiSubtractLine className="w-3 h-3" />
@@ -602,7 +602,7 @@ export default function ConsumablesIndex({
                                                     {formatDisplayDate(tx.created_at)}
                                                 </td>
                                                 <td className="py-3 px-4">
-                                                    <div className="font-mono text-[11px] font-semibold text-[#026eff] dark:text-sky-400">
+                                                    <div className="font-mono text-[11px] font-semibold text-[#0b71ac] dark:text-sky-400">
                                                         {tx.consumable?.sku || '—'}
                                                     </div>
                                                     <div className="font-medium text-zinc-900 dark:text-zinc-100">
@@ -866,7 +866,7 @@ export default function ConsumablesIndex({
                         <button
                             type="submit"
                             disabled={itemForm.processing}
-                            className="px-4 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                         >
                             {itemForm.processing ? 'Saving...' : editingItem ? 'Save Changes' : 'Add Consumable'}
                         </button>
@@ -985,7 +985,7 @@ export default function ConsumablesIndex({
                                     adjustForm.processing ||
                                     (adjustForm.data.type === 'issue' && !adjustForm.data.employee_id)
                                 }
-                                className="px-4 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                                className="px-4 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                             >
                                 {adjustForm.processing
                                     ? 'Updating...'

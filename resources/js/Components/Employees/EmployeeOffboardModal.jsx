@@ -69,7 +69,7 @@ export default function EmployeeOffboardModal({
                                                     {asg.device?.brand} {asg.device?.model}
                                                 </span>
                                                 <div className="flex items-center gap-2 shrink-0 text-[11px]">
-                                                    <span className="capitalize text-[#026eff] dark:text-sky-400">
+                                                    <span className="capitalize text-[#0b71ac] dark:text-sky-400">
                                                         {asg.device?.device_type}
                                                     </span>
                                                     <span className="font-mono text-zinc-500 dark:text-zinc-400">
@@ -93,7 +93,7 @@ export default function EmployeeOffboardModal({
                                                 key={licAsg.id}
                                                 className="inline-flex items-center gap-1 text-[11px] text-zinc-700 dark:text-zinc-300"
                                             >
-                                                <RiKey2Line className="w-3 h-3 text-[#026eff] dark:text-sky-400" />
+                                                <RiKey2Line className="w-3 h-3 text-[#0b71ac] dark:text-sky-400" />
                                                 <span>{licAsg.license?.name}</span>
                                             </span>
                                         ))}
@@ -177,7 +177,7 @@ export default function EmployeeOffboardModal({
                                 value={offboardForm.notes}
                                 onChange={(e) => setOffboardForm((prev) => ({ ...prev, notes: e.target.value }))}
                                 placeholder="Charger returned, SSD sanitized, accessories accounted for..."
-                                className="mt-1.5 block w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                                className="mt-1.5 block w-full rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                             />
                         </div>
 
@@ -272,13 +272,13 @@ export default function EmployeeOffboardModal({
                                                 </div>
                                             </div>
                                             <div className="flex items-center gap-2 shrink-0">
-                                                <span className="text-[#026eff] dark:text-sky-400 text-[11px] font-semibold tabular-nums">
+                                                <span className="text-[#0b71ac] dark:text-sky-400 text-[11px] font-semibold tabular-nums">
                                                     {Math.round(m.match_score * 100)}% fit
                                                 </span>
                                                 <Link
                                                     href={route('match.index', { employee_id: m.employee_id })}
                                                     onClick={onClose}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#026eff] hover:bg-[#0258d1] text-white text-[11px] font-medium transition"
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-white text-[11px] font-medium transition"
                                                 >
                                                     <RiSparkling2Line className="w-3 h-3" />
                                                     <span>Reassign</span>

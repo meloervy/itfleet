@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#026eff">
+        <meta name="theme-color" content="#0e87cc">
         <title>Offline - {{ config('app.name', 'ITFleet') }}</title>
         <style>
             :root { color-scheme: light dark; }
@@ -12,8 +12,8 @@
             .card { max-width: 420px; margin: 24px; padding: 28px; border: 1px solid #e4e4e7; border-radius: 6px; background: #fff; }
             h1 { font-size: 18px; margin: 0 0 8px; }
             p { font-size: 13px; line-height: 1.6; margin: 0 0 18px; color: #52525b; }
-            a, button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 6px; border: 1px solid #026eff; background: #026eff; color: #fff; text-decoration: none; cursor: pointer; display: inline-block; }
-            a.secondary { background: transparent; color: #026eff; margin-left: 8px; }
+            a, button { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 6px; border: 1px solid #0b71ac; background: #0b71ac; color: #fff; text-decoration: none; cursor: pointer; display: inline-block; }
+            a.secondary { background: transparent; color: #347519; border-color: #347519; margin-left: 8px; }
         </style>
     </head>
     <body>

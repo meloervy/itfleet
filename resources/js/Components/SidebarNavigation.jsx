@@ -11,7 +11,6 @@ import {
     RiDashboard3Line,
     RiExchangeBoxFill,
     RiExchangeBoxLine,
-    RiExpandRightLine,
     RiFileList3Fill,
     RiFileList3Line,
     RiFileTextFill,
@@ -284,19 +283,27 @@ function SidebarContent({
                     collapsed && !mobile ? 'justify-center px-2' : 'justify-between px-4'
                 }`}
             >
-                <Link
-                    href={isEmployee ? route('self-service.index') : route('dashboard')}
-                    prefetch
-                    onClick={mobile ? onCloseMobile : undefined}
-                    className="flex items-center min-w-0"
-                    title="ITFleet"
-                >
-                    {collapsed && !mobile ? (
-                        <ITFleetLogo variant="mark" size={22} />
-                    ) : (
+                {collapsed && !mobile ? (
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        title="Expand sidebar (Ctrl+B)"
+                        aria-label="Expand sidebar"
+                        className="p-1.5 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition cursor-pointer flex items-center justify-center"
+                    >
+                        <ITFleetLogo variant="mark" size={24} />
+                    </button>
+                ) : (
+                    <Link
+                        href={isEmployee ? route('self-service.index') : route('dashboard')}
+                        prefetch
+                        onClick={mobile ? onCloseMobile : undefined}
+                        className="flex items-center min-w-0"
+                        title="ITFleet"
+                    >
                         <ITFleetLogo variant="full" size={22} showBadge={false} textClassName="dark:text-white" />
-                    )}
-                </Link>
+                    </Link>
+                )}
 
                 {mobile ? (
                     <button
@@ -354,7 +361,7 @@ function SidebarContent({
                                                     : 'justify-between gap-2.5 px-2.5 py-1.5'
                                             } ${
                                                 item.active
-                                                    ? 'bg-zinc-100 dark:bg-zinc-800/90 text-zinc-950 dark:text-white font-medium'
+                                                    ? 'bg-[#0e87cc]/[0.08] dark:bg-[#0e87cc]/20 text-zinc-950 dark:text-white font-medium'
                                                     : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100/60 dark:hover:bg-zinc-900'
                                             }`}
                                         >
@@ -362,7 +369,7 @@ function SidebarContent({
                                                 <IconComponent
                                                     className={`w-[17px] h-[17px] shrink-0 ${
                                                         item.active
-                                                            ? 'text-[#026eff] dark:text-sky-400'
+                                                            ? 'text-[#0b71ac] dark:text-sky-400'
                                                             : 'text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'
                                                     }`}
                                                 />
@@ -388,20 +395,6 @@ function SidebarContent({
                     </div>
                 ))}
             </nav>
-
-            {collapsed && !mobile && (
-                <div className="border-t border-zinc-200 dark:border-zinc-800 p-2.5 shrink-0">
-                    <button
-                        type="button"
-                        onClick={onToggleCollapse}
-                        title="Expand sidebar (Ctrl+B)"
-                        aria-label="Expand sidebar"
-                        className="w-9 h-9 mx-auto rounded-md text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 flex items-center justify-center transition cursor-pointer"
-                    >
-                        <RiExpandRightLine className="w-4 h-4" />
-                    </button>
-                </div>
-            )}
         </div>
     );
 }

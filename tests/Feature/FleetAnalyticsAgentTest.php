@@ -34,7 +34,7 @@ class FleetAnalyticsAgentTest extends TestCase
         $agent = FleetAnalyticsAgent::make(
             user: $admin,
             pageContext: ['component' => 'Devices/Show', 'entity_type' => 'device', 'entity_id' => 7, 'entity_label' => 'LAP-007'],
-            activePresetLabel: 'Small — Manila Digital Studio'
+            activePresetLabel: 'Small — NorthPoint Capital Corp.'
         );
 
         $this->assertEquals([
@@ -107,7 +107,6 @@ class FleetAnalyticsAgentTest extends TestCase
         app(DemoPresetService::class)->applyPreset(DemoPresetService::PRESET_SMALL);
 
         $admin = User::where('email', 'admin@itfleet.local')->firstOrFail();
-        $manager = User::where('email', 'manager@itfleet.local')->firstOrFail();
         $viewer = User::where('email', 'auditor@itfleet.local')->firstOrFail();
         $tech = User::where('email', 'tech@itfleet.local')->firstOrFail();
 
@@ -117,7 +116,6 @@ class FleetAnalyticsAgentTest extends TestCase
         );
 
         $this->assertContains('inspect_fleet_financials', $toolNamesFor($admin));
-        $this->assertContains('inspect_fleet_financials', $toolNamesFor($manager));
         $this->assertContains('inspect_fleet_financials', $toolNamesFor($viewer));
         $this->assertNotContains('inspect_fleet_financials', $toolNamesFor($tech));
 

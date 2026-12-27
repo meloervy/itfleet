@@ -19,7 +19,7 @@ export default function BridgeSwapCascadeDiagram({ swap }) {
         <div className="rounded-sm bg-zinc-50/70 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                    <RiSwapLine className="w-3.5 h-3.5 text-[#0aceb3]" />
+                    <RiSwapLine className="w-3.5 h-3.5 text-[#347519] dark:text-[#78cf52]" />
                     <span>2-Step Internal Reallocation Cascade</span>
                 </div>
                 {swap.same_location && (
@@ -48,8 +48,8 @@ export default function BridgeSwapCascadeDiagram({ swap }) {
 
                 {/* Step 1 Arrow */}
                 <div className="md:col-span-1 flex md:flex-col items-center justify-center gap-1 text-zinc-400 dark:text-zinc-500 py-1">
-                    <RiArrowRightLine className="w-4 h-4 rotate-90 md:rotate-0 text-[#0aceb3]" />
-                    <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">
+                    <RiArrowRightLine className="w-4 h-4 rotate-90 md:rotate-0 text-[#347519] dark:text-[#78cf52]" />
+                    <span className="text-[10px] font-medium text-[#347519] dark:text-[#78cf52] tabular-nums whitespace-nowrap">
                         {donorFitPct}% fit
                     </span>
                 </div>
@@ -70,15 +70,15 @@ export default function BridgeSwapCascadeDiagram({ swap }) {
 
                 {/* Step 2 Arrow */}
                 <div className="md:col-span-1 flex md:flex-col items-center justify-center gap-1 text-zinc-400 dark:text-zinc-500 py-1">
-                    <RiArrowRightLine className="w-4 h-4 rotate-90 md:rotate-0 text-[#026eff]" />
-                    <span className="text-[10px] font-medium text-[#026eff] dark:text-sky-400 tabular-nums whitespace-nowrap">
+                    <RiArrowRightLine className="w-4 h-4 rotate-90 md:rotate-0 text-[#0b71ac]" />
+                    <span className="text-[10px] font-medium text-[#0b71ac] dark:text-sky-400 tabular-nums whitespace-nowrap">
                         {requesterFitPct}% fit
                     </span>
                 </div>
 
                 {/* Node 3: Freed Donor Workstation */}
-                <div className="md:col-span-3 rounded-sm bg-white dark:bg-zinc-900 border border-[#026eff]/40 p-3">
-                    <div className="flex items-center justify-between gap-1 text-[10px] font-medium uppercase tracking-wider text-[#026eff] dark:text-sky-400">
+                <div className="md:col-span-3 rounded-sm bg-white dark:bg-zinc-900 border border-[#0e87cc]/40 p-3">
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-medium uppercase tracking-wider text-[#0b71ac] dark:text-sky-400">
                         <span className="inline-flex items-center gap-1">
                             <RiComputerLine className="w-3 h-3" />
                             <span>Freed Unit</span>

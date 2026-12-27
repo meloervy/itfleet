@@ -5,7 +5,7 @@ import { RiCheckDoubleLine, RiNotification3Line } from 'react-icons/ri';
 const SEVERITY_DOT = {
     danger: 'bg-rose-500',
     warning: 'bg-amber-500',
-    info: 'bg-[#026eff] dark:bg-sky-400',
+    info: 'bg-[#0b71ac] dark:bg-sky-400',
     system: 'bg-zinc-400',
 };
 
@@ -122,14 +122,14 @@ export default function NotificationsDropdown({ notifications }) {
                 aria-expanded={open}
                 aria-haspopup="true"
                 title="Notifications"
-                className="relative p-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                className="relative h-8 w-8 inline-flex items-center justify-center rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
             >
                 <RiNotification3Line className="w-4 h-4" />
                 {unreadCount > 0 && (
                     <span
                         aria-hidden="true"
                         className={`absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full text-[9px] font-semibold text-white flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-zinc-950 ${
-                            hasUnreadDanger ? 'bg-rose-500' : 'bg-[#026eff]'
+                            hasUnreadDanger ? 'bg-rose-500' : 'bg-[#0b71ac]'
                         }`}
                     >
                         {unreadCount > 9 ? '9+' : unreadCount}
@@ -159,10 +159,15 @@ export default function NotificationsDropdown({ notifications }) {
                                 type="button"
                                 onClick={handleMarkAllRead}
                                 disabled={markingAll}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline disabled:opacity-50 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline disabled:opacity-50 cursor-pointer"
                             >
-                                <RiCheckDoubleLine className="w-3.5 h-3.5" />
-                                <span>{markingAll ? 'Marking...' : 'Mark all read'}</span>
+                                <RiCheckDoubleLine className="w-3.5 h-3.5 shrink-0" />
+                                <span className="btn-label-stack">
+                                    <span data-hidden={markingAll ? 'true' : undefined}>Mark all read</span>
+                                    <span data-hidden={markingAll ? undefined : 'true'} aria-hidden={!markingAll}>
+                                        Marking...
+                                    </span>
+                                </span>
                             </button>
                         )}
                     </div>

@@ -128,7 +128,7 @@ export default function DeviceImportCsvModal({ show, onClose }) {
 
                 <div className="p-3 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
                     <div className="font-medium text-zinc-800 dark:text-zinc-200">Required &amp; Optional Columns</div>
-                    <code className="block font-mono text-[11px] text-[#026eff] dark:text-sky-400 break-all">
+                    <code className="block font-mono text-[11px] text-[#0b71ac] dark:text-sky-400 break-all">
                         asset_tag, device_type, brand, model, serial_number, barcode, cpu, cpu_tier, ram_gb, storage_type, storage_gb, gpu_tier, year_acquired, purchase_cost, stockroom_code, warranty_expiry
                     </code>
                     <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -187,7 +187,7 @@ export default function DeviceImportCsvModal({ show, onClose }) {
                             <button
                                 type="button"
                                 onClick={() => downloadErrorsCsv(activeErrors)}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                             >
                                 <RiDownload2Line className="w-3.5 h-3.5" />
                                 <span>Download Error CSV</span>

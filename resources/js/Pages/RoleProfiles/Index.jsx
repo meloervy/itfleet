@@ -100,7 +100,7 @@ export default function RoleProfilesIndex({
 }) {
     const { auth } = usePage().props;
     const user = auth?.user;
-    const isAdminOrManager = ['admin', 'manager'].includes(user?.role);
+    const isAdminOrManager = ['admin'].includes(user?.role);
 
     const [searchQuery, setSearchQuery] = useState('');
     const [requirementFilter, setRequirementFilter] = useState('all'); // 'all' | 'gpu' | 'portable' | 'mismatched' | 'no_stock'
@@ -320,7 +320,7 @@ export default function RoleProfilesIndex({
                             <button
                                 type="button"
                                 onClick={openCreateModal}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer"
                             >
                                 <RiAddLine className="w-3.5 h-3.5" />
                                 <span>New Role Profile</span>
@@ -354,13 +354,13 @@ export default function RoleProfilesIndex({
                         <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                             {summary.covered_employees ?? 0} / {summary.total_employees ?? 0}
                         </span>
-                        <span className="text-xs font-medium text-[#026eff] dark:text-sky-400">
+                        <span className="text-xs font-medium text-[#0b71ac] dark:text-sky-400">
                             {summary.coverage_pct ?? 100}%
                         </span>
                     </div>
                     <div className="mt-2 w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 overflow-hidden">
                         <div
-                            className="bg-[#026eff] h-full transition-all duration-300"
+                            className="bg-[#0b71ac] h-full transition-all duration-300"
                             style={{ width: `${Math.min(100, summary.coverage_pct ?? 100)}%` }}
                         />
                     </div>
@@ -440,7 +440,7 @@ export default function RoleProfilesIndex({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search role name, workload description, CPU tier..."
-                            className="w-full pl-9 pr-8 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                            className="w-full pl-9 pr-8 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                         />
                         {searchQuery && (
                             <button
@@ -576,7 +576,7 @@ export default function RoleProfilesIndex({
                                 <button
                                     type="button"
                                     onClick={openCreateModal}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-white text-xs font-medium transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer"
                                 >
                                     <RiAddLine className="w-3.5 h-3.5" />
                                     <span>New Role Profile</span>
@@ -597,14 +597,14 @@ export default function RoleProfilesIndex({
                             <div>
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 truncate group-hover:text-[#026eff] dark:group-hover:text-sky-400 transition-colors">
+                                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 truncate group-hover:text-[#0b71ac] dark:group-hover:text-sky-400 transition-colors">
                                             {profile.name}
                                         </h3>
                                         <div className="mt-1 flex flex-wrap items-center gap-2">
                                             <Link
                                                 href={route('employees.index', { role_profile_id: profile.id })}
                                                 onClick={(e) => e.stopPropagation()}
-                                                className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-[#026eff] dark:hover:text-sky-400 tabular-nums transition"
+                                                className="inline-flex items-center gap-1 text-[11px] text-zinc-500 dark:text-zinc-400 hover:text-[#0b71ac] dark:hover:text-sky-400 tabular-nums transition"
                                             >
                                                 <RiGroupLine className="w-3 h-3" />
                                                 <span>{pluralize(profile.employees_count ?? 0, 'employee', 'employees')}</span>
@@ -675,8 +675,8 @@ export default function RoleProfilesIndex({
 
                                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                                     {profile.requires_gpu ? (
-                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[#026eff]/20 text-[11px] font-medium bg-[#026eff]/10 text-[#026eff] dark:text-sky-400">
-                                            <span className="w-1.5 h-1.5 rounded-sm bg-[#026eff] dark:bg-sky-400" />
+                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[#0e87cc]/20 text-[11px] font-medium bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400">
+                                            <span className="w-1.5 h-1.5 rounded-sm bg-[#0b71ac] dark:bg-sky-400" />
                                             GPU: {gpuTierLabels[profile.min_gpu_tier] || profile.min_gpu_tier}
                                         </span>
                                     ) : (
@@ -705,7 +705,7 @@ export default function RoleProfilesIndex({
                                         </span>
                                     )}
 
-                                    <span className="inline-flex items-center gap-1 font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-[#026eff] dark:group-hover:text-sky-400 transition">
+                                    <span className="inline-flex items-center gap-1 font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-[#0b71ac] dark:group-hover:text-sky-400 transition">
                                         <span>Inspect</span>
                                         <RiArrowRightUpLine className="w-3.5 h-3.5" />
                                     </span>
@@ -762,7 +762,7 @@ export default function RoleProfilesIndex({
                                         <td className="py-3.5 px-4 align-top">
                                             <div className="flex flex-wrap items-center gap-1.5">
                                                 {profile.requires_gpu ? (
-                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-sm border border-[#026eff]/20 text-[10px] font-medium bg-[#026eff]/10 text-[#026eff] dark:text-sky-400">
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-sm border border-[#0e87cc]/20 text-[10px] font-medium bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400">
                                                         GPU: {gpuTierLabels[profile.min_gpu_tier] || profile.min_gpu_tier}
                                                     </span>
                                                 ) : (
@@ -807,7 +807,7 @@ export default function RoleProfilesIndex({
                                                 <button
                                                     type="button"
                                                     onClick={() => setInspectProfileId(profile.id)}
-                                                    className="px-2.5 py-1 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#026eff] hover:text-[#026eff] dark:hover:text-sky-400 transition cursor-pointer"
+                                                    className="px-2.5 py-1 rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-200 hover:border-[#0e87cc] hover:text-[#0b71ac] dark:hover:text-sky-400 transition cursor-pointer"
                                                 >
                                                     Inspect
                                                 </button>
@@ -938,7 +938,7 @@ export default function RoleProfilesIndex({
                                 <span
                                     className={`px-2.5 py-1 rounded-sm border text-[11px] font-medium shrink-0 ${
                                         inspectProfile.requires_gpu
-                                            ? 'bg-[#026eff]/10 border-[#026eff]/20 text-[#026eff] dark:text-sky-400'
+                                            ? 'bg-[#0e87cc]/10 border-[#0e87cc]/20 text-[#0b71ac] dark:text-sky-400'
                                             : 'bg-zinc-100 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400'
                                     }`}
                                 >
@@ -956,7 +956,7 @@ export default function RoleProfilesIndex({
                                     </div>
                                     <Link
                                         href={route('employees.index', { role_profile_id: inspectProfile.id })}
-                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#026eff] dark:text-sky-400 hover:underline"
+                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                                     >
                                         <span>Open in Employees</span>
                                         <RiArrowRightUpLine className="w-3 h-3" />
@@ -990,7 +990,7 @@ export default function RoleProfilesIndex({
                                                             {member.device_id ? (
                                                                 <Link
                                                                     href={route('devices.show', member.device_id)}
-                                                                    className="hover:text-[#026eff] dark:hover:text-sky-400 transition inline-flex items-center gap-1.5"
+                                                                    className="hover:text-[#0b71ac] dark:hover:text-sky-400 transition inline-flex items-center gap-1.5"
                                                                 >
                                                                     <span className="font-mono text-zinc-700 dark:text-zinc-300">
                                                                         {member.asset_tag}
@@ -1055,7 +1055,7 @@ export default function RoleProfilesIndex({
                                                 <div className="min-w-0">
                                                     <Link
                                                         href={route('devices.show', unit.id)}
-                                                        className="text-xs font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#026eff] dark:hover:text-sky-400 inline-flex items-center gap-1.5"
+                                                        className="text-xs font-medium text-zinc-900 dark:text-zinc-100 hover:text-[#0b71ac] dark:hover:text-sky-400 inline-flex items-center gap-1.5"
                                                     >
                                                         <span className="font-mono text-[11px] text-zinc-600 dark:text-zinc-300">
                                                             {unit.asset_tag}
@@ -1088,7 +1088,7 @@ export default function RoleProfilesIndex({
                             {inspectProfile && (
                                 <Link
                                     href={route('employees.index', { role_profile_id: inspectProfile.id })}
-                                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-[#026eff] dark:hover:text-sky-400 transition"
+                                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-[#0b71ac] dark:hover:text-sky-400 transition"
                                 >
                                     <span>View Staff</span>
                                     <RiArrowRightUpLine className="w-3.5 h-3.5" />
@@ -1096,7 +1096,7 @@ export default function RoleProfilesIndex({
                             )}
                             <Link
                                 href={route('mismatches.index')}
-                                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-[#026eff] dark:hover:text-sky-400 transition"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-[#0b71ac] dark:hover:text-sky-400 transition"
                             >
                                 <span>Mismatch Audit</span>
                                 <RiArrowRightUpLine className="w-3.5 h-3.5" />
@@ -1212,7 +1212,7 @@ export default function RoleProfilesIndex({
                                             onClick={() => setData('min_ram_gb', preset)}
                                             className={`px-2 py-0.5 rounded-sm border text-[10px] font-medium tabular-nums transition cursor-pointer ${
                                                 Number(data.min_ram_gb) === preset
-                                                    ? 'border-[#026eff] bg-[#026eff]/10 text-[#026eff] dark:text-sky-400'
+                                                    ? 'border-[#0e87cc] bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400'
                                                     : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                                             }`}
                                         >
@@ -1242,7 +1242,7 @@ export default function RoleProfilesIndex({
                                             onClick={() => setData('min_storage_gb', preset.value)}
                                             className={`px-2 py-0.5 rounded-sm border text-[10px] font-medium tabular-nums transition cursor-pointer ${
                                                 Number(data.min_storage_gb) === preset.value
-                                                    ? 'border-[#026eff] bg-[#026eff]/10 text-[#026eff] dark:text-sky-400'
+                                                    ? 'border-[#0e87cc] bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400'
                                                     : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                                             }`}
                                         >
@@ -1324,7 +1324,7 @@ export default function RoleProfilesIndex({
                                 value={data.description}
                                 onChange={(e) => setData('description', e.target.value)}
                                 placeholder="Outline primary tools, IDEs, containers, or rendering workloads..."
-                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                                className="mt-1.5 block w-full rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 py-2 px-3 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                             />
                             <InputError message={errors.description} className="mt-1" />
                         </div>
@@ -1368,7 +1368,7 @@ export default function RoleProfilesIndex({
                                 </SecondaryButton>
                                 <Link
                                     href={route('employees.index', { role_profile_id: deleteTarget?.id })}
-                                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition"
+                                    className="inline-flex items-center gap-1 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition"
                                 >
                                     <span>Reassign Staff</span>
                                     <RiArrowRightUpLine className="w-3.5 h-3.5" />

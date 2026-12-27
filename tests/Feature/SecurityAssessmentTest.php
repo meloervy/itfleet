@@ -17,8 +17,6 @@ class SecurityAssessmentTest extends TestCase
 
     private User $admin;
 
-    private User $manager;
-
     private User $technician;
 
     private User $viewer;
@@ -27,7 +25,6 @@ class SecurityAssessmentTest extends TestCase
     {
         parent::setUp();
         $this->admin = User::factory()->admin()->create();
-        $this->manager = User::factory()->manager()->create();
         $this->technician = User::factory()->technician()->create();
         $this->viewer = User::factory()->viewer()->create();
     }
@@ -37,10 +34,6 @@ class SecurityAssessmentTest extends TestCase
         // Admin is authorized
         $adminRes = $this->actingAs($this->admin)->get('/devices/export/pdf');
         $adminRes->assertOk();
-
-        // Manager is authorized
-        $mgrRes = $this->actingAs($this->manager)->get('/devices/export/pdf');
-        $mgrRes->assertOk();
 
         // Viewer is forbidden
         $viewerRes = $this->actingAs($this->viewer)->get('/devices/export/pdf');

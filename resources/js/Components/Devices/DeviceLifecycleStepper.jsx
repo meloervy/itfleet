@@ -20,7 +20,7 @@ export default function DeviceLifecycleStepper({
                     <button
                         type="button"
                         onClick={onOpenTransition}
-                        className="text-xs font-medium text-[#026eff] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+                        className="text-xs font-medium text-[#0b71ac] dark:text-sky-400 hover:underline inline-flex items-center gap-1 cursor-pointer self-start sm:self-auto"
                     >
                         <span>Transition Phase</span>
                         <RiArrowRightLine className="w-3.5 h-3.5" />
@@ -38,7 +38,7 @@ export default function DeviceLifecycleStepper({
                             title={stage.desc}
                             className={`px-2.5 py-2 rounded-md border transition ${
                                 isCurrent
-                                    ? 'bg-[#026eff]/5 dark:bg-[#026eff]/10 border-[#026eff]/40'
+                                    ? 'bg-[#0e87cc]/5 dark:bg-[#0e87cc]/10 border-[#0e87cc]/40'
                                     : isPast
                                     ? 'bg-emerald-500/5 border-emerald-500/30'
                                     : 'bg-zinc-50/50 dark:bg-zinc-800/30 border-zinc-200 dark:border-zinc-800 opacity-60'
@@ -46,11 +46,11 @@ export default function DeviceLifecycleStepper({
                         >
                             <div className="flex items-center justify-between gap-2">
                                 <span className={`text-[10px] font-medium uppercase tracking-wider whitespace-nowrap truncate ${
-                                    isCurrent ? 'text-[#026eff] dark:text-sky-400' : isPast ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'
+                                    isCurrent ? 'text-[#0b71ac] dark:text-sky-400' : isPast ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500'
                                 }`}>
                                     0{idx + 1} &middot; {stage.label}
                                 </span>
-                                {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-[#026eff] dark:bg-sky-400 shrink-0" />}
+                                {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-[#0b71ac] dark:bg-sky-400 shrink-0" />}
                                 {isPast && <RiCheckLine className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />}
                             </div>
                         </div>

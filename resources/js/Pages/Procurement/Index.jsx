@@ -22,14 +22,14 @@ const PO_STATUS_META = {
     draft: { dot: 'bg-zinc-400', text: 'text-zinc-600 dark:text-zinc-300' },
     submitted: { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-400' },
     approved: { dot: 'bg-indigo-500', text: 'text-indigo-700 dark:text-indigo-400' },
-    ordered: { dot: 'bg-[#026eff] dark:bg-sky-400', text: 'text-[#026eff] dark:text-sky-400' },
+    ordered: { dot: 'bg-[#0b71ac] dark:bg-sky-400', text: 'text-[#0b71ac] dark:text-sky-400' },
     partially_received: { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-300' },
     received: { dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-400' },
     cancelled: { dot: 'bg-rose-500', text: 'text-rose-700 dark:text-rose-400' },
 };
 
 const VENDOR_STATUS_META = {
-    preferred: { dot: 'bg-[#026eff] dark:bg-sky-400', text: 'text-[#026eff] dark:text-sky-400' },
+    preferred: { dot: 'bg-[#0b71ac] dark:bg-sky-400', text: 'text-[#0b71ac] dark:text-sky-400' },
     active: { dot: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-400' },
     suspended: { dot: 'bg-amber-500', text: 'text-amber-700 dark:text-amber-400' },
     inactive: { dot: 'bg-zinc-400', text: 'text-zinc-500 dark:text-zinc-400' },
@@ -44,7 +44,7 @@ export default function ProcurementIndex({
     filters = {},
 }) {
     const { auth } = usePage().props;
-    const isAdminOrManager = ['admin', 'manager'].includes(auth?.user?.role);
+    const isAdminOrManager = ['admin'].includes(auth?.user?.role);
     const canViewFinancials = !stats.financials_restricted;
 
     const [activeTab, setActiveTab] = useState(filters.tab || 'orders');
@@ -290,7 +290,7 @@ export default function ProcurementIndex({
                                 type="button"
                                 onClick={() => setShowOrderModal(true)}
                                 disabled={vendor_options.length === 0}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer disabled:opacity-50"
                             >
                                 <RiAddLine className="w-3.5 h-3.5" />
                                 <span>New Purchase Order</span>
@@ -307,7 +307,7 @@ export default function ProcurementIndex({
                 <div className="bg-zinc-200 dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-800 grid grid-cols-2 lg:grid-cols-5 gap-px overflow-hidden">
                     <div className="p-4 bg-white dark:bg-zinc-900">
                         <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Open Orders</div>
-                        <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-[#026eff] dark:text-sky-400">
+                        <div className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-[#0b71ac] dark:text-sky-400">
                             {stats.open_orders ?? 0}
                         </div>
                     </div>
@@ -389,7 +389,7 @@ export default function ProcurementIndex({
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     placeholder={activeTab === 'orders' ? 'PO number, title, vendor...' : 'Vendor name, code, contact...'}
-                                    className="pl-8 pr-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 focus:border-[#026eff] focus:ring-0 w-52"
+                                    className="pl-8 pr-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 focus:border-[#0e87cc] focus:ring-0 w-52"
                                 />
                             </form>
 
@@ -401,7 +401,7 @@ export default function ProcurementIndex({
                                         setStatusFilter(e.target.value);
                                         applyFilters({ status: e.target.value });
                                     }}
-                                    className="px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#026eff] focus:ring-0"
+                                    className="px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#0e87cc] focus:ring-0"
                                 >
                                     <option value="">All Statuses</option>
                                     <option value="draft">Draft</option>
@@ -420,7 +420,7 @@ export default function ProcurementIndex({
                                         setStatusFilter(e.target.value);
                                         applyFilters({ status: e.target.value });
                                     }}
-                                    className="px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#026eff] focus:ring-0"
+                                    className="px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-700 dark:text-zinc-200 focus:border-[#0e87cc] focus:ring-0"
                                 >
                                     <option value="">All Statuses</option>
                                     <option value="preferred">Preferred</option>
@@ -458,7 +458,7 @@ export default function ProcurementIndex({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
-                                                                className="font-mono text-xs font-semibold text-[#026eff] dark:text-sky-400 hover:underline cursor-pointer"
+                                                                className="font-mono text-xs font-semibold text-[#0b71ac] dark:text-sky-400 hover:underline cursor-pointer"
                                                             >
                                                                 {order.po_number}
                                                             </button>
@@ -525,7 +525,7 @@ export default function ProcurementIndex({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => transitionOrderStatus(order.id, 'ordered')}
-                                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#026eff]/30 bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 text-xs font-medium hover:bg-[#026eff]/20 cursor-pointer"
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#0e87cc]/30 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 text-xs font-medium hover:bg-[#0e87cc]/20 cursor-pointer"
                                                             >
                                                                 <RiTruckLine className="w-3.5 h-3.5" />
                                                                 <span>Mark Ordered</span>
@@ -687,7 +687,7 @@ export default function ProcurementIndex({
                                                                     type="button"
                                                                     onClick={() => openEditVendor(vendor)}
                                                                     aria-label={`Edit vendor ${vendor.name}`}
-                                                                    className="p-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-[#026eff] hover:border-[#026eff] transition cursor-pointer"
+                                                                    className="p-1.5 rounded-md border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-[#0b71ac] hover:border-[#0e87cc] transition cursor-pointer"
                                                                     title="Edit vendor"
                                                                 >
                                                                     <RiEditLine className="w-3.5 h-3.5" />

@@ -40,7 +40,7 @@ export default function EmployeeImportCsvModal({
                 <div className="mt-4 space-y-4">
                     <div className="p-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
                         <div className="font-medium text-zinc-800 dark:text-zinc-200">Expected CSV Columns</div>
-                        <code className="block font-mono text-[11px] text-[#026eff] dark:text-sky-400">
+                        <code className="block font-mono text-[11px] text-[#0b71ac] dark:text-sky-400">
                             name, department, role_profile, notes
                         </code>
                         <p className="text-[11px] text-zinc-500 dark:text-zinc-400">

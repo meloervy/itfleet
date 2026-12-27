@@ -21,7 +21,7 @@ function renderInline(text, onNavigate) {
             return (
                 <code
                     key={idx}
-                    className="whitespace-nowrap px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[11px] font-mono text-[#026eff] dark:text-sky-400"
+                    className="whitespace-nowrap px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-[11px] font-mono text-[#0b71ac] dark:text-sky-400"
                 >
                     {part.slice(1, -1)}
                 </code>
@@ -39,7 +39,7 @@ function renderInline(text, onNavigate) {
                         key={idx}
                         href={href}
                         onClick={() => onNavigate?.()}
-                        className="font-medium text-[#026eff] dark:text-sky-400 underline underline-offset-2 hover:opacity-80"
+                        className="font-medium text-[#0b71ac] dark:text-sky-400 underline underline-offset-2 hover:opacity-80"
                     >
                         {label}
                     </Link>
@@ -53,7 +53,7 @@ function renderInline(text, onNavigate) {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-medium text-[#026eff] dark:text-sky-400 underline underline-offset-2 hover:opacity-80"
+                        className="font-medium text-[#0b71ac] dark:text-sky-400 underline underline-offset-2 hover:opacity-80"
                     >
                         {label}
                     </a>
@@ -274,7 +274,7 @@ export default function AssistantMarkdown({ content, onNavigate }) {
                         <ul key={bIdx} className="space-y-1 pl-1">
                             {block.items.map((item, itemIdx) => (
                                 <li key={itemIdx} className="flex items-start gap-2">
-                                    <span className="mt-2 w-1 h-1 rounded-full bg-[#026eff] dark:bg-sky-400 shrink-0" />
+                                    <span className="mt-2 w-1 h-1 rounded-full bg-[#0b71ac] dark:bg-sky-400 shrink-0" />
                                     <span className="flex-1">{renderInline(item, onNavigate)}</span>
                                 </li>
                             ))}
@@ -287,7 +287,7 @@ export default function AssistantMarkdown({ content, onNavigate }) {
                         <ol key={bIdx} className="space-y-1 pl-1">
                             {block.items.map((item, itemIdx) => (
                                 <li key={itemIdx} className="flex items-start gap-2">
-                                    <span className="font-mono text-[11px] font-medium text-[#026eff] dark:text-sky-400 shrink-0 tabular-nums mt-0.5">
+                                    <span className="font-mono text-[11px] font-medium text-[#0b71ac] dark:text-sky-400 shrink-0 tabular-nums mt-0.5">
                                         {itemIdx + 1}.
                                     </span>
                                     <span className="flex-1">{renderInline(item, onNavigate)}</span>

@@ -1,4 +1,4 @@
-import { RiArrowRightLine, RiDatabase2Line, RiSparklingLine } from 'react-icons/ri';
+import { RiArrowRightLine, RiDatabase2Line, RiRobot2Line } from 'react-icons/ri';
 
 export default function AssistantWelcome({
     metrics = null,
@@ -45,8 +45,8 @@ export default function AssistantWelcome({
         <div className="py-4 space-y-5">
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#026eff] dark:text-sky-400">
-                        <RiSparklingLine className="w-3.5 h-3.5" />
+                    <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0b71ac] dark:text-sky-400">
+                        <RiRobot2Line className="w-3.5 h-3.5" />
                         <span>Read-only ITAM Intelligence · A2UI</span>
                     </div>
                     {indexStats?.exists && (
@@ -54,7 +54,7 @@ export default function AssistantWelcome({
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-[10px] font-mono text-zinc-500 dark:text-zinc-400 tabular-nums"
                             title={`Indexed JSON file: ${indexStats.path}`}
                         >
-                            <RiDatabase2Line className="w-3 h-3 text-[#026eff] dark:text-sky-400 shrink-0" />
+                            <RiDatabase2Line className="w-3 h-3 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                             <span>
                                 Indexed JSON · {indexStats.devices_indexed} assets · {indexStats.size_kb} KB
                             </span>
@@ -92,12 +92,12 @@ export default function AssistantWelcome({
                             key={idx}
                             type="button"
                             onClick={() => onSelectPrompt(promptText)}
-                            className="group text-left p-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-[#026eff] dark:hover:border-sky-400 transition-colors flex items-start justify-between gap-2 cursor-pointer"
+                            className="group text-left p-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-[#0e87cc] dark:hover:border-sky-400 transition-colors flex items-start justify-between gap-2 cursor-pointer"
                         >
                             <span className="text-xs text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 leading-snug">
                                 {promptText}
                             </span>
-                            <RiArrowRightLine className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#026eff] dark:group-hover:text-sky-400 shrink-0 mt-0.5 transition-colors" />
+                            <RiArrowRightLine className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#0b71ac] dark:group-hover:text-sky-400 shrink-0 mt-0.5 transition-colors" />
                         </button>
                     ))}
                 </div>

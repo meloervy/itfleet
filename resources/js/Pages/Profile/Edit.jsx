@@ -76,7 +76,7 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
                                     <h2 className="text-base sm:text-lg font-semibold text-zinc-900 dark:text-zinc-50 tracking-tight truncate">
                                         {user.name}
                                     </h2>
-                                    <span className="px-2 py-0.5 rounded-sm border border-[#026eff]/20 text-[11px] font-medium bg-[#026eff]/10 text-[#026eff] dark:text-sky-400">
+                                    <span className="px-2 py-0.5 rounded-sm border border-[#0e87cc]/20 text-[11px] font-medium bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400">
                                         {user.role_title || (user.role ? user.role.toUpperCase() : 'IT Administrator')}
                                     </span>
                                 </div>
@@ -119,7 +119,7 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
                             <div>
                                 <span className="text-[11px] text-zinc-400 dark:text-zinc-500 block">Authority Tier</span>
                                 <span className="font-medium text-zinc-900 dark:text-zinc-100 mt-0.5 block">
-                                    {user.role === 'admin' ? 'Level 1 Superadmin' : user.role === 'manager' ? 'Level 2 Asset Mgr' : 'Level 3 Operator'}
+                                    {user.role === 'admin' ? 'Level 1 Superadmin' : 'Level 2 Operator'}
                                 </span>
                             </div>
                             <div className="h-7 w-px bg-zinc-200 dark:bg-zinc-800 hidden sm:block" />
@@ -214,7 +214,7 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
 
                                     <div className="space-y-3 text-xs text-zinc-600 dark:text-zinc-400">
                                         <div className="flex items-start gap-2.5">
-                                            <RiSparklingLine className="w-4 h-4 text-[#026eff] dark:text-sky-400 shrink-0 mt-0.5" />
+                                            <RiSparklingLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400 shrink-0 mt-0.5" />
                                             <div>
                                                 <span className="font-medium text-zinc-800 dark:text-zinc-200 block">AI Matching Pipeline</span>
                                                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Execute heuristic matching &amp; bridge swaps</span>
@@ -269,7 +269,7 @@ export default function Edit({ mustVerifyEmail, status, api_tokens = [], new_tok
                                         </div>
 
                                         <div className="flex items-start gap-2.5">
-                                            <RiLockLine className="w-4 h-4 text-[#026eff] dark:text-sky-400 shrink-0 mt-0.5" />
+                                            <RiLockLine className="w-4 h-4 text-[#0b71ac] dark:text-sky-400 shrink-0 mt-0.5" />
                                             <div>
                                                 <span className="font-medium text-zinc-800 dark:text-zinc-200 block">Dedicated Credentials</span>
                                                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400">Never share administrative passwords across personal services.</span>

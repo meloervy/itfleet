@@ -83,7 +83,7 @@ export default function DeviceHardwareOverviewCard({
                             <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                                 Processor (CPU)
                             </span>
-                            <span className="text-[10px] font-medium text-[#026eff] dark:text-sky-400 capitalize">
+                            <span className="text-[10px] font-medium text-[#0b71ac] dark:text-sky-400 capitalize">
                                 {device.cpu_tier || 'standard'} tier
                             </span>
                         </div>

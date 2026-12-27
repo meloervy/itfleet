@@ -30,7 +30,7 @@ export default function BridgeSwapModal({
             <div className="p-6">
                 <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-zinc-800">
                     <div>
-                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[#0aceb3]/25 text-[11px] font-medium bg-[#0aceb3]/10 text-teal-700 dark:text-[#0aceb3] mb-1.5">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border border-[#4fad27]/30 text-[11px] font-medium bg-[#4fad27]/10 text-[#347519] dark:text-[#78cf52] mb-1.5">
                             <RiSwapLine className="w-3 h-3" />
                             <span>Zero CapEx Internal Reallocation</span>
                         </div>
@@ -72,7 +72,7 @@ export default function BridgeSwapModal({
                     </div>
                     <div className="rounded-sm bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-800 p-3">
                         <div className="text-[10px] text-zinc-500 dark:text-zinc-400">Requester Fit</div>
-                        <div className="mt-1 text-sm font-semibold text-[#026eff] dark:text-sky-400 tabular-nums">
+                        <div className="mt-1 text-sm font-semibold text-[#0b71ac] dark:text-sky-400 tabular-nums">
                             {formatPct(swap.requester_score_on_donor_device)}%
                         </div>
                     </div>

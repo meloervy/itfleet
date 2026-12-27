@@ -1,3 +1,4 @@
+import { getLogoDimensions } from '@/lib/brandLogos';
 import { useEffect, useState } from 'react';
 
 const sizeClasses = {
@@ -17,6 +18,8 @@ export default function BrandLogo({
     alt,
     fallbackLabel,
     size = 'md',
+    width,
+    height,
     className = '',
 }) {
     const [failed, setFailed] = useState(false);
@@ -27,6 +30,9 @@ export default function BrandLogo({
 
     const imgSize = sizeClasses[size] || sizeClasses.md;
     const chipPadding = chipPaddingClasses[size] || chipPaddingClasses.md;
+    const intrinsic = getLogoDimensions(src);
+    const resolvedWidth = width ?? intrinsic?.width;
+    const resolvedHeight = height ?? intrinsic?.height;
 
     if (!src || failed) {
         return (
@@ -45,6 +51,8 @@ export default function BrandLogo({
             <img
                 src={src}
                 alt={alt || fallbackLabel || 'Logo'}
+                width={resolvedWidth}
+                height={resolvedHeight}
                 loading="lazy"
                 decoding="async"
                 onError={() => setFailed(true)}

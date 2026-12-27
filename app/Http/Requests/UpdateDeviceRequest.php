@@ -12,7 +12,7 @@ class UpdateDeviceRequest extends FormRequest
         $device = Device::find($this->route('id'));
 
         if (! $device) {
-            return $this->user()?->isAdmin() || $this->user()?->isManager();
+            return $this->user()?->isAdmin() ?? false;
         }
 
         return $this->user()?->can('update', $device) ?? false;

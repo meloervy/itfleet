@@ -2,27 +2,110 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Metric-matched fallback faces for Plus Jakarta Sans (measured in Chromium against Arial / Liberation Sans) */
+@font-face {
+    font-family: "Plus Jakarta Sans Fallback";
+    src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+    font-weight: 400;
+    font-style: normal;
+    size-adjust: 103.74%;
+    ascent-override: 100.25%;
+    descent-override: 21.21%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans Fallback";
+    src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+    font-weight: 500;
+    font-style: normal;
+    size-adjust: 104.86%;
+    ascent-override: 99.18%;
+    descent-override: 20.98%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans Fallback";
+    src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+    font-weight: 600;
+    font-style: normal;
+    size-adjust: 100.59%;
+    ascent-override: 103.39%;
+    descent-override: 21.87%;
+    line-gap-override: 0%;
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans Fallback";
+    src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+    font-weight: 700 800;
+    font-style: normal;
+    size-adjust: 101.61%;
+    ascent-override: 102.35%;
+    descent-override: 21.65%;
+    line-gap-override: 0%;
+}
+
 @theme {
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Plus Jakarta Sans Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --color-brand-blue: #0e87cc;
+    --color-brand-green: #4fad27;
+    --color-accent: #0b71ac;
+    --color-accent-hover: #095d8e;
+    --color-accent-active: #074b73;
+    --color-accent-dark: #4eb2ec;
+    --color-positive: #347519;
+    --color-positive-hover: #2a5e14;
+    --color-positive-dark: #78cf52;
     --color-spec-navy: #05183c;
-    --color-spec-blue: #026eff;
-    --color-spec-cyan: #0b79ff;
-    --color-spec-mint: #0aceb3;
+    --color-spec-blue: #0e87cc;
+    --color-spec-cyan: #0e87cc;
+    --color-spec-mint: #4fad27;
 }
 
 @layer base {
     html {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+        scroll-padding-block-start: 3.25rem;
+        scrollbar-gutter: stable;
     }
 
     body {
-        @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 selection:bg-[#026eff]/15 selection:text-[#026eff] dark:selection:bg-[#026eff]/30 dark:selection:text-sky-300;
+        @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 selection:bg-[#0e87cc]/15 selection:text-[#0b71ac] dark:selection:bg-[#0e87cc]/30 dark:selection:text-[#4eb2ec];
     }
 
     :focus-visible {
-        outline: 2px solid #026eff;
+        outline: 2px solid #0e87cc;
         outline-offset: 2px;
+    }
+}
+
+/* Widest-label stack so buttons never resize when switching between idle and pending/confirmed copy */
+.btn-label-stack {
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+}
+
+.btn-label-stack > * {
+    grid-area: 1 / 1;
+}
+
+.btn-label-stack > [data-hidden="true"] {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }
 

@@ -17,6 +17,10 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(
+        private readonly DemoPresetService $demoPresetService,
+    ) {}
+
     /**
      * The root template that is loaded on the first page visit.
      *
@@ -39,10 +43,27 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role?->value ?? $user->role,
+                    'role_title' => $user->role_title,
+                    'avatar' => $user->avatar,
+                    'avatar_url' => $user->avatar_url,
+                    'department' => $user->department,
+                    'region' => $user->region,
+                    'job_title' => $user->job_title,
+                    'phone' => $user->phone,
+                    'is_active' => (bool) $user->is_active,
+                    'email_verified_at' => $user->email_verified_at?->toIso8601String(),
+                    'created_at' => $user->created_at?->toIso8601String(),
+                ] : null,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
@@ -52,7 +73,7 @@ class HandleInertiaRequests extends Middleware
             'demo' => fn () => [
                 'enabled' => (bool) config('itam.demo_mode'),
                 'active_preset' => config('itam.demo_mode')
-                    ? app(DemoPresetService::class)->getActivePreset()
+                    ? $this->demoPresetService->getActivePreset()
                     : null,
                 'presets' => config('itam.demo_mode')
                     ? array_values(DemoPresetService::presets())

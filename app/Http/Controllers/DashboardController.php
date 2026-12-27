@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Services\ItamTrackingService;
 use App\Services\MatchingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,15 +18,24 @@ class DashboardController extends Controller
     {
         $canViewFinancials = $request->user()?->canViewFinancials() ?? false;
 
-        $totalDevices = Device::where('status', '!=', 'retired')->count();
-        $idleDevices = Device::where('status', 'available')->count();
-        $assignedDevices = Device::where('status', 'assigned')->count();
-        $inRepairDevices = Device::where('status', 'in_repair')->count();
-        $retiredDevices = Device::where('status', 'retired')->count();
+        $statusCounts = Device::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $idleDevices = (int) ($statusCounts['available'] ?? 0);
+        $assignedDevices = (int) ($statusCounts['assigned'] ?? 0);
+        $inRepairDevices = (int) ($statusCounts['in_repair'] ?? 0);
+        $retiredDevices = (int) ($statusCounts['retired'] ?? 0);
+        $totalDevices = max(0, (int) $statusCounts->sum() - $retiredDevices);
 
         $utilizationRate = $totalDevices > 0 ? round(($assignedDevices / $totalDevices) * 100, 1) : 0;
 
-        $mismatches = $matchingService->detectMismatches();
+        $mismatches = Cache::remember(
+            'itfleet:itam:mismatches',
+            60,
+            fn (): array => $matchingService->detectMismatches()
+        );
         $mismatchCount = count($mismatches);
 
         $properlyAssignedCount = max(0, $assignedDevices - count(array_filter($mismatches, fn (array $m): bool => $m['classification'] === 'under-provisioned')));
@@ -85,15 +95,6 @@ class DashboardController extends Controller
             'mismatches' => array_slice($mismatches, 0, 3),
             'recent_assignments' => $recentAssignments,
             'available_fleet' => $availableFleet,
-            'itam' => [
-                'financials' => $itamFinancials,
-                'warranties' => $itamWarranties,
-                'maintenance' => $itamMaintenance,
-                'redundancy' => $itamRedundancy,
-                'fleet_risk' => $itamFleetRisk,
-                'categories' => $itamCategories,
-                'software_licenses' => $itamLicenses,
-            ],
         ]);
     }
 }

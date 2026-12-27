@@ -17,14 +17,12 @@ import {
 
 const ROLE_STYLES = {
     admin: 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
-    manager: 'bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border-[#026eff]/25',
     technician: 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25',
     viewer: 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-300 dark:border-zinc-700',
 };
 
 const ROLE_LABELS = {
     admin: 'IT Administrator',
-    manager: 'IT Asset Manager',
     technician: 'Hardware Technician',
     viewer: 'IT Auditor',
 };
@@ -47,7 +45,7 @@ export default function AdminUsersIndex({
     const form = useForm({
         name: '',
         email: '',
-        role: 'manager',
+        role: 'technician',
         department: '',
         job_title: '',
         phone: '',
@@ -74,7 +72,7 @@ export default function AdminUsersIndex({
         form.setData({
             name: '',
             email: '',
-            role: 'manager',
+            role: 'technician',
             department: '',
             job_title: '',
             phone: '',
@@ -141,7 +139,7 @@ export default function AdminUsersIndex({
                     <button
                         type="button"
                         onClick={openCreateModal}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer shrink-0"
                     >
                         <RiAddLine className="w-3.5 h-3.5" />
                         <span>Provision Staff User</span>
@@ -196,7 +194,7 @@ export default function AdminUsersIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Search name, email, department..."
-                                className="w-full pl-8 pr-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 focus:border-[#026eff] focus:ring-0"
+                                className="w-full pl-8 pr-3 py-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100 focus:border-[#0e87cc] focus:ring-0"
                             />
                         </form>
 
@@ -211,7 +209,6 @@ export default function AdminUsersIndex({
                             >
                                 <option value="">All Roles</option>
                                 <option value="admin">IT Administrator</option>
-                                <option value="manager">IT Asset Manager</option>
                                 <option value="technician">Hardware Technician</option>
                                 <option value="viewer">IT Auditor</option>
                             </select>
@@ -263,7 +260,7 @@ export default function AdminUsersIndex({
                                                         <div className="flex items-center gap-1.5 font-semibold text-zinc-900 dark:text-zinc-100">
                                                             <span className="truncate">{u.name}</span>
                                                             {isSelf && (
-                                                                <span className="px-1.5 py-0.2 rounded-sm bg-[#026eff]/10 text-[#026eff] dark:text-sky-400 border border-[#026eff]/20 text-[10px] font-medium">
+                                                                <span className="px-1.5 py-0.2 rounded-sm bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 border border-[#0e87cc]/20 text-[10px] font-medium">
                                                                     You
                                                                 </span>
                                                             )}
@@ -310,7 +307,7 @@ export default function AdminUsersIndex({
                                                     <button
                                                         type="button"
                                                         onClick={() => openEditModal(u)}
-                                                        className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-[#026eff] hover:border-[#026eff] transition cursor-pointer"
+                                                        className="p-1.5 rounded-sm border border-zinc-200 dark:border-zinc-700 text-zinc-500 hover:text-[#0b71ac] hover:border-[#0e87cc] transition cursor-pointer"
                                                         title="Edit user & role"
                                                     >
                                                         <RiEditLine className="w-3.5 h-3.5" />
@@ -351,7 +348,7 @@ export default function AdminUsersIndex({
                 <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 overflow-hidden">
                     <div className="px-5 py-3.5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <RiShieldKeyholeLine className="w-4 h-4 text-[#026eff]" />
+                            <RiShieldKeyholeLine className="w-4 h-4 text-[#0b71ac]" />
                             <div>
                                 <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                     Enterprise RBAC Permission Matrix
@@ -369,7 +366,6 @@ export default function AdminUsersIndex({
                                 <tr>
                                     <th className="py-2.5 px-5">System Capability</th>
                                     <th className="py-2.5 px-4 text-center">IT Admin</th>
-                                    <th className="py-2.5 px-4 text-center">Asset Manager</th>
                                     <th className="py-2.5 px-4 text-center">Technician</th>
                                     <th className="py-2.5 px-4 text-center">IT Auditor</th>
                                 </tr>
@@ -380,7 +376,7 @@ export default function AdminUsersIndex({
                                         <td className="py-2.5 px-5 font-medium text-zinc-800 dark:text-zinc-200">
                                             {row.capability}
                                         </td>
-                                        {['admin', 'manager', 'technician', 'viewer'].map((roleKey) => (
+                                        {['admin', 'technician', 'viewer'].map((roleKey) => (
                                             <td key={roleKey} className="py-2.5 px-4 text-center">
                                                 {row[roleKey] ? (
                                                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-sm bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
@@ -454,7 +450,6 @@ export default function AdminUsersIndex({
                                 className="w-full rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs py-2 px-2.5"
                             >
                                 <option value="admin">IT Administrator (Full Access)</option>
-                                <option value="manager">IT Asset Manager (Operations &amp; Procurement)</option>
                                 <option value="technician">Hardware Technician (Maintenance Only)</option>
                                 <option value="viewer">IT Auditor (Read-Only &amp; Compliance)</option>
                             </select>
@@ -538,7 +533,7 @@ export default function AdminUsersIndex({
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="px-4 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                            className="px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                         >
                             {form.processing ? 'Saving...' : editingUser ? 'Save Changes' : 'Create User'}
                         </button>

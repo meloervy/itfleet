@@ -29,7 +29,7 @@ const formatPct = (val) => {
 
 export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
     const { auth } = usePage().props;
-    const isAdminOrManager = ['admin', 'manager'].includes(auth?.user?.role);
+    const isAdminOrManager = ['admin'].includes(auth?.user?.role);
     const thresholdPct = formatPct(threshold);
     const [filterType, setFilterType] = useState('all'); // 'all' | 'under-provisioned' | 'over-provisioned'
     const [search, setSearch] = useState('');
@@ -89,7 +89,7 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                         {isAdminOrManager && (
                             <Link
                                 href={route('match.index')}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-xs font-medium text-white transition"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition"
                             >
                                 <RiSparkling2Line className="w-3.5 h-3.5" />
                                 <span>Open Match Engine</span>
@@ -183,7 +183,7 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search employee, department, device model, asset tag..."
-                        className="w-full pl-9 pr-8 py-1.5 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#026eff] focus:ring-0"
+                        className="w-full pl-9 pr-8 py-1.5 text-xs rounded-sm border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-[#0e87cc] focus:ring-0"
                     />
                     {search && (
                         <button
@@ -310,7 +310,7 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                                         {isAdminOrManager && (
                                             <Link
                                                 href={route('match.index', { employee_id: employee?.id })}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#026eff] bg-[#026eff] hover:bg-[#0258d1] text-[11px] font-medium text-white transition"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-[11px] font-medium text-white transition"
                                             >
                                                 <RiSparkling2Line className="w-3.5 h-3.5" />
                                                 <span>Re-match</span>
@@ -328,7 +328,7 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                                             </span>
                                             <Link
                                                 href={route('devices.show', device?.id)}
-                                                className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-600 dark:text-zinc-300 hover:text-[#026eff] dark:hover:text-sky-400 transition tabular-nums"
+                                                className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-600 dark:text-zinc-300 hover:text-[#0b71ac] dark:hover:text-sky-400 transition tabular-nums"
                                             >
                                                 <span>{device?.asset_tag}</span>
                                                 <RiArrowRightUpLine className="w-3 h-3" />

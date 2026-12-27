@@ -118,7 +118,7 @@ class SelfServiceController extends Controller
 
         $recipients = User::query()
             ->where('is_active', true)
-            ->whereIn('role', [UserRole::Admin->value, UserRole::Manager->value])
+            ->where('role', UserRole::Admin->value)
             ->get();
 
         if ($recipients->isNotEmpty()) {

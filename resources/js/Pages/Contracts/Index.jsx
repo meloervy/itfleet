@@ -35,7 +35,7 @@ function formatDate(value) {
 
 export default function ContractsIndex({ contracts, vendors = [], owners = [], stats = {}, filters = {} }) {
     const { auth } = usePage().props;
-    const isAdminOrManager = ['admin', 'manager'].includes(auth?.user?.role);
+    const isAdminOrManager = ['admin'].includes(auth?.user?.role);
 
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
@@ -189,7 +189,7 @@ export default function ContractsIndex({ contracts, vendors = [], owners = [], s
                         <button
                             type="button"
                             onClick={openCreate}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#026eff] hover:bg-[#025ce0] text-white text-xs font-medium cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium cursor-pointer"
                         >
                             <RiAddLine className="w-3.5 h-3.5" />
                             <span>New Contract</span>
@@ -415,7 +415,7 @@ export default function ContractsIndex({ contracts, vendors = [], owners = [], s
                                     type="checkbox"
                                     checked={form.data.auto_renew}
                                     onChange={(e) => form.setData('auto_renew', e.target.checked)}
-                                    className="rounded-sm border-zinc-300 text-[#026eff]"
+                                    className="rounded-sm border-zinc-300 text-[#0b71ac]"
                                 />
                                 <span>Auto-renews unless cancelled within notice window</span>
                             </label>
@@ -432,7 +432,7 @@ export default function ContractsIndex({ contracts, vendors = [], owners = [], s
                         <button
                             type="submit"
                             disabled={form.processing}
-                            className="px-3 py-1.5 rounded-sm bg-[#026eff] text-white text-xs font-medium cursor-pointer"
+                            className="px-3 py-1.5 rounded-sm bg-[#0b71ac] text-white text-xs font-medium cursor-pointer"
                         >
                             {editing ? 'Save Contract' : 'Create Contract'}
                         </button>

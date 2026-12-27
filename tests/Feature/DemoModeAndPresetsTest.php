@@ -47,7 +47,7 @@ class DemoModeAndPresetsTest extends TestCase
             ->where('showDemoLogin', true)
             ->where('demo.enabled', true)
             ->where('demo.active_preset', DemoPresetService::PRESET_SMALL)
-            ->has('demo.presets', 3)
+            ->has('demo.presets', 2)
         );
     }
 
@@ -113,17 +113,16 @@ class DemoModeAndPresetsTest extends TestCase
         $this->assertEquals(UserRole::Technician, auth()->user()->role);
         $this->get('/devices/create')->assertForbidden();
 
-        // Switch to manager and back to admin
-        $this->post(route('demo.switch-role'), ['role' => 'manager'])->assertRedirect();
-        $this->assertEquals('manager@itfleet.local', auth()->user()->email);
-        $this->get('/devices/create')->assertOk();
+        // Manager role is removed and rejected
+        $this->post(route('demo.switch-role'), ['role' => 'manager'])->assertSessionHasErrors('role');
 
+        // Back to admin
         $this->post(route('demo.switch-role'), ['role' => 'admin'])->assertRedirect();
         $this->assertEquals('admin@itfleet.local', auth()->user()->email);
         $this->get('/devices/create')->assertOk();
     }
 
-    public function test_demo_preset_switcher_populates_small_medium_and_large_scales_deterministically(): void
+    public function test_demo_preset_switcher_populates_small_and_medium_scales_and_rejects_large(): void
     {
         config()->set('itam.demo_mode', true);
         app(DemoPresetService::class)->ensureDemoUsers();
@@ -159,24 +158,17 @@ class DemoModeAndPresetsTest extends TestCase
         $this->assertCount(10, $matching->detectMismatches());
         $this->assertDatabaseHas('app_settings', ['key' => 'active_demo_preset', 'value' => DemoPresetService::PRESET_MEDIUM]);
 
-        // 3. Large preset
+        // 3. Large preset is no longer available
         $this->actingAs($admin)
-            ->post(route('demo.switch-preset'), ['preset' => DemoPresetService::PRESET_LARGE])
-            ->assertRedirect(route('dashboard'));
+            ->post(route('demo.switch-preset'), ['preset' => 'large'])
+            ->assertSessionHasErrors('preset');
 
-        $this->assertEquals(450, Device::count());
-        $this->assertEquals(250, Device::compute()->count());
-        $this->assertEquals(200, Employee::count());
-        $this->assertEquals(25, SoftwareLicense::count());
-        $this->assertCount(22, $matching->detectMismatches());
-        $this->assertDatabaseHas('app_settings', ['key' => 'active_demo_preset', 'value' => DemoPresetService::PRESET_LARGE]);
-
-        // Shared Inertia demo prop reflects currently active preset
+        // Shared Inertia demo prop reflects currently active preset and only two options
         $dashboard = $this->actingAs($admin)->get(route('dashboard'));
         $dashboard->assertInertia(fn ($page) => $page
             ->where('demo.enabled', true)
-            ->where('demo.active_preset', DemoPresetService::PRESET_LARGE)
-            ->has('demo.presets', 3)
+            ->where('demo.active_preset', DemoPresetService::PRESET_MEDIUM)
+            ->has('demo.presets', 2)
         );
     }
 
