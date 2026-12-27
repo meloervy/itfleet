@@ -49,10 +49,10 @@ export default forwardRef(function FloatingInput(
             />
             <label
                 htmlFor={id}
-                className={`pointer-events-none absolute left-2.5 top-1/2 origin-left px-1 bg-white dark:bg-zinc-900 text-sm leading-none transition-[transform,color] duration-150 ease-out ${
+                className={`pointer-events-none absolute left-2.5 top-0 origin-left px-1 bg-white dark:bg-zinc-900 text-sm font-medium leading-none transition-[translate,scale,color] duration-150 ease-out ${
                     hasValue
-                        ? '-translate-y-[1.95rem] scale-[0.785] font-medium'
-                        : '-translate-y-1/2 scale-100 peer-focus:-translate-y-[1.95rem] peer-focus:scale-[0.785] peer-focus:font-medium peer-[:not(:placeholder-shown)]:-translate-y-[1.95rem] peer-[:not(:placeholder-shown)]:scale-[0.785] peer-[:not(:placeholder-shown)]:font-medium peer-[:-webkit-autofill]:-translate-y-[1.95rem] peer-[:-webkit-autofill]:scale-[0.785] peer-[:-webkit-autofill]:font-medium'
+                        ? '-translate-y-1/2 scale-[0.785]'
+                        : 'translate-y-[1.125rem] sm:translate-y-[1rem] scale-100 peer-focus:-translate-y-1/2 peer-focus:scale-[0.785] peer-[:not(:placeholder-shown)]:-translate-y-1/2 peer-[:not(:placeholder-shown)]:scale-[0.785] peer-[:-webkit-autofill]:-translate-y-1/2 peer-[:-webkit-autofill]:scale-[0.785]'
                 } ${
                     error
                         ? 'text-rose-600 dark:text-rose-400'

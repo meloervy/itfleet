@@ -72,7 +72,7 @@ export default function UpdateProfileInformation({
                             autoComplete="name"
                             placeholder="Enter full name"
                         />
-                        <InputError className="mt-1" message={errors.name} />
+                        <InputError className="mt-1" message={errors.name} reserveSpace />
                     </div>
 
                     <div className="space-y-1.5">
@@ -87,7 +87,7 @@ export default function UpdateProfileInformation({
                             autoComplete="username"
                             placeholder="name@company.com"
                         />
-                        <InputError className="mt-1" message={errors.email} />
+                        <InputError className="mt-1" message={errors.email} reserveSpace />
                     </div>
                 </div>
 
@@ -118,7 +118,7 @@ export default function UpdateProfileInformation({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-h-5">
                         <Transition
                             show={recentlySuccessful}
                             enter="transition ease-out duration-200"

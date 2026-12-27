@@ -32,7 +32,7 @@ export default function ConfirmPassword() {
                 </p>
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-2">
                 <div>
                     <InputLabel htmlFor="password" value="Password" />
 
@@ -46,7 +46,7 @@ export default function ConfirmPassword() {
                         onChange={(e) => setData('password', e.target.value)}
                     />
 
-                    <InputError message={errors.password} className="mt-1" />
+                    <InputError message={errors.password} reserveSpace className="mt-1" />
                 </div>
 
                 <div className="pt-2 flex items-center justify-end">

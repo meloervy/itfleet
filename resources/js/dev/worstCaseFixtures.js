@@ -494,7 +494,10 @@ export function applyWorstCaseProps(component, rawProps, mode) {
         return rawProps;
     }
 
-    const props = transformSharedShell(rawProps, mode);
+    const props = {
+        ...transformSharedShell(rawProps, mode),
+        __breakUiMode: mode,
+    };
 
     if (component === 'Dashboard/Index') {
         if (mode === 'empty') {

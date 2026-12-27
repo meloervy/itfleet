@@ -227,7 +227,7 @@ export default function Dashboard({
 
                         <div className="overflow-x-auto">
                             {activeTab === 'assignments' ? (
-                                <table className="w-full min-w-[600px] table-fixed text-left text-xs">
+                                <table key="recent-assignments-table" className="w-full min-w-[600px] table-fixed text-left text-xs">
                                     <colgroup>
                                         <col className="w-[30%]" />
                                         <col className="w-[24%]" />
@@ -258,7 +258,8 @@ export default function Dashboard({
                                                         {asg.device ? (
                                                             <Link
                                                                 href={route('devices.show', asg.device.id)}
-                                                                className="font-mono font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
+                                                                title={asg.device.asset_tag}
+                                                                className="block truncate font-mono font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                                                             >
                                                                 {asg.device.asset_tag}
                                                             </Link>
@@ -308,7 +309,7 @@ export default function Dashboard({
                                     </tbody>
                                 </table>
                             ) : (
-                                <table className="w-full min-w-[600px] table-fixed text-left text-xs">
+                                <table key="available-fleet-table" className="w-full min-w-[600px] table-fixed text-left text-xs">
                                     <colgroup>
                                         <col className="w-[34%]" />
                                         <col className="w-[14%]" />
@@ -346,7 +347,8 @@ export default function Dashboard({
                                                             <div className="min-w-0">
                                                                 <Link
                                                                     href={route('devices.show', device.id)}
-                                                                    className="font-mono font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
+                                                                    title={device.asset_tag}
+                                                                    className="block truncate font-mono font-medium text-[#0b71ac] dark:text-sky-400 hover:underline"
                                                                 >
                                                                     {device.asset_tag}
                                                                 </Link>

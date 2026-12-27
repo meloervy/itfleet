@@ -2,44 +2,151 @@ import { router } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { applyWorstCaseProps, BREAK_UI_MODES } from './worstCaseFixtures';
 
+function readModeFromSearch(search) {
+    const param = new URLSearchParams(search || '').get('data');
+    return BREAK_UI_MODES.some((m) => m.key === param) ? param : 'demo';
+}
+
 function readModeFromUrl() {
     if (typeof window === 'undefined') {
         return 'demo';
     }
-    const param = new URLSearchParams(window.location.search).get('data');
-    return BREAK_UI_MODES.some((m) => m.key === param) ? param : 'demo';
+    return readModeFromSearch(window.location.search);
 }
 
-function writeModeToUrl(mode) {
+function readRtlFromUrl() {
     if (typeof window === 'undefined') {
-        return;
+        return false;
     }
-    const url = new URL(window.location.href);
-    if (mode === 'demo') {
+    return new URLSearchParams(window.location.search).get('dir') === 'rtl';
+}
+
+function buildRelativeUrl(rawUrl, mode, rtl) {
+    const url = new URL(rawUrl, window.location.origin);
+    if (!mode || mode === 'demo') {
         url.searchParams.delete('data');
     } else {
         url.searchParams.set('data', mode);
     }
-    window.history.replaceState(window.history.state, '', url.toString());
+    if (rtl) {
+        url.searchParams.set('dir', 'rtl');
+    } else {
+        url.searchParams.delete('dir');
+    }
+    return `${url.pathname}${url.search}${url.hash}`;
+}
+
+function getPathname(rawUrl) {
+    return new URL(rawUrl, window.location.origin).pathname;
 }
 
 /**
- * Dev-only wrapper around Inertia's <App /> that swaps fixtures at the page-props boundary
- * via ?data=demo|worst|empty|one|huge and renders a neutral bottom-center segmented toggle.
+ * Dev-only wrapper around Inertia's <App /> that swaps fixtures at the Inertia page-props
+ * boundary via router.replace() (without ever remounting <App />), preserves ?data= and ?dir=
+ * across SPA navigations and reloads, and renders a neutral bottom-center segmented toggle.
  */
 export default function BreakUiDevRoot({ App, appProps }) {
     const [mode, setMode] = useState(() => readModeFromUrl());
-    const [rtl, setRtl] = useState(false);
-    const livePageRef = useRef(appProps.initialPage);
-    const [pageVersion, setPageVersion] = useState(0);
+    const [rtl, setRtl] = useState(() => readRtlFromUrl());
+
+    const modeRef = useRef(mode);
+    const rtlRef = useRef(rtl);
+    const syntheticSwapsRef = useRef(0);
+    const realPagesByPathRef = useRef(null);
+
+    if (realPagesByPathRef.current === null) {
+        const map = new Map();
+        const initialPath = getPathname(appProps.initialPage.url || window.location.href);
+        map.set(initialPath, appProps.initialPage);
+        realPagesByPathRef.current = map;
+    }
+
+    const initialAppProps = useMemo(() => {
+        const initialMode = readModeFromUrl();
+        if (initialMode === 'demo') {
+            return appProps;
+        }
+        return {
+            ...appProps,
+            initialPage: {
+                ...appProps.initialPage,
+                props: applyWorstCaseProps(
+                    appProps.initialPage.component,
+                    appProps.initialPage.props,
+                    initialMode,
+                ),
+            },
+        };
+    }, [appProps]);
+
+    const applyModeToRouter = (targetMode, targetRtl, basePage) => {
+        const nextUrl = buildRelativeUrl(basePage.url || window.location.href, targetMode, targetRtl);
+        const nextProps =
+            targetMode === 'demo'
+                ? basePage.props
+                : applyWorstCaseProps(basePage.component, basePage.props, targetMode);
+
+        syntheticSwapsRef.current += 1;
+        router.replace({
+            url: nextUrl,
+            props: nextProps,
+            preserveScroll: true,
+            preserveState: false,
+            onFinish: () => {
+                syntheticSwapsRef.current = Math.max(0, syntheticSwapsRef.current - 1);
+            },
+        });
+    };
+
+    useEffect(() => {
+        modeRef.current = mode;
+    }, [mode]);
+
+    useEffect(() => {
+        rtlRef.current = rtl;
+        document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+        return () => {
+            document.documentElement.dir = 'ltr';
+        };
+    }, [rtl]);
 
     useEffect(() => {
         const removeListener = router.on('navigate', (event) => {
-            if (event?.detail?.page) {
-                livePageRef.current = event.detail.page;
-                setPageVersion((v) => v + 1);
+            const navPage = event?.detail?.page;
+            if (!navPage) {
+                return;
+            }
+
+            const pathname = getPathname(navPage.url || window.location.href);
+            const pageSyntheticMode = navPage.props?.__breakUiMode || null;
+
+            if (!pageSyntheticMode) {
+                realPagesByPathRef.current.set(pathname, navPage);
+            }
+
+            if (syntheticSwapsRef.current > 0) {
+                return;
+            }
+
+            const activeMode = modeRef.current;
+            const activeRtl = rtlRef.current;
+
+            if (activeMode !== 'demo' && pageSyntheticMode !== activeMode) {
+                const basePage = realPagesByPathRef.current.get(pathname);
+                if (basePage) {
+                    applyModeToRouter(activeMode, activeRtl, basePage);
+                    return;
+                }
+            }
+
+            if (activeRtl) {
+                const nextUrl = buildRelativeUrl(window.location.href, activeMode, true);
+                if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+                    window.history.replaceState(window.history.state, '', nextUrl);
+                }
             }
         });
+
         return () => {
             if (typeof removeListener === 'function') {
                 removeListener();
@@ -47,39 +154,35 @@ export default function BreakUiDevRoot({ App, appProps }) {
         };
     }, []);
 
-    useEffect(() => {
-        document.documentElement.dir = rtl ? 'rtl' : 'ltr';
-        return () => {
-            document.documentElement.dir = 'ltr';
-        };
-    }, [rtl]);
-
     const handleSelectMode = (nextMode) => {
-        writeModeToUrl(nextMode);
+        modeRef.current = nextMode;
         setMode(nextMode);
-    };
 
-    const effectiveProps = useMemo(() => {
-        const basePage = livePageRef.current || appProps.initialPage;
-        if (mode === 'demo') {
-            return {
-                ...appProps,
-                initialPage: basePage,
-            };
+        const pathname = window.location.pathname;
+        const basePage = realPagesByPathRef.current.get(pathname);
+
+        if (basePage) {
+            applyModeToRouter(nextMode, rtlRef.current, basePage);
+            return;
         }
 
-        return {
-            ...appProps,
-            initialPage: {
-                ...basePage,
-                props: applyWorstCaseProps(basePage.component, basePage.props, mode),
-            },
-        };
-    }, [appProps, mode, pageVersion]);
+        const nextUrl = buildRelativeUrl(window.location.href, nextMode, rtlRef.current);
+        window.history.replaceState(window.history.state, '', nextUrl);
+        router.reload({ preserveScroll: true });
+    };
+
+    const handleToggleRtl = () => {
+        const nextRtl = !rtlRef.current;
+        rtlRef.current = nextRtl;
+        setRtl(nextRtl);
+
+        const nextUrl = buildRelativeUrl(window.location.href, modeRef.current, nextRtl);
+        window.history.replaceState(window.history.state, '', nextUrl);
+    };
 
     return (
         <>
-            <App key={`break-ui-${mode}`} {...effectiveProps} />
+            <App {...initialAppProps} />
 
             <div
                 role="region"
@@ -129,7 +232,7 @@ export default function BreakUiDevRoot({ App, appProps }) {
                 })}
                 <button
                     type="button"
-                    onClick={() => setRtl((prev) => !prev)}
+                    onClick={handleToggleRtl}
                     title="Toggle RTL direction for layout testing"
                     style={{
                         border: 0,

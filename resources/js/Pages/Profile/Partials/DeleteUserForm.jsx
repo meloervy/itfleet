@@ -122,6 +122,7 @@ export default function DeleteUserForm({ className = '' }) {
 
                         <InputError
                             message={errors.password}
+                            reserveSpace
                             className="mt-1"
                         />
                     </div>
@@ -137,16 +138,16 @@ export default function DeleteUserForm({ className = '' }) {
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border border-rose-600 bg-rose-600 hover:bg-rose-700 hover:border-rose-700 text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer"
                         >
                             {processing ? (
-                                <>
-                                    <RiLoader4Line className="w-3.5 h-3.5 animate-spin" />
-                                    <span>Deleting...</span>
-                                </>
+                                <RiLoader4Line className="w-3.5 h-3.5 animate-spin shrink-0" />
                             ) : (
-                                <>
-                                    <RiDeleteBin6Line className="w-3.5 h-3.5" />
-                                    <span>Permanently Delete</span>
-                                </>
+                                <RiDeleteBin6Line className="w-3.5 h-3.5 shrink-0" />
                             )}
+                            <span className="btn-label-stack">
+                                <span data-hidden={processing ? 'true' : undefined}>Permanently Delete</span>
+                                <span data-hidden={processing ? undefined : 'true'} aria-hidden={!processing}>
+                                    Deleting...
+                                </span>
+                            </span>
                         </button>
                     </div>
                 </form>

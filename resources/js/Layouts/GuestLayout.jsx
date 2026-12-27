@@ -11,7 +11,9 @@ export default function GuestLayout({
     showThemeToggle = true,
     backgroundImage = null,
 }) {
-    const [isDark, setIsDark] = useState(false);
+    const [isDark, setIsDark] = useState(
+        () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
+    );
 
     useEffect(() => {
         const storedTheme = localStorage.getItem('theme');

@@ -72,7 +72,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </p>
             </header>
 
-            <form onSubmit={updatePassword} className="mt-5 space-y-4">
+            <form onSubmit={updatePassword} className="mt-5 space-y-2">
                 <div className="space-y-1.5">
                     <InputLabel
                         htmlFor="current_password"
@@ -102,6 +102,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                     </div>
                     <InputError
                         message={errors.current_password}
+                        reserveSpace
                         className="mt-1"
                     />
                 </div>
@@ -134,7 +135,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                                 {showNewPassword ? <RiEyeOffLine className="w-4 h-4" /> : <RiEyeLine className="w-4 h-4" />}
                             </button>
                         </div>
-                        <InputError message={errors.password} className="mt-1" />
+                        <InputError message={errors.password} reserveSpace className="mt-1" />
                     </div>
 
                     <div className="space-y-1.5">
@@ -165,6 +166,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                         </div>
                         <InputError
                             message={errors.password_confirmation}
+                            reserveSpace
                             className="mt-1"
                         />
                     </div>
@@ -182,7 +184,7 @@ export default function UpdatePasswordForm({ className = '' }) {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 min-h-5">
                         <Transition
                             show={recentlySuccessful}
                             enter="transition ease-out duration-200"
@@ -205,16 +207,16 @@ export default function UpdatePasswordForm({ className = '' }) {
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] hover:border-[#095d8e] text-white text-xs font-medium transition disabled:opacity-50 cursor-pointer"
                     >
                         {processing ? (
-                            <>
-                                <RiLoader4Line className="w-3.5 h-3.5 animate-spin" />
-                                <span>Updating...</span>
-                            </>
+                            <RiLoader4Line className="w-3.5 h-3.5 animate-spin shrink-0" />
                         ) : (
-                            <>
-                                <RiSave3Line className="w-3.5 h-3.5" />
-                                <span>Update Password</span>
-                            </>
+                            <RiSave3Line className="w-3.5 h-3.5 shrink-0" />
                         )}
+                        <span className="btn-label-stack">
+                            <span data-hidden={processing ? 'true' : undefined}>Update Password</span>
+                            <span data-hidden={processing ? undefined : 'true'} aria-hidden={!processing}>
+                                Updating...
+                            </span>
+                        </span>
                     </button>
                 </div>
             </form>

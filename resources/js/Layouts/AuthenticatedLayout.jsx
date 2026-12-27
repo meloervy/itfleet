@@ -65,7 +65,9 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
         }
         return localStorage.getItem('itfleet:sidebar-collapsed') === 'true';
     });
-    const [isDark, setIsDark] = useState(false);
+    const [isDark, setIsDark] = useState(
+        () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
+    );
     const [isAssistantOpen, setIsAssistantOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [hasOpenedAssistant, setHasOpenedAssistant] = useState(false);

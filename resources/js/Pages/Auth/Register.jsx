@@ -41,7 +41,7 @@ export default function Register() {
                 </p>
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-2">
                 <div>
                     <InputLabel htmlFor="name" value="Full Name" required={true} />
 
@@ -57,7 +57,7 @@ export default function Register() {
                         required
                     />
 
-                    <InputError message={errors.name} className="mt-1" />
+                    <InputError message={errors.name} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -75,7 +75,7 @@ export default function Register() {
                         required
                     />
 
-                    <InputError message={errors.email} className="mt-1" />
+                    <InputError message={errors.email} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -88,7 +88,7 @@ export default function Register() {
                         placeholder="e.g. IT Infrastructure"
                         onChange={(e) => setData('department', e.target.value)}
                     />
-                    <InputError message={errors.department} className="mt-1" />
+                    <InputError message={errors.department} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -116,7 +116,7 @@ export default function Register() {
                         </button>
                     </div>
 
-                    <InputError message={errors.password} className="mt-1" />
+                    <InputError message={errors.password} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -152,6 +152,7 @@ export default function Register() {
 
                     <InputError
                         message={errors.password_confirmation}
+                        reserveSpace
                         className="mt-1"
                     />
                 </div>
@@ -166,7 +167,12 @@ export default function Register() {
                     </Link>
 
                     <PrimaryButton disabled={processing}>
-                        {processing ? 'Registering...' : 'Create Account'}
+                        <span className="btn-label-stack">
+                            <span data-hidden={processing ? 'true' : undefined}>Create Account</span>
+                            <span data-hidden={processing ? undefined : 'true'} aria-hidden={!processing}>
+                                Registering...
+                            </span>
+                        </span>
                     </PrimaryButton>
                 </div>
             </form>

@@ -36,7 +36,7 @@ export default function ForgotPassword({ status }) {
                 </div>
             )}
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-2">
                 <div>
                     <InputLabel htmlFor="email" value="Email Address" />
                     <TextInput
@@ -49,7 +49,7 @@ export default function ForgotPassword({ status }) {
                         isFocused={true}
                         onChange={(e) => setData('email', e.target.value)}
                     />
-                    <InputError message={errors.email} className="mt-1" />
+                    <InputError message={errors.email} reserveSpace className="mt-1" />
                 </div>
 
                 <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800">

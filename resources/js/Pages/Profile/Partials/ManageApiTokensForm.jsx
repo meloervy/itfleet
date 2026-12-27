@@ -1,3 +1,4 @@
+import InputError from '@/Components/InputError';
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import {
@@ -133,9 +134,7 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
                         className="w-full px-3 py-2 text-xs rounded-sm border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100"
                         required
                     />
-                    {form.errors.name && (
-                        <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{form.errors.name}</p>
-                    )}
+                    <InputError message={form.errors.name} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -173,7 +172,12 @@ export default function ManageApiTokensForm({ apiTokens = [], newToken = null })
                         disabled={form.processing}
                         className="px-4 py-2 rounded-sm bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition cursor-pointer disabled:opacity-50"
                     >
-                        {form.processing ? 'Generating...' : 'Generate API Token'}
+                        <span className="btn-label-stack">
+                            <span data-hidden={form.processing ? 'true' : undefined}>Generate API Token</span>
+                            <span data-hidden={form.processing ? undefined : 'true'} aria-hidden={!form.processing}>
+                                Generating...
+                            </span>
+                        </span>
                     </button>
                 </div>
             </form>

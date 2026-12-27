@@ -34,7 +34,7 @@ export default function ResetPassword({ token, email }) {
                 </p>
             </div>
 
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-2">
                 <div>
                     <InputLabel htmlFor="email" value="Email" />
 
@@ -48,7 +48,7 @@ export default function ResetPassword({ token, email }) {
                         onChange={(e) => setData('email', e.target.value)}
                     />
 
-                    <InputError message={errors.email} className="mt-1" />
+                    <InputError message={errors.email} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -65,7 +65,7 @@ export default function ResetPassword({ token, email }) {
                         onChange={(e) => setData('password', e.target.value)}
                     />
 
-                    <InputError message={errors.password} className="mt-1" />
+                    <InputError message={errors.password} reserveSpace className="mt-1" />
                 </div>
 
                 <div>
@@ -88,6 +88,7 @@ export default function ResetPassword({ token, email }) {
 
                     <InputError
                         message={errors.password_confirmation}
+                        reserveSpace
                         className="mt-1"
                     />
                 </div>
