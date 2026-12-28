@@ -219,10 +219,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Match & Recommendation Engine
         Route::get('/match', [MatchingController::class, 'index'])->name('match.index');
         Route::post('/match/extract', [MatchingController::class, 'extract'])->middleware('throttle:ai-actions')->name('match.extract');
+        Route::post('/match/derive-workload', [MatchingController::class, 'deriveWorkload'])->name('match.derive-workload');
         Route::post('/match/rank', [MatchingController::class, 'rank'])->name('match.rank');
         Route::post('/match/assign', [MatchingController::class, 'assign'])->name('match.assign');
         Route::post('/match/simulate', [MatchingController::class, 'simulate'])->name('match.simulate');
         Route::post('/match/bridge-swap', [MatchingController::class, 'executeBridgeSwap'])->name('match.bridge-swap');
+        Route::post('/match/peer-swap', [MatchingController::class, 'executePeerSwap'])->name('match.peer-swap');
+        Route::post('/match/rebalance-chain', [MatchingController::class, 'executeRebalanceChain'])->name('match.rebalance-chain');
         Route::post('/match/test-gemini', [MatchingController::class, 'testGemini'])->middleware('throttle:ai-actions')->name('match.test-gemini');
 
         // Custody Check-In / Check-Out Workflows

@@ -16,7 +16,7 @@ use Inertia\Response;
 
 class MatchingController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, MatchingService $matchingService): Response
     {
         $employees = Employee::with(['roleProfile', 'activeAssignment.device'])->orderBy('name')->get();
         $profiles = RoleProfile::orderBy('name')->get();
@@ -61,6 +61,7 @@ class MatchingController extends Controller
             'recent_requests' => $recentRequests,
             'selected_employee_id' => $request->integer('employee_id'),
             'deployable_summary' => $deployableSummary,
+            'workload_catalog' => $matchingService->workloadCatalog(),
         ]);
     }
 
@@ -73,6 +74,30 @@ class MatchingController extends Controller
         $result = $geminiService->testConnectivity(is_string($model) && trim($model) !== '' ? trim($model) : null);
 
         return response()->json($result);
+    }
+
+    /**
+     * Layer 1 (Zero-AI Deterministic): Derive hardware requirements from workflow/app tags or text.
+     */
+    public function deriveWorkload(Request $request, MatchingService $matchingService): JsonResponse
+    {
+        $validTags = array_column($matchingService->workloadCatalog(), 'id');
+
+        $validated = $request->validate([
+            'workload_tags' => ['nullable', 'array'],
+            'workload_tags.*' => ['string', 'in:'.implode(',', $validTags)],
+            'raw_input' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $derived = $matchingService->deriveWorkloadRequirements(
+            $validated['workload_tags'] ?? [],
+            $validated['raw_input'] ?? null
+        );
+
+        return response()->json([
+            'success' => true,
+            'requirements' => $derived,
+        ]);
     }
 
     /**
@@ -109,6 +134,7 @@ class MatchingController extends Controller
             'requirements.requires_gpu' => ['required', 'boolean'],
             'requirements.min_gpu_tier' => ['nullable', 'in:none,integrated,dedicated-entry,dedicated-high'],
             'requirements.portability_required' => ['required', 'boolean'],
+            'requirements.weight_profile' => ['nullable', 'in:balanced,creative,developer,data_analyst,mobile_sales'],
             'exclude_device_id' => ['nullable', 'integer'],
             'employee_id' => ['nullable', 'integer', 'exists:employees,id'],
         ]);
@@ -123,6 +149,14 @@ class MatchingController extends Controller
             $validated['requirements'],
             $validated['employee_id'] ?? null
         );
+
+        $results['peer_swaps'] = ! empty($validated['employee_id'])
+            ? $matchingService->findPeerSwaps(
+                (int) $validated['employee_id'],
+                $validated['requirements'],
+                false
+            )
+            : [];
 
         return response()->json($results);
     }
@@ -193,6 +227,91 @@ class MatchingController extends Controller
             'success',
             "Dynamic Bridge Swap executed! Deployed stockroom unit {$bridgeDevice->asset_tag} to {$donor->name}, freeing up {$donorDevice->asset_tag} for {$requester->name}. Avoided ₱{$savings} in new hardware CapEx!"
         );
+    }
+
+    /**
+     * Atomically execute a direct 2-way peer swap between two active employees.
+     */
+    public function executePeerSwap(Request $request, MatchingService $matchingService): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'employee_a_id' => ['required', 'integer', 'exists:employees,id'],
+            'device_a_id' => ['required', 'integer', 'exists:devices,id'],
+            'employee_b_id' => ['required', 'integer', 'exists:employees,id'],
+            'device_b_id' => ['required', 'integer', 'exists:devices,id'],
+        ]);
+
+        try {
+            $result = $matchingService->executePeerSwap(
+                (int) $validated['employee_a_id'],
+                (int) $validated['device_a_id'],
+                (int) $validated['employee_b_id'],
+                (int) $validated['device_b_id'],
+                auth()->id()
+            );
+        } catch (\InvalidArgumentException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        $employeeA = $result['employee_a'];
+        $employeeB = $result['employee_b'];
+        $deviceA = $result['device_a'];
+        $deviceB = $result['device_b'];
+        $savings = number_format($matchingService->estimateDeviceValuePhp($deviceB), 2);
+        $message = "Direct Peer Swap executed! {$employeeA->name} received {$deviceB->asset_tag} and {$employeeB->name} received {$deviceA->asset_tag}. Avoided ₱{$savings} in new hardware CapEx!";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()->route('mismatches.index')->with('success', $message);
+    }
+
+    /**
+     * Atomically execute a globally optimized fleet rebalance chain (2-way, 3+ way rotation, or cascade).
+     */
+    public function executeRebalanceChain(Request $request, MatchingService $matchingService): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'moves' => ['required', 'array', 'min:1', 'max:25'],
+            'moves.*.employee_id' => ['required', 'integer', 'exists:employees,id'],
+            'moves.*.to_device_id' => ['required', 'integer', 'exists:devices,id'],
+        ]);
+
+        try {
+            $result = $matchingService->executeRebalanceChain($validated['moves'], auth()->id());
+        } catch (\InvalidArgumentException $e) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            }
+
+            return back()->with('error', $e->getMessage());
+        }
+
+        $savings = number_format((float) $result['capex_avoided_php'], 2);
+        $message = sprintf(
+            'Fleet Rebalance executed (%d moves: %s). Avoided ₱%s in hardware CapEx!',
+            $result['moves_count'],
+            implode(', ', $result['summary_moves']),
+            $savings
+        );
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'moves_count' => $result['moves_count'],
+            ]);
+        }
+
+        return redirect()->route('mismatches.index')->with('success', $message);
     }
 
     /**

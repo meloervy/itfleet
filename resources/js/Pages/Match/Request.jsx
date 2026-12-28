@@ -75,11 +75,14 @@ export default function MatchRequest({
     recent_requests = [],
     selected_employee_id,
     deployable_summary = {},
+    workload_catalog = [],
 }) {
     const [employeeId, setEmployeeId] = useState(
         selected_employee_id ? String(selected_employee_id) : ''
     );
     const [rawInput, setRawInput] = useState('');
+    const [selectedWorkloadTags, setSelectedWorkloadTags] = useState([]);
+    const [isDerivingWorkload, setIsDerivingWorkload] = useState(false);
     const [requirements, setRequirements] = useState(DEFAULT_REQUIREMENTS);
     const [extractionMeta, setExtractionMeta] = useState(null);
 
@@ -177,6 +180,51 @@ export default function MatchRequest({
         [employees, employeeId]
     );
 
+    const handleToggleWorkloadTag = (tagId) => {
+        setSelectedWorkloadTags((prev) =>
+            prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]
+        );
+    };
+
+    const handleDeriveWorkloadAndRank = async () => {
+        if (selectedWorkloadTags.length === 0 && !rawInput.trim()) {
+            setErrorBanner('Select at least one workflow/app chip or type a workload description.');
+            return;
+        }
+        setErrorBanner('');
+        setIsDerivingWorkload(true);
+        try {
+            const { data } = await window.axios.post(route('match.derive-workload'), {
+                workload_tags: selectedWorkloadTags,
+                raw_input: rawInput.trim() || null,
+            });
+            if (data?.requirements) {
+                const derived = {
+                    ...DEFAULT_REQUIREMENTS,
+                    ...data.requirements,
+                    requires_gpu: Boolean(data.requirements.requires_gpu),
+                    portability_required: Boolean(data.requirements.portability_required),
+                };
+                setRequirements(derived);
+                if (Array.isArray(data.requirements.matched_tags)) {
+                    setSelectedWorkloadTags(data.requirements.matched_tags);
+                }
+                setExtractionMeta({
+                    source: data.requirements.source || 'deterministic_workload_engine',
+                    reasoning: data.requirements.reasoning,
+                    fallback_reason: null,
+                });
+                await handleRank(derived);
+            }
+        } catch (err) {
+            setErrorBanner(
+                err?.response?.data?.message || 'Unable to derive deterministic workload specs.'
+            );
+        } finally {
+            setIsDerivingWorkload(false);
+        }
+    };
+
     const handleApplyEmployeeRole = (emp) => {
         const target = emp || selectedEmployee;
         if (!target?.role_profile) return;
@@ -191,6 +239,9 @@ export default function MatchRequest({
             portability_required: Boolean(rp.portability_required),
         };
         setRequirements(nextReqs);
+        if (Array.isArray(rp.workload_tags)) {
+            setSelectedWorkloadTags(rp.workload_tags);
+        }
         if (!rawInput.trim()) {
             setRawInput(
                 `${rp.name} role for ${target.name} (${target.department}): ${rp.description || `${rp.min_cpu_tier} CPU, ${rp.min_ram_gb}GB RAM, ${rp.min_storage_gb}GB storage`}`
@@ -213,6 +264,7 @@ export default function MatchRequest({
                         ? reqsToUse.min_gpu_tier || 'dedicated-entry'
                         : 'none',
                     portability_required: Boolean(reqsToUse.portability_required),
+                    weight_profile: reqsToUse.weight_profile || 'balanced',
                 },
                 employee_id: employeeId ? Number(employeeId) : null,
             };
@@ -714,23 +766,84 @@ export default function MatchRequest({
                             </div>
                         )}
 
-                        <button
-                            type="submit"
-                            disabled={isExtracting || isRanking}
-                            className="w-full py-2.5 px-4 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                        >
-                            {isExtracting ? (
-                                <>
-                                    <RiLoader4Line className="w-4 h-4 animate-spin" />
-                                    <span>Extracting Requirements...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <RiSparkling2Line className="w-4 h-4" />
-                                    <span>Extract &amp; Rank Hardware</span>
-                                </>
-                            )}
-                        </button>
+                        {/* Deterministic Workflow & App Profile Chips (Zero AI) */}
+                        {workload_catalog.length > 0 && (
+                            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                    <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                                        Workflow &amp; App Profiles (Instant &bull; Zero AI)
+                                    </span>
+                                    {selectedWorkloadTags.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedWorkloadTags([])}
+                                            className="text-[10px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+                                        >
+                                            Clear ({selectedWorkloadTags.length})
+                                        </button>
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {workload_catalog.map((item) => {
+                                        const active = selectedWorkloadTags.includes(item.id);
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                title={`${item.apps} (${item.min_cpu_tier} CPU, ${item.min_ram_gb}GB RAM)`}
+                                                onClick={() => handleToggleWorkloadTag(item.id)}
+                                                className={`px-2 py-1 rounded-sm border text-[11px] font-medium transition cursor-pointer ${
+                                                    active
+                                                        ? 'border-[#3d8b1e] bg-[#4fad27]/15 text-[#2d6915] dark:text-[#78cf52]'
+                                                        : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700'
+                                                }`}
+                                            >
+                                                {item.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                onClick={handleDeriveWorkloadAndRank}
+                                disabled={isDerivingWorkload || isRanking || isExtracting}
+                                className="w-full py-2.5 px-3 rounded-sm border border-[#3d8b1e] bg-[#4fad27] hover:bg-[#3f8e1f] text-white text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                                {isDerivingWorkload ? (
+                                    <>
+                                        <RiLoader4Line className="w-4 h-4 animate-spin" />
+                                        <span>Deriving...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <RiCalculatorLine className="w-4 h-4" />
+                                        <span>Instant Match (No AI)</span>
+                                    </>
+                                )}
+                            </button>
+
+                            <button
+                                type="submit"
+                                disabled={isExtracting || isRanking || isDerivingWorkload}
+                                className="w-full py-2.5 px-3 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                                {isExtracting ? (
+                                    <>
+                                        <RiLoader4Line className="w-4 h-4 animate-spin" />
+                                        <span>Extracting...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <RiSparkling2Line className="w-4 h-4" />
+                                        <span>AI Extract &amp; Rank</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
                     </form>
 
                     {/* Step 2: Structured Spec & Thresholds */}

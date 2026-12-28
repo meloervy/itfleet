@@ -97,6 +97,7 @@ export default function RoleProfilesIndex({
     profiles = [],
     summary = {},
     match_threshold_pct = 65,
+    workload_catalog = [],
 }) {
     const { auth } = usePage().props;
     const user = auth?.user;
@@ -121,8 +122,59 @@ export default function RoleProfilesIndex({
         requires_gpu: false,
         min_gpu_tier: 'none',
         portability_required: false,
+        workload_tags: [],
         description: '',
     });
+
+    const gpuTierRank = { none: 0, integrated: 1, 'dedicated-entry': 2, 'dedicated-high': 3 };
+
+    const toggleWorkloadTag = (tagId) => {
+        const current = Array.isArray(data.workload_tags) ? data.workload_tags : [];
+        const next = current.includes(tagId)
+            ? current.filter((id) => id !== tagId)
+            : [...current, tagId];
+        setData('workload_tags', next);
+    };
+
+    const applyWorkloadTagsToSpecs = (tags = data.workload_tags) => {
+        if (!Array.isArray(tags) || tags.length === 0) return;
+        const selected = workload_catalog.filter((item) => tags.includes(item.id));
+        if (selected.length === 0) return;
+
+        let cpuTier = 'entry';
+        let ramGb = 8;
+        let storageGb = 256;
+        let requiresGpu = false;
+        let gpuTier = 'none';
+        let portable = false;
+
+        selected.forEach((item) => {
+            if ((cpuTierRank[item.min_cpu_tier] || 1) > (cpuTierRank[cpuTier] || 1)) {
+                cpuTier = item.min_cpu_tier;
+            }
+            ramGb = Math.max(ramGb, Number(item.min_ram_gb || 8));
+            storageGb = Math.max(storageGb, Number(item.min_storage_gb || 256));
+            if (item.requires_gpu) {
+                requiresGpu = true;
+                if ((gpuTierRank[item.min_gpu_tier] || 0) > (gpuTierRank[gpuTier] || 0)) {
+                    gpuTier = item.min_gpu_tier;
+                }
+            }
+            if (item.portability_required) {
+                portable = true;
+            }
+        });
+
+        setData((prev) => ({
+            ...prev,
+            min_cpu_tier: cpuTier,
+            min_ram_gb: ramGb,
+            min_storage_gb: storageGb,
+            requires_gpu: requiresGpu,
+            min_gpu_tier: requiresGpu ? gpuTier : 'none',
+            portability_required: portable,
+        }));
+    };
 
     const inspectProfile = useMemo(
         () => profiles.find((p) => p.id === inspectProfileId) || null,
@@ -199,6 +251,7 @@ export default function RoleProfilesIndex({
             requires_gpu: Boolean(profile.requires_gpu),
             min_gpu_tier: profile.requires_gpu ? (profile.min_gpu_tier || 'dedicated-entry') : 'none',
             portability_required: Boolean(profile.portability_required),
+            workload_tags: Array.isArray(profile.workload_tags) ? profile.workload_tags : [],
             description: profile.description || '',
         });
         setShowModal(true);
@@ -215,6 +268,7 @@ export default function RoleProfilesIndex({
             requires_gpu: Boolean(profile.requires_gpu),
             min_gpu_tier: profile.requires_gpu ? (profile.min_gpu_tier || 'dedicated-entry') : 'none',
             portability_required: Boolean(profile.portability_required),
+            workload_tags: Array.isArray(profile.workload_tags) ? profile.workload_tags : [],
             description: profile.description || '',
         });
         setShowModal(true);
@@ -1313,6 +1367,50 @@ export default function RoleProfilesIndex({
                                     />
                                 </div>
                                 <InputError message={errors.min_gpu_tier} className="mt-1" />
+                            </div>
+                        )}
+
+                        {workload_catalog.length > 0 && (
+                            <div className="rounded-sm border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 p-3 space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                                            Expected Workflows &amp; Applications (Deterministic)
+                                        </div>
+                                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                            Tag daily tasks to tailor scoring weights or auto-fill baseline specs.
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={!data.workload_tags?.length}
+                                        onClick={() => applyWorkloadTagsToSpecs(data.workload_tags)}
+                                        className="px-2.5 py-1 rounded-sm border border-[#3d8b1e] bg-[#4fad27] hover:bg-[#3f8e1f] text-white text-[11px] font-medium transition cursor-pointer disabled:opacity-40"
+                                    >
+                                        Auto-Fill Specs
+                                    </button>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {workload_catalog.map((item) => {
+                                        const active = (data.workload_tags || []).includes(item.id);
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                title={item.apps}
+                                                onClick={() => toggleWorkloadTag(item.id)}
+                                                className={`px-2 py-1 rounded-sm border text-[11px] font-medium transition cursor-pointer ${
+                                                    active
+                                                        ? 'border-[#0e87cc] bg-[#0e87cc]/15 text-[#0b71ac] dark:text-sky-400'
+                                                        : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-zinc-700'
+                                                }`}
+                                            >
+                                                {item.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <InputError message={errors.workload_tags} className="mt-1" />
                             </div>
                         )}
 

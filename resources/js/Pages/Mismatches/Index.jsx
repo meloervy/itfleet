@@ -1,14 +1,21 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, usePage } from '@inertiajs/react';
+import PeerSwapModal from '@/Components/Match/PeerSwapModal';
+import RebalanceChainModal from '@/Components/Match/RebalanceChainModal';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
+    RiAlertLine,
+    RiArrowLeftRightLine,
     RiArrowRightUpLine,
     RiCheckboxCircleLine,
     RiCloseLine,
     RiComputerLine,
+    RiGitBranchLine,
+    RiMapPinLine,
     RiSearchLine,
     RiShieldCheckLine,
     RiSparkling2Line,
+    RiSwapLine,
 } from 'react-icons/ri';
 
 const DEFAULT_AVATAR = '/user/default-profile-picture.png';
@@ -27,12 +34,82 @@ const formatPct = (val) => {
     return Math.round(num <= 1 ? num * 100 : num);
 };
 
-export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
+const formatCurrency = (val) =>
+    `₱${Number(val || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+    })}`;
+
+export default function MismatchesIndex({
+    mismatches = [],
+    peerSwaps = [],
+    rebalancePlan = null,
+    threshold = 0.65,
+}) {
     const { auth } = usePage().props;
     const isAdminOrManager = ['admin'].includes(auth?.user?.role);
     const thresholdPct = formatPct(threshold);
     const [filterType, setFilterType] = useState('all'); // 'all' | 'under-provisioned' | 'over-provisioned'
     const [search, setSearch] = useState('');
+    const [selectedPeerSwap, setSelectedPeerSwap] = useState(null);
+    const [isExecutingPeerSwap, setIsExecutingPeerSwap] = useState(false);
+    const [selectedChain, setSelectedChain] = useState(null);
+    const [isExecutingChain, setIsExecutingChain] = useState(false);
+
+    const handleExecutePeerSwap = () => {
+        if (!selectedPeerSwap || isExecutingPeerSwap) return;
+        setIsExecutingPeerSwap(true);
+
+        router.post(
+            route('match.peer-swap'),
+            {
+                employee_a_id: selectedPeerSwap.employee_a?.id,
+                device_a_id: selectedPeerSwap.device_a?.id,
+                employee_b_id: selectedPeerSwap.employee_b?.id,
+                device_b_id: selectedPeerSwap.device_b?.id,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedPeerSwap(null);
+                },
+                onFinish: () => {
+                    setIsExecutingPeerSwap(false);
+                },
+            }
+        );
+    };
+
+    const handleExecuteRebalanceChain = () => {
+        if (!selectedChain || isExecutingChain) return;
+        setIsExecutingChain(true);
+
+        router.post(
+            route('match.rebalance-chain'),
+            {
+                moves: (selectedChain.moves || []).map((m) => ({
+                    employee_id: m.employee_id,
+                    to_device_id: m.to_device_id,
+                })),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedChain(null);
+                },
+                onFinish: () => {
+                    setIsExecutingChain(false);
+                },
+            }
+        );
+    };
+
+    const rebalanceChains = rebalancePlan?.chains || [];
+
+    const totalPeerSwapCapex = useMemo(
+        () => peerSwaps.reduce((sum, s) => sum + Number(s.capex_saved_php || 0), 0),
+        [peerSwaps]
+    );
 
     const underCount = useMemo(
         () => mismatches.filter((m) => m.classification === 'under-provisioned').length,
@@ -174,6 +251,195 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                 </button>
             </div>
 
+            {/* Global Fleet Rebalance Plan (Hungarian Bipartite Optimizer) */}
+            {rebalanceChains.length > 0 && (
+                <div className="mb-5 rounded-sm border border-[#0e87cc]/30 bg-white dark:bg-zinc-900 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-[#0e87cc]/5 dark:bg-[#0e87cc]/10 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-7 h-7 rounded-sm border border-[#0e87cc]/30 bg-[#0e87cc]/15 text-[#0b71ac] dark:text-sky-400 flex items-center justify-center shrink-0">
+                                <RiGitBranchLine className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-50">
+                                    Global Fleet Rebalance Plan ({rebalanceChains.length} optimal{' '}
+                                    {rebalanceChains.length === 1 ? 'chain' : 'chains'})
+                                </h2>
+                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
+                                    Deterministic Hungarian assignment: fleet fit{' '}
+                                    {formatPct(rebalancePlan?.fleet_avg_score_before)}% &rarr;{' '}
+                                    {formatPct(rebalancePlan?.fleet_avg_score_after)}% &bull; mismatches{' '}
+                                    {rebalancePlan?.mismatches_before ?? 0} &rarr;{' '}
+                                    {rebalancePlan?.mismatches_after ?? 0}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-emerald-500/30 bg-emerald-500/10 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
+                            <span>
+                                Total Avoidable CapEx: {formatCurrency(rebalancePlan?.total_capex_saved_php)}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                        {rebalanceChains.map((chain) => (
+                            <div
+                                key={chain.chain_id}
+                                className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                            >
+                                <div className="min-w-0 space-y-1.5">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="px-2 py-0.5 rounded-sm border border-[#0e87cc]/30 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 text-[10px] font-semibold uppercase tracking-wide">
+                                            {chain.type_label}
+                                        </span>
+                                        <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                                            {chain.participants_flow}
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                                        {chain.summary}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+                                        <span className="px-2 py-0.5 rounded-sm border border-sky-500/25 bg-sky-500/10 text-[#0b71ac] dark:text-sky-400 font-medium">
+                                            +{formatPct(chain.net_score_gain)}% Net Fit
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-sm border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
+                                            Saves {formatCurrency(chain.capex_saved_php)}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                                            {chain.stockroom_units_used === 0
+                                                ? '0 stockroom units'
+                                                : `${chain.stockroom_units_used} stockroom unit(s)`}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {isAdminOrManager && (
+                                    <div className="shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedChain(chain)}
+                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#0e87cc] bg-[#0b71ac] hover:bg-[#095d8e] text-xs font-medium text-white transition cursor-pointer"
+                                        >
+                                            <RiGitBranchLine className="w-3.5 h-3.5" />
+                                            <span>Execute Chain</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Recommended Direct 2-Way Peer Swaps (Zero Stockroom Required) */}
+            {peerSwaps.length > 0 && (
+                <div className="mb-5 rounded-sm border border-[#4fad27]/30 bg-white dark:bg-zinc-900 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-[#4fad27]/5 dark:bg-[#4fad27]/10 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-7 h-7 rounded-sm border border-[#4fad27]/30 bg-[#4fad27]/15 text-[#347519] dark:text-[#78cf52] flex items-center justify-center shrink-0">
+                                <RiSwapLine className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-xs font-semibold text-zinc-900 dark:text-zinc-50">
+                                    Recommended Direct Peer Swaps ({peerSwaps.length})
+                                </h2>
+                                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                    2-way exchanges between under-provisioned and over-provisioned staff &mdash; zero idle stockroom units required.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-emerald-500/30 bg-emerald-500/10 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
+                            <span>Avoidable CapEx: {formatCurrency(totalPeerSwapCapex)}</span>
+                        </div>
+                    </div>
+
+                    <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                        {peerSwaps.map((swap, idx) => (
+                            <div
+                                key={`${swap.employee_a?.id}-${swap.employee_b?.id}-${idx}`}
+                                className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                            >
+                                <div className="flex-1 min-w-0 space-y-2">
+                                    <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-2.5">
+                                        <div className="rounded-sm border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 p-2.5 min-w-0">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                                    {swap.employee_a?.name}
+                                                </span>
+                                                <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                                                    {formatPct(swap.employee_a_before_score)}% &rarr; {formatPct(swap.employee_a_after_score)}%
+                                                </span>
+                                            </div>
+                                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                                                {swap.employee_a?.role_profile?.name}
+                                            </div>
+                                            <div className="mt-1 text-[11px] text-zinc-700 dark:text-zinc-300 truncate tabular-nums">
+                                                Holds <span className="font-mono">{swap.device_a?.asset_tag}</span> ({swap.device_a?.brand} {swap.device_a?.model}, {swap.device_a?.ram_gb}GB)
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center justify-center">
+                                            <span className="w-7 h-7 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center justify-center">
+                                                <RiArrowLeftRightLine className="w-3.5 h-3.5" />
+                                            </span>
+                                        </div>
+
+                                        <div className="rounded-sm border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 p-2.5 min-w-0">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                                    {swap.employee_b?.name}
+                                                </span>
+                                                <span className="text-[10px] font-semibold text-zinc-600 dark:text-zinc-300 tabular-nums shrink-0">
+                                                    {formatPct(swap.employee_b_before_score)}% &rarr; {formatPct(swap.employee_b_after_score)}%
+                                                </span>
+                                            </div>
+                                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                                                {swap.employee_b?.role_profile?.name}
+                                            </div>
+                                            <div className="mt-1 text-[11px] text-zinc-700 dark:text-zinc-300 truncate tabular-nums">
+                                                Holds <span className="font-mono">{swap.device_b?.asset_tag}</span> ({swap.device_b?.brand} {swap.device_b?.model}, {swap.device_b?.ram_gb}GB)
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+                                        <span className="px-2 py-0.5 rounded-sm border border-sky-500/25 bg-sky-500/10 text-[#0b71ac] dark:text-sky-400 font-medium">
+                                            +{formatPct(swap.net_score_gain)}% Net Alignment
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-sm border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-medium">
+                                            Saves {formatCurrency(swap.capex_saved_php)}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                                            <RiMapPinLine className="w-3 h-3" />
+                                            <span>{swap.same_location ? 'Same Site' : 'Cross-Site'}</span>
+                                        </span>
+                                        {swap.tradeoff_notes?.length > 0 && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                                                <RiAlertLine className="w-3 h-3" />
+                                                <span>{swap.tradeoff_notes[0]}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {isAdminOrManager && (
+                                    <div className="shrink-0 flex items-center">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedPeerSwap(swap)}
+                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm border border-[#3d8b1e] bg-[#4fad27] hover:bg-[#3f8e1f] text-xs font-medium text-white transition cursor-pointer"
+                                        >
+                                            <RiSwapLine className="w-3.5 h-3.5" />
+                                            <span>Execute Peer Swap</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {/* Search & Segmented Filter Toolbar */}
             <div className="bg-white dark:bg-zinc-900 rounded-sm border border-zinc-200 dark:border-zinc-800 p-3.5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
@@ -254,11 +520,26 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
             ) : (
                 <div className="space-y-3">
                     {filteredMismatches.map((item, idx) => {
-                        const { assignment, device, employee, role_profile, score, classification, rationale, disqualified, disqualification_reason } =
-                            item;
+                        const {
+                            assignment,
+                            device,
+                            employee,
+                            role_profile,
+                            score,
+                            deficit_score,
+                            waste_index,
+                            classification,
+                            rationale,
+                            disqualified,
+                            disqualification_reason,
+                        } = item;
                         const isUnder = classification === 'under-provisioned';
                         const ramShort = (device?.ram_gb ?? 0) < (role_profile?.min_ram_gb ?? 0);
                         const storageShort = (device?.storage_gb ?? 0) < (role_profile?.min_storage_gb ?? 0);
+                        const isHddBottleneck =
+                            String(device?.storage_type || '').toUpperCase() === 'HDD' &&
+                            (['mid', 'high', 'workstation'].includes(role_profile?.min_cpu_tier) ||
+                                Boolean(role_profile?.requires_gpu));
 
                         return (
                             <div
@@ -302,6 +583,18 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                                             />
                                             {isUnder ? 'Under-provisioned' : 'Over-provisioned'}
                                         </span>
+
+                                        {isUnder && Number(deficit_score || 0) > 0 && (
+                                            <span className="px-2 py-0.5 rounded-sm border border-rose-500/20 text-[11px] font-medium bg-rose-500/5 text-rose-700 dark:text-rose-400 tabular-nums">
+                                                {formatPct(deficit_score)}% deficit
+                                            </span>
+                                        )}
+
+                                        {!isUnder && Number(waste_index || 0) > 0 && (
+                                            <span className="px-2 py-0.5 rounded-sm border border-amber-500/20 text-[11px] font-medium bg-amber-500/5 text-amber-700 dark:text-amber-400 tabular-nums">
+                                                {formatPct(waste_index)}% waste
+                                            </span>
+                                        )}
 
                                         <span className="px-2.5 py-0.5 rounded-sm border border-zinc-200 dark:border-zinc-700 text-[11px] font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 tabular-nums">
                                             {formatPct(score)}% fit
@@ -360,12 +653,12 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                                                 <div className="text-zinc-400 dark:text-zinc-500 text-[10px]">Storage</div>
                                                 <div
                                                     className={`font-medium mt-0.5 ${
-                                                        storageShort
+                                                        storageShort || isHddBottleneck
                                                             ? 'text-rose-600 dark:text-rose-400'
                                                             : 'text-zinc-800 dark:text-zinc-200'
                                                     }`}
                                                 >
-                                                    {device?.storage_gb} GB
+                                                    {device?.storage_gb} GB{device?.storage_type ? ` ${device.storage_type}` : ''}
                                                 </div>
                                             </div>
                                             <div>
@@ -434,6 +727,22 @@ export default function MismatchesIndex({ mismatches = [], threshold = 0.65 }) {
                     })}
                 </div>
             )}
+
+            <PeerSwapModal
+                show={Boolean(selectedPeerSwap)}
+                swap={selectedPeerSwap}
+                isExecutingSwap={isExecutingPeerSwap}
+                onClose={() => !isExecutingPeerSwap && setSelectedPeerSwap(null)}
+                onExecute={handleExecutePeerSwap}
+            />
+
+            <RebalanceChainModal
+                show={Boolean(selectedChain)}
+                chain={selectedChain}
+                isExecuting={isExecutingChain}
+                onClose={() => !isExecutingChain && setSelectedChain(null)}
+                onExecute={handleExecuteRebalanceChain}
+            />
         </AuthenticatedLayout>
     );
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\RoleProfile;
+use App\Services\Matching\WorkloadProfileResolver;
 use App\Services\MatchingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,14 +64,7 @@ class RoleProfileController extends Controller
                 $portableCount++;
             }
 
-            $requirements = [
-                'min_cpu_tier' => $profile->min_cpu_tier,
-                'min_ram_gb' => $profile->min_ram_gb,
-                'min_storage_gb' => $profile->min_storage_gb,
-                'requires_gpu' => (bool) $profile->requires_gpu,
-                'min_gpu_tier' => $profile->requires_gpu ? ($profile->min_gpu_tier ?? 'integrated') : 'none',
-                'portability_required' => (bool) $profile->portability_required,
-            ];
+            $requirements = $matchingService->requirementsFromRoleProfile($profile);
 
             $assignedComputeCount = 0;
             $compliantCount = 0;
@@ -85,17 +79,10 @@ class RoleProfileController extends Controller
                 if ($isCompute) {
                     $assignedComputeCount++;
                     $eval = $matchingService->evaluateDevice($device, $requirements, false);
-                    $isMismatch = $eval['disqualified'] || $eval['score'] < MatchingService::MATCH_THRESHOLD;
 
-                    if ($isMismatch) {
+                    if ($eval['is_mismatch']) {
                         $mismatchCount++;
-                        $isUnder = $eval['subscores']['cpu'] == 0.0
-                            || $eval['subscores']['ram'] < 0.6
-                            || $eval['subscores']['storage'] < 0.6
-                            || ($profile->requires_gpu && $eval['subscores']['gpu'] < 0.5)
-                            || ($profile->portability_required && $eval['subscores']['portability'] == 0.0);
-
-                        $fitStatus = $isUnder ? 'under-provisioned' : 'over-provisioned';
+                        $fitStatus = $eval['mismatch_classification'] ?? 'over-provisioned';
                     } else {
                         $compliantCount++;
                         $fitStatus = 'compliant';
@@ -191,6 +178,7 @@ class RoleProfileController extends Controller
                 'requires_gpu' => (bool) $profile->requires_gpu,
                 'min_gpu_tier' => $profile->min_gpu_tier ?? 'none',
                 'portability_required' => (bool) $profile->portability_required,
+                'workload_tags' => is_array($profile->workload_tags) ? $profile->workload_tags : [],
                 'description' => $profile->description,
                 'employees_count' => (int) $profile->employees_count,
                 'assigned_compute_count' => $assignedComputeCount,
@@ -231,6 +219,7 @@ class RoleProfileController extends Controller
             'profiles' => $enrichedProfiles,
             'summary' => $summary,
             'match_threshold_pct' => (int) round(MatchingService::MATCH_THRESHOLD * 100),
+            'workload_catalog' => $matchingService->workloadCatalog(),
         ]);
     }
 
@@ -293,6 +282,8 @@ class RoleProfileController extends Controller
             $nameUniqueRule = $nameUniqueRule->ignore($ignoreProfileId);
         }
 
+        $validWorkloadTags = array_keys(WorkloadProfileResolver::CATALOG);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100', $nameUniqueRule],
             'min_cpu_tier' => ['required', 'in:entry,mid,high,workstation'],
@@ -307,11 +298,17 @@ class RoleProfileController extends Controller
                 ),
             ],
             'portability_required' => ['required', 'boolean'],
+            'workload_tags' => ['nullable', 'array'],
+            'workload_tags.*' => ['string', Rule::in($validWorkloadTags)],
             'description' => ['nullable', 'string'],
         ]);
 
         if (! $request->boolean('requires_gpu')) {
             $validated['min_gpu_tier'] = 'none';
+        }
+
+        if (array_key_exists('workload_tags', $validated)) {
+            $validated['workload_tags'] = array_values(array_unique($validated['workload_tags'] ?? []));
         }
 
         return $validated;

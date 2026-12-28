@@ -8,6 +8,10 @@ class DeviceScoringEngine
 {
     public const MATCH_THRESHOLD = 0.65;
 
+    public const UNDERPROVISION_DEFICIT_THRESHOLD = 0.25;
+
+    public const OVERPROVISION_WASTE_THRESHOLD = 0.50;
+
     public const CPU_TIERS = [
         'entry' => 1,
         'mid' => 2,
@@ -225,7 +229,12 @@ class DeviceScoringEngine
 
         $cpuScore = $this->scoreCpuTier((string) ($device->cpu_tier ?? 'entry'), $requirements['min_cpu_tier'] ?? 'entry', $device);
         $ramScore = $this->scoreRam((int) ($device->ram_gb ?? 0), (int) ($requirements['min_ram_gb'] ?? 8));
-        $storageScore = $this->scoreStorage((int) ($device->storage_gb ?? 0), (int) ($requirements['min_storage_gb'] ?? 256));
+        $storageScore = $this->scoreStorage(
+            (int) ($device->storage_gb ?? 0),
+            (int) ($requirements['min_storage_gb'] ?? 256),
+            $device->storage_type,
+            $requirements
+        );
         $gpuScore = $this->scoreGpu((string) ($device->gpu_tier ?? 'none'), $requiresGpu, $reqGpuTier);
         $portabilityScore = $this->scorePortability((string) $device->device_type, $portabilityRequired);
 
@@ -239,6 +248,13 @@ class DeviceScoringEngine
 
         $finalScore = $this->computeFinalScore($subscores, $weights);
         $baseScore = $finalScore;
+
+        $deficitScore = $this->computeDeficitScore($device, $requirements, $disqualified);
+        $wasteIndex = $this->computeWasteIndex($device, $requirements);
+        $roleBenchmarkValue = $this->estimateBenchmarkValue(
+            (string) ($requirements['min_cpu_tier'] ?? 'entry'),
+            $portabilityRequired
+        );
 
         $conditionMod = match (strtolower($device->condition ?? 'good')) {
             'new', 'excellent' => 0.02,
@@ -271,6 +287,7 @@ class DeviceScoringEngine
         ];
 
         $deviceMarketValue = $this->estimateDeviceValuePhp($device);
+        $surplusValuePhp = max(0.0, round($deviceMarketValue - $roleBenchmarkValue, 2));
         $capexSavedPhp = ! $disqualified ? $deviceMarketValue : 0.0;
 
         $procurementAvoidanceAudit = [
@@ -291,8 +308,27 @@ class DeviceScoringEngine
         };
 
         $overprovisioningRisk = ! $disqualified
-            && $device->ram_gb >= ($requirements['min_ram_gb'] ?? 8) * 2
-            && $device->ram_gb > 16;
+            && (
+                $wasteIndex >= self::OVERPROVISION_WASTE_THRESHOLD
+                || ($device->ram_gb >= ($requirements['min_ram_gb'] ?? 8) * 2 && $device->ram_gb > 16)
+            );
+
+        $isUnderProvisioned = $disqualified
+            || $deficitScore >= self::UNDERPROVISION_DEFICIT_THRESHOLD
+            || $subscores['cpu'] == 0.0
+            || $subscores['ram'] < 0.6
+            || $subscores['storage'] < 0.6
+            || ($requiresGpu && $subscores['gpu'] < 0.5)
+            || ($portabilityRequired && $subscores['portability'] == 0.0);
+
+        $isMismatch = $disqualified
+            || $finalScore < self::MATCH_THRESHOLD
+            || $deficitScore >= self::UNDERPROVISION_DEFICIT_THRESHOLD
+            || $wasteIndex >= self::OVERPROVISION_WASTE_THRESHOLD;
+
+        $mismatchClassification = ! $isMismatch
+            ? null
+            : ($isUnderProvisioned ? 'under-provisioned' : 'over-provisioned');
 
         $subscoreAudit = $this->buildSubscoreAudit(
             $device,
@@ -314,12 +350,25 @@ class DeviceScoringEngine
             $disqualified
         );
 
-        $rationale = $this->generateRationale($device, $requirements, $subscores, $disqualified, $disqualificationReason);
+        $rationale = $this->generateRationale(
+            $device,
+            $requirements,
+            $subscores,
+            $disqualified,
+            $disqualificationReason,
+            $wasteIndex,
+            $surplusValuePhp
+        );
 
         return [
             'device' => $device,
             'score' => $finalScore,
             'base_score' => round($baseScore, 3),
+            'deficit_score' => $deficitScore,
+            'waste_index' => $wasteIndex,
+            'surplus_value_php' => $surplusValuePhp,
+            'is_mismatch' => $isMismatch,
+            'mismatch_classification' => $mismatchClassification,
             'weights' => [
                 'cpu' => $weights['cpu'],
                 'ram' => $weights['ram'],
@@ -524,6 +573,11 @@ class DeviceScoringEngine
             'device' => $device,
             'score' => 0.0,
             'base_score' => 0.0,
+            'deficit_score' => 0.0,
+            'waste_index' => 0.0,
+            'surplus_value_php' => 0.0,
+            'is_mismatch' => false,
+            'mismatch_classification' => null,
             'subscores' => ['cpu' => 0.0, 'ram' => 0.0, 'storage' => 0.0, 'gpu' => 0.0, 'portability' => 0.0],
             'subscore_audit' => [],
             'component_meters' => ['cpu' => 0, 'ram' => 0, 'storage' => 0, 'gpu' => 0, 'portability' => 0, 'condition' => 0],
@@ -607,8 +661,12 @@ class DeviceScoringEngine
                 'weighted_score' => round($storageScore * $weights['storage'], 3),
                 'provided' => trim(($device->storage_gb ?? 0).' GB '.($device->storage_type ?? '')),
                 'required' => ($requirements['min_storage_gb'] ?? 256).' GB',
-                'status' => $storageScore >= 1.0 ? 'Met' : ($storageScore >= 0.85 ? 'Headroom' : 'Deficit'),
+                'status' => $this->isHddBottleneck($device->storage_type, $requirements)
+                    ? 'HDD Bottleneck'
+                    : ($storageScore >= 1.0 ? 'Met' : ($storageScore >= 0.85 ? 'Headroom' : 'Deficit')),
                 'delta_gb' => ($device->storage_gb ?? 0) - ($requirements['min_storage_gb'] ?? 256),
+                'storage_type' => $device->storage_type,
+                'hdd_bottleneck' => $this->isHddBottleneck($device->storage_type, $requirements),
             ],
             'gpu' => [
                 'score' => $gpuScore,
@@ -749,9 +807,148 @@ class DeviceScoringEngine
         return $this->scoreCapacity($deviceRam, $requiredRam, 2);
     }
 
-    private function scoreStorage(int $deviceStorage, int $requiredStorage): float
+    private function scoreStorage(int $deviceStorage, int $requiredStorage, ?string $storageType = null, array $requirements = []): float
     {
-        return $this->scoreCapacity($deviceStorage, $requiredStorage, 64);
+        $capacityScore = $this->scoreCapacity($deviceStorage, $requiredStorage, 64);
+
+        if ($this->isHddBottleneck($storageType, $requirements)) {
+            return round(max(0.0, $capacityScore * 0.55), 3);
+        }
+
+        return $capacityScore;
+    }
+
+    /**
+     * Detect whether a spinning HDD creates an I/O bottleneck for mid/high/workstation or GPU workloads.
+     */
+    public function isHddBottleneck(?string $storageType, array $requirements): bool
+    {
+        if (strtoupper((string) $storageType) !== 'HDD') {
+            return false;
+        }
+
+        $requiredCpuLevel = self::CPU_TIERS[$requirements['min_cpu_tier'] ?? 'entry'] ?? 1;
+
+        return $requiredCpuLevel >= 2 || ! empty($requirements['requires_gpu']);
+    }
+
+    /**
+     * Quantify hardware under-provisioning severity on a 0.0–1.0 scale.
+     */
+    public function computeDeficitScore(Device $device, array $requirements, bool $disqualified = false): float
+    {
+        if ($disqualified) {
+            return 1.0;
+        }
+
+        $devCpu = self::CPU_TIERS[$device->cpu_tier ?? 'entry'] ?? 1;
+        $reqCpu = self::CPU_TIERS[$requirements['min_cpu_tier'] ?? 'entry'] ?? 1;
+        $cpuDeficit = $devCpu < $reqCpu ? min(1.0, ($reqCpu - $devCpu) / 2.0) : 0.0;
+
+        $devRam = (int) ($device->ram_gb ?? 0);
+        $reqRam = (int) ($requirements['min_ram_gb'] ?? 8);
+        $ramDeficit = ($reqRam > 0 && $devRam < $reqRam)
+            ? min(1.0, ($reqRam - $devRam) / $reqRam)
+            : 0.0;
+
+        $requiresGpu = ! empty($requirements['requires_gpu']);
+        $devGpu = self::GPU_TIERS[$device->gpu_tier ?? 'none'] ?? 0;
+        $reqGpu = self::GPU_TIERS[$requirements['min_gpu_tier'] ?? 'none'] ?? 0;
+        $gpuDeficit = 0.0;
+        if ($requiresGpu && $devGpu < $reqGpu) {
+            $gpuDeficit = $devGpu === 0
+                ? 1.0
+                : min(1.0, ($reqGpu - $devGpu) / max(1, $reqGpu));
+        }
+
+        $devStorage = (int) ($device->storage_gb ?? 0);
+        $reqStorage = (int) ($requirements['min_storage_gb'] ?? 256);
+        $storageDeficit = ($reqStorage > 0 && $devStorage < $reqStorage)
+            ? min(1.0, ($reqStorage - $devStorage) / $reqStorage)
+            : 0.0;
+
+        if ($this->isHddBottleneck($device->storage_type, $requirements)) {
+            $storageDeficit = min(1.0, $storageDeficit + 0.45);
+        }
+
+        $portabilityDeficit = (! empty($requirements['portability_required']) && $device->device_type !== 'laptop')
+            ? 1.0
+            : 0.0;
+
+        $score = ($cpuDeficit * 0.32)
+            + ($ramDeficit * 0.26)
+            + ($gpuDeficit * 0.22)
+            + ($storageDeficit * 0.12)
+            + ($portabilityDeficit * 0.08);
+
+        return round(min(1.0, max(0.0, $score)), 3);
+    }
+
+    /**
+     * Quantify hardware over-provisioning / trapped capacity on a 0.0–1.0 scale.
+     */
+    public function computeWasteIndex(Device $device, array $requirements): float
+    {
+        $devCpu = self::CPU_TIERS[$device->cpu_tier ?? 'entry'] ?? 1;
+        $reqCpu = self::CPU_TIERS[$requirements['min_cpu_tier'] ?? 'entry'] ?? 1;
+        $cpuGap = $devCpu - $reqCpu;
+        $cpuSurplus = match (true) {
+            $cpuGap <= 0 => 0.0,
+            $cpuGap === 1 => 0.35,
+            $cpuGap === 2 => 0.75,
+            default => 1.0,
+        };
+
+        $devRam = (int) ($device->ram_gb ?? 0);
+        $reqRam = max(1, (int) ($requirements['min_ram_gb'] ?? 8));
+        $ramRatio = $devRam / $reqRam;
+        $ramSurplus = match (true) {
+            $ramRatio <= 1.5 => 0.0,
+            $ramRatio <= 2.0 => 0.30,
+            $ramRatio < 4.0 => 0.65,
+            default => 1.0,
+        };
+
+        $requiresGpu = ! empty($requirements['requires_gpu']);
+        $devGpu = self::GPU_TIERS[$device->gpu_tier ?? 'none'] ?? 0;
+        $reqGpu = self::GPU_TIERS[$requirements['min_gpu_tier'] ?? 'none'] ?? 0;
+        $gpuSurplus = 0.0;
+        if (! $requiresGpu) {
+            $gpuSurplus = match ($device->gpu_tier ?? 'none') {
+                'dedicated-high' => 1.0,
+                'dedicated-entry' => 0.65,
+                default => 0.0,
+            };
+        } elseif ($devGpu > $reqGpu) {
+            $gpuSurplus = 0.35;
+        }
+
+        $devStorage = (int) ($device->storage_gb ?? 0);
+        $reqStorage = max(1, (int) ($requirements['min_storage_gb'] ?? 256));
+        $storageRatio = $devStorage / $reqStorage;
+        $storageSurplus = match (true) {
+            $storageRatio <= 1.5 => 0.0,
+            $storageRatio <= 2.0 => 0.30,
+            $storageRatio < 4.0 => 0.65,
+            default => 1.0,
+        };
+
+        $deviceValue = $this->estimateDeviceValuePhp($device);
+        $roleBenchmark = $this->estimateBenchmarkValue(
+            (string) ($requirements['min_cpu_tier'] ?? 'entry'),
+            ! empty($requirements['portability_required'])
+        );
+        $valueSurplus = $deviceValue > $roleBenchmark
+            ? min(1.0, ($deviceValue - $roleBenchmark) / max(1.0, $deviceValue))
+            : 0.0;
+
+        $waste = ($cpuSurplus * 0.32)
+            + ($ramSurplus * 0.24)
+            + ($gpuSurplus * 0.20)
+            + ($storageSurplus * 0.12)
+            + ($valueSurplus * 0.12);
+
+        return round(min(1.0, max(0.0, $waste)), 3);
     }
 
     private function scoreGpu(string $deviceGpuTier, bool $requiresGpu, string $minGpuTier): float
@@ -792,8 +989,15 @@ class DeviceScoringEngine
         return ($deviceType === 'desktop') ? 1.0 : 0.6;
     }
 
-    private function generateRationale(Device $device, array $requirements, array $subscores, bool $disqualified, ?string $reason): string
-    {
+    private function generateRationale(
+        Device $device,
+        array $requirements,
+        array $subscores,
+        bool $disqualified,
+        ?string $reason,
+        float $wasteIndex = 0.0,
+        float $surplusValuePhp = 0.0
+    ): string {
         if ($disqualified) {
             return 'Disqualified: '.($reason ?? 'Hard requirement filter failed.');
         }
@@ -818,7 +1022,9 @@ class DeviceScoringEngine
             $parts[] = "RAM ({$device->ram_gb}GB) is below requested {$requirements['min_ram_gb']}GB";
         }
 
-        if ($subscores['storage'] >= 1.0) {
+        if ($this->isHddBottleneck($device->storage_type, $requirements)) {
+            $parts[] = "Storage ({$device->storage_gb}GB HDD) creates an I/O bottleneck for this workload tier (SSD/NVMe recommended)";
+        } elseif ($subscores['storage'] >= 1.0) {
             $parts[] = "Storage ({$device->storage_gb}GB {$device->storage_type}) matches capacity";
         } elseif ($subscores['storage'] >= 0.85) {
             $parts[] = "Storage ({$device->storage_gb}GB) provides generous headroom";
@@ -842,6 +1048,12 @@ class DeviceScoringEngine
             $parts[] = 'Laptop assigned to desk role (acceptable but consumes mobile inventory)';
         } else {
             $parts[] = 'Desktop assigned when portability was requested';
+        }
+
+        if ($wasteIndex >= self::OVERPROVISION_WASTE_THRESHOLD) {
+            $wastePct = (int) round($wasteIndex * 100);
+            $surplusFormatted = number_format($surplusValuePhp, 0);
+            $parts[] = "Over-provisioning waste index is {$wastePct}% (~₱{$surplusFormatted} in trapped hardware capacity)";
         }
 
         if (in_array(strtolower($device->condition ?? ''), ['good', 'excellent', 'new'])) {

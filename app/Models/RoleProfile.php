@@ -18,6 +18,7 @@ class RoleProfile extends Model
         'requires_gpu',
         'min_gpu_tier',
         'portability_required',
+        'workload_tags',
         'description',
     ];
 
@@ -26,6 +27,7 @@ class RoleProfile extends Model
         'min_storage_gb' => 'integer',
         'requires_gpu' => 'boolean',
         'portability_required' => 'boolean',
+        'workload_tags' => 'array',
     ];
 
     public function employees(): HasMany

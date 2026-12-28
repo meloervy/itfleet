@@ -6,8 +6,12 @@ use App\Models\Assignment;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\LifecycleEvent;
+use App\Models\RoleProfile;
 use App\Services\Matching\BridgeSwapEngine;
 use App\Services\Matching\DeviceScoringEngine;
+use App\Services\Matching\FleetRebalanceOptimizer;
+use App\Services\Matching\PeerSwapEngine;
+use App\Services\Matching\WorkloadProfileResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -25,10 +29,24 @@ class MatchingService
 
     private readonly BridgeSwapEngine $bridgeSwapEngine;
 
-    public function __construct(?DeviceScoringEngine $scorer = null, ?BridgeSwapEngine $bridgeSwapEngine = null)
-    {
+    private readonly PeerSwapEngine $peerSwapEngine;
+
+    private readonly WorkloadProfileResolver $workloadResolver;
+
+    private readonly FleetRebalanceOptimizer $fleetRebalanceOptimizer;
+
+    public function __construct(
+        ?DeviceScoringEngine $scorer = null,
+        ?BridgeSwapEngine $bridgeSwapEngine = null,
+        ?PeerSwapEngine $peerSwapEngine = null,
+        ?WorkloadProfileResolver $workloadResolver = null,
+        ?FleetRebalanceOptimizer $fleetRebalanceOptimizer = null
+    ) {
         $this->scorer = $scorer ?? new DeviceScoringEngine;
         $this->bridgeSwapEngine = $bridgeSwapEngine ?? new BridgeSwapEngine($this->scorer);
+        $this->peerSwapEngine = $peerSwapEngine ?? new PeerSwapEngine($this->scorer);
+        $this->workloadResolver = $workloadResolver ?? new WorkloadProfileResolver;
+        $this->fleetRebalanceOptimizer = $fleetRebalanceOptimizer ?? new FleetRebalanceOptimizer($this->scorer, $this->workloadResolver);
     }
 
     public function computeFinalScore(array $subScores, ?array $weights = null): float
@@ -76,32 +94,22 @@ class MatchingService
             }
 
             $profile = $employee->roleProfile;
-            $requirements = [
-                'min_cpu_tier' => $profile->min_cpu_tier,
-                'min_ram_gb' => $profile->min_ram_gb,
-                'min_storage_gb' => $profile->min_storage_gb,
-                'requires_gpu' => $profile->requires_gpu,
-                'min_gpu_tier' => $profile->min_gpu_tier ?? 'none',
-                'portability_required' => $profile->portability_required,
-            ];
+            $requirements = $this->workloadResolver->requirementsFromRoleProfile($profile);
 
             $eval = $this->scorer->evaluateDevice($device, $requirements, false);
 
-            if ($eval['disqualified'] || $eval['score'] < self::MATCH_THRESHOLD) {
-                $isUnder = $eval['subscores']['cpu'] == 0.0
-                    || $eval['subscores']['ram'] < 0.6
-                    || $eval['subscores']['storage'] < 0.6
-                    || ($profile->requires_gpu && $eval['subscores']['gpu'] < 0.5)
-                    || ($profile->portability_required && $eval['subscores']['portability'] == 0.0);
-
+            if ($eval['is_mismatch']) {
                 $mismatches[] = [
                     'assignment' => $assignment,
                     'device' => $device,
                     'employee' => $employee,
                     'role_profile' => $profile,
                     'score' => $eval['score'],
+                    'deficit_score' => $eval['deficit_score'],
+                    'waste_index' => $eval['waste_index'],
+                    'surplus_value_php' => $eval['surplus_value_php'],
                     'subscores' => $eval['subscores'],
-                    'classification' => $isUnder ? 'under-provisioned' : 'over-provisioned',
+                    'classification' => $eval['mismatch_classification'],
                     'rationale' => $eval['rationale'],
                     'disqualified' => $eval['disqualified'],
                     'disqualification_reason' => $eval['disqualification_reason'],
@@ -263,6 +271,93 @@ class MatchingService
             $donorDeviceId,
             $userId
         );
+    }
+
+    /**
+     * Find direct 2-way peer swap recommendations between active compute custodians.
+     *
+     * @param  array<string, mixed>|null  $focusRequirements
+     * @return array<int, array<string, mixed>>
+     */
+    public function findPeerSwaps(
+        ?int $focusEmployeeId = null,
+        ?array $focusRequirements = null,
+        bool $disjoint = true
+    ): array {
+        return $this->peerSwapEngine->findPeerSwaps($focusEmployeeId, $focusRequirements, $disjoint);
+    }
+
+    /**
+     * Atomically execute a direct 2-way peer swap between two active employees.
+     *
+     * @return array<string, mixed>
+     */
+    public function executePeerSwap(
+        int $employeeAId,
+        int $deviceAId,
+        int $employeeBId,
+        int $deviceBId,
+        ?int $userId = null
+    ): array {
+        return $this->peerSwapEngine->executePeerSwap(
+            $employeeAId,
+            $deviceAId,
+            $employeeBId,
+            $deviceBId,
+            $userId
+        );
+    }
+
+    /**
+     * Compute a globally optimal multi-employee fleet rebalancing plan using the Hungarian algorithm.
+     *
+     * @return array<string, mixed>
+     */
+    public function optimizeFleet(bool $includeStockroom = true): array
+    {
+        return $this->fleetRebalanceOptimizer->optimizeFleet($includeStockroom);
+    }
+
+    /**
+     * Atomically execute any fleet rebalance chain (2-way swap, 3+ way rotation, or stockroom cascade).
+     *
+     * @param  array<int, array{employee_id: int, to_device_id: int}>  $moves
+     * @return array<string, mixed>
+     */
+    public function executeRebalanceChain(array $moves, ?int $userId = null): array
+    {
+        return $this->fleetRebalanceOptimizer->executeRebalanceChain($moves, $userId);
+    }
+
+    /**
+     * Return the deterministic enterprise workload & application catalog.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function workloadCatalog(): array
+    {
+        return $this->workloadResolver->catalog();
+    }
+
+    /**
+     * Derive hardware requirements deterministically from workload tags and/or workflow text (zero AI).
+     *
+     * @param  array<int, string>  $workloadTags
+     * @return array<string, mixed>
+     */
+    public function deriveWorkloadRequirements(array $workloadTags = [], ?string $freeText = null): array
+    {
+        return $this->workloadResolver->deriveRequirements($workloadTags, $freeText);
+    }
+
+    /**
+     * Build scoring requirements from a RoleProfile model.
+     *
+     * @return array<string, mixed>
+     */
+    public function requirementsFromRoleProfile(RoleProfile $profile): array
+    {
+        return $this->workloadResolver->requirementsFromRoleProfile($profile);
     }
 
     /**
