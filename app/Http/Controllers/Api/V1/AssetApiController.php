@@ -33,11 +33,11 @@ class AssetApiController extends Controller
         if ($request->filled('search')) {
             $s = trim((string) $request->input('search'));
             $query->where(function ($q) use ($s): void {
-                $q->where('asset_tag', 'like', "%{$s}%")
-                    ->orWhere('serial_number', 'like', "%{$s}%")
-                    ->orWhere('asset_uuid', 'like', "%{$s}%")
-                    ->orWhere('brand', 'like', "%{$s}%")
-                    ->orWhere('model', 'like', "%{$s}%");
+                $q->whereLike('asset_tag', "%{$s}%")
+                    ->orWhereLike('serial_number', "%{$s}%")
+                    ->orWhereLike('asset_uuid', "%{$s}%")
+                    ->orWhereLike('brand', "%{$s}%")
+                    ->orWhereLike('model', "%{$s}%");
             });
         }
 

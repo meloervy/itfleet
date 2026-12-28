@@ -45,11 +45,11 @@ class StockroomsAndTransfersTool implements Tool
 
         if ($search !== '') {
             $stockroomQuery->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('code', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%")
-                    ->orWhere('region', 'like', "%{$search}%")
-                    ->orWhere('manager_name', 'like', "%{$search}%");
+                $q->whereLike('name', "%{$search}%")
+                    ->orWhereLike('code', "%{$search}%")
+                    ->orWhereLike('location', "%{$search}%")
+                    ->orWhereLike('region', "%{$search}%")
+                    ->orWhereLike('manager_name', "%{$search}%");
             });
         }
 
@@ -117,12 +117,12 @@ class StockroomsAndTransfersTool implements Tool
             if ($search !== '') {
                 $transferQuery->where(function ($q) use ($search): void {
                     $q->whereHas('device', function ($dq) use ($search): void {
-                        $dq->where('asset_tag', 'like', "%{$search}%")
-                            ->orWhere('brand', 'like', "%{$search}%")
-                            ->orWhere('model', 'like', "%{$search}%");
+                        $dq->whereLike('asset_tag', "%{$search}%")
+                            ->orWhereLike('brand', "%{$search}%")
+                            ->orWhereLike('model', "%{$search}%");
                     })
-                        ->orWhereHas('fromStockroom', fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%"))
-                        ->orWhereHas('toStockroom', fn ($sq) => $sq->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%"));
+                        ->orWhereHas('fromStockroom', fn ($sq) => $sq->whereLike('name', "%{$search}%")->orWhereLike('code', "%{$search}%"))
+                        ->orWhereHas('toStockroom', fn ($sq) => $sq->whereLike('name', "%{$search}%")->orWhereLike('code', "%{$search}%"));
                 });
             }
 

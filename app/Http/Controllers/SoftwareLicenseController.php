@@ -34,9 +34,9 @@ class SoftwareLicenseController extends Controller
         if ($request->filled('search')) {
             $s = $request->input('search');
             $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                    ->orWhere('vendor', 'like', "%{$s}%")
-                    ->orWhere('category', 'like', "%{$s}%");
+                $q->whereLike('name', "%{$s}%")
+                    ->orWhereLike('vendor', "%{$s}%")
+                    ->orWhereLike('category', "%{$s}%");
             });
         }
 

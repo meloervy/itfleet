@@ -19,8 +19,8 @@ return new class extends Migration
             DB::statement("CREATE UNIQUE INDEX IF NOT EXISTS devices_barcode_unique ON devices (barcode) WHERE barcode IS NOT NULL AND barcode != ''");
         }
 
-        if ($driver === 'sqlite') {
-            AuditLog::installSqliteImmutabilityTriggers();
+        if (in_array($driver, ['sqlite', 'pgsql'], true)) {
+            AuditLog::installImmutabilityTriggers();
         }
     }
 
@@ -31,8 +31,8 @@ return new class extends Migration
     {
         $driver = DB::getDriverName();
 
-        if ($driver === 'sqlite') {
-            AuditLog::dropSqliteImmutabilityTriggers();
+        if (in_array($driver, ['sqlite', 'pgsql'], true)) {
+            AuditLog::dropImmutabilityTriggers();
         }
 
         if (in_array($driver, ['sqlite', 'pgsql'], true)) {

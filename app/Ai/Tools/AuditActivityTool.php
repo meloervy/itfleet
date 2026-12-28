@@ -44,10 +44,10 @@ class AuditActivityTool implements Tool
 
         if ($search !== '') {
             $baseQuery->where(function ($q) use ($search): void {
-                $q->where('summary', 'like', "%{$search}%")
-                    ->orWhere('actor_name', 'like', "%{$search}%")
-                    ->orWhere('subject_label', 'like', "%{$search}%")
-                    ->orWhere('action', 'like', "%{$search}%");
+                $q->whereLike('summary', "%{$search}%")
+                    ->orWhereLike('actor_name', "%{$search}%")
+                    ->orWhereLike('subject_label', "%{$search}%")
+                    ->orWhereLike('action', "%{$search}%");
             });
         }
 

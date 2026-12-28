@@ -52,10 +52,10 @@ class ProcurementAndContractsTool implements Tool
 
             if ($search !== '') {
                 $poQuery->where(function ($q) use ($search): void {
-                    $q->where('po_number', 'like', "%{$search}%")
-                        ->orWhere('title', 'like', "%{$search}%")
-                        ->orWhere('department', 'like', "%{$search}%")
-                        ->orWhereHas('vendor', fn ($vq) => $vq->where('name', 'like', "%{$search}%"));
+                    $q->whereLike('po_number', "%{$search}%")
+                        ->orWhereLike('title', "%{$search}%")
+                        ->orWhereLike('department', "%{$search}%")
+                        ->orWhereHas('vendor', fn ($vq) => $vq->whereLike('name', "%{$search}%"));
                 });
             }
             if ($status !== '') {
@@ -109,10 +109,10 @@ class ProcurementAndContractsTool implements Tool
 
             if ($search !== '') {
                 $contractQuery->where(function ($q) use ($search): void {
-                    $q->where('contract_number', 'like', "%{$search}%")
-                        ->orWhere('title', 'like', "%{$search}%")
-                        ->orWhere('contract_type', 'like', "%{$search}%")
-                        ->orWhereHas('vendor', fn ($vq) => $vq->where('name', 'like', "%{$search}%"));
+                    $q->whereLike('contract_number', "%{$search}%")
+                        ->orWhereLike('title', "%{$search}%")
+                        ->orWhereLike('contract_type', "%{$search}%")
+                        ->orWhereHas('vendor', fn ($vq) => $vq->whereLike('name', "%{$search}%"));
                 });
             }
             if ($status !== '') {
@@ -170,9 +170,9 @@ class ProcurementAndContractsTool implements Tool
 
             if ($search !== '') {
                 $vendorQuery->where(function ($q) use ($search): void {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('code', 'like', "%{$search}%")
-                        ->orWhere('category', 'like', "%{$search}%");
+                    $q->whereLike('name', "%{$search}%")
+                        ->orWhereLike('code', "%{$search}%")
+                        ->orWhereLike('category', "%{$search}%");
                 });
             }
             if ($status !== '') {

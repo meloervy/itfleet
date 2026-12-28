@@ -42,12 +42,12 @@ class SearchDevicesTool implements Tool
         }
         if ($search !== '') {
             $baseQuery->where(function ($q) use ($search): void {
-                $q->where('asset_tag', 'like', "%{$search}%")
-                    ->orWhere('serial_number', 'like', "%{$search}%")
-                    ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('model', 'like', "%{$search}%")
-                    ->orWhere('cpu', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%");
+                $q->whereLike('asset_tag', "%{$search}%")
+                    ->orWhereLike('serial_number', "%{$search}%")
+                    ->orWhereLike('brand', "%{$search}%")
+                    ->orWhereLike('model', "%{$search}%")
+                    ->orWhereLike('cpu', "%{$search}%")
+                    ->orWhereLike('location', "%{$search}%");
             });
         }
         if (! empty($request['device_type'])) {
@@ -64,7 +64,7 @@ class SearchDevicesTool implements Tool
         }
         if (! empty($request['location'])) {
             $loc = trim((string) $request['location']);
-            $baseQuery->where('location', 'like', "%{$loc}%");
+            $baseQuery->whereLike('location', "%{$loc}%");
         }
         if (! empty($request['lifecycle_stage'])) {
             $baseQuery->where('lifecycle_stage', strtolower(trim((string) $request['lifecycle_stage'])));

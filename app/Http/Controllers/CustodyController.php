@@ -43,13 +43,13 @@ class CustodyController extends Controller
             $search = trim((string) $request->input('search'));
             $activeQuery->where(function ($q) use ($search): void {
                 $q->whereHas('device', function ($dq) use ($search): void {
-                    $dq->where('asset_tag', 'like', "%{$search}%")
-                        ->orWhere('brand', 'like', "%{$search}%")
-                        ->orWhere('model', 'like', "%{$search}%")
-                        ->orWhere('serial_number', 'like', "%{$search}%");
+                    $dq->whereLike('asset_tag', "%{$search}%")
+                        ->orWhereLike('brand', "%{$search}%")
+                        ->orWhereLike('model', "%{$search}%")
+                        ->orWhereLike('serial_number', "%{$search}%");
                 })->orWhereHas('employee', function ($eq) use ($search): void {
-                    $eq->where('name', 'like', "%{$search}%")
-                        ->orWhere('department', 'like', "%{$search}%");
+                    $eq->whereLike('name', "%{$search}%")
+                        ->orWhereLike('department', "%{$search}%");
                 });
             });
         }

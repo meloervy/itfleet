@@ -35,12 +35,12 @@ class DeviceController extends Controller
         if ($request->filled('search')) {
             $s = $request->input('search');
             $query->where(function ($q) use ($s) {
-                $q->where('asset_tag', 'like', "%{$s}%")
-                    ->orWhere('serial_number', 'like', "%{$s}%")
-                    ->orWhere('brand', 'like', "%{$s}%")
-                    ->orWhere('model', 'like', "%{$s}%")
-                    ->orWhere('cpu', 'like', "%{$s}%")
-                    ->orWhere('location', 'like', "%{$s}%");
+                $q->whereLike('asset_tag', "%{$s}%")
+                    ->orWhereLike('serial_number', "%{$s}%")
+                    ->orWhereLike('brand', "%{$s}%")
+                    ->orWhereLike('model', "%{$s}%")
+                    ->orWhereLike('cpu', "%{$s}%")
+                    ->orWhereLike('location', "%{$s}%");
             });
         }
 

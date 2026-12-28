@@ -23,9 +23,9 @@ class ContractController extends Controller
 
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
-                $q->where('contract_number', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhereHas('vendor', fn ($vq) => $vq->where('name', 'like', "%{$search}%"));
+                $q->whereLike('contract_number', "%{$search}%")
+                    ->orWhereLike('title', "%{$search}%")
+                    ->orWhereHas('vendor', fn ($vq) => $vq->whereLike('name', "%{$search}%"));
             });
         }
 

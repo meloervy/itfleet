@@ -38,11 +38,11 @@ class GlobalSearchController extends Controller
         $devices = Device::query()
             ->select(['id', 'asset_tag', 'serial_number', 'brand', 'model', 'device_type', 'status', 'location'])
             ->where(function ($q) use ($like): void {
-                $q->where('asset_tag', 'like', $like)
-                    ->orWhere('serial_number', 'like', $like)
-                    ->orWhere('brand', 'like', $like)
-                    ->orWhere('model', 'like', $like)
-                    ->orWhere('location', 'like', $like);
+                $q->whereLike('asset_tag', $like)
+                    ->orWhereLike('serial_number', $like)
+                    ->orWhereLike('brand', $like)
+                    ->orWhereLike('model', $like)
+                    ->orWhereLike('location', $like);
             })
             ->orderBy('asset_tag')
             ->limit(6)
@@ -64,8 +64,8 @@ class GlobalSearchController extends Controller
             ->with('roleProfile:id,name')
             ->select(['id', 'name', 'department', 'role_profile_id'])
             ->where(function ($q) use ($like): void {
-                $q->where('name', 'like', $like)
-                    ->orWhere('department', 'like', $like);
+                $q->whereLike('name', $like)
+                    ->orWhereLike('department', $like);
             })
             ->orderBy('name')
             ->limit(5)
@@ -84,9 +84,9 @@ class GlobalSearchController extends Controller
         $licenses = SoftwareLicense::query()
             ->select(['id', 'name', 'vendor', 'category', 'status', 'total_seats'])
             ->where(function ($q) use ($like): void {
-                $q->where('name', 'like', $like)
-                    ->orWhere('vendor', 'like', $like)
-                    ->orWhere('category', 'like', $like);
+                $q->whereLike('name', $like)
+                    ->orWhereLike('vendor', $like)
+                    ->orWhereLike('category', $like);
             })
             ->orderBy('name')
             ->limit(5)
@@ -103,9 +103,9 @@ class GlobalSearchController extends Controller
         $vendors = Vendor::query()
             ->select(['id', 'name', 'code', 'category', 'status', 'contact_name'])
             ->where(function ($q) use ($like): void {
-                $q->where('name', 'like', $like)
-                    ->orWhere('code', 'like', $like)
-                    ->orWhere('contact_name', 'like', $like);
+                $q->whereLike('name', $like)
+                    ->orWhereLike('code', $like)
+                    ->orWhereLike('contact_name', $like);
             })
             ->orderBy('name')
             ->limit(5)
@@ -126,9 +126,9 @@ class GlobalSearchController extends Controller
             ->with('vendor:id,name')
             ->select(['id', 'po_number', 'title', 'vendor_id', 'department', 'status', 'total_amount'])
             ->where(function ($q) use ($like): void {
-                $q->where('po_number', 'like', $like)
-                    ->orWhere('title', 'like', $like)
-                    ->orWhere('department', 'like', $like);
+                $q->whereLike('po_number', $like)
+                    ->orWhereLike('title', $like)
+                    ->orWhereLike('department', $like);
             })
             ->orderByDesc('created_at')
             ->limit(5)

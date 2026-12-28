@@ -1,0 +1,51 @@
+load("//anybuild/tools:laravel.bzl", "laravel_build", "laravel_config", "laravel_serve")
+
+config = laravel_config(
+    schema = 1,
+    node_package_manager = "npm",
+    node_version = "24",
+    npm_version = "11",
+    php_framework = "laravel",
+    phpix = True,
+    composer_enable = True,
+    composer_build_script = "post-update-cmd",
+    php_version = "8.4.28",
+    php_architecture = "32-bit",
+    php_public_dir = "public",
+)
+
+# Pin build-time PHP to 8.4.28 (latest 8.4 with linux-x86_64 assets) while
+# mapping Wasmer's runtime dependency to the exact phpix@8.4 alias.
+raw_build = laravel_build(config)
+build = struct(
+    steps = raw_build.steps,
+    serve_deps = [dep("phpix", "8.4", architecture = "32-bit"), dep("bash")],
+    mounts = raw_build.mounts,
+    env = raw_build.env,
+    app = raw_build.app,
+    assets = raw_build.assets,
+    php = raw_build.php,
+    composer = raw_build.composer,
+    typecho_usr = raw_build.typecho_usr,
+)
+
+laravel_serve(
+    config,
+    build,
+    name = "itfleet",
+    services = [service(name = "database", provider = "postgres")],
+    extra_commands = {
+        "after_deploy": "php artisan migrate --seed --force",
+    },
+    extra_env = {
+        "APP_ENV": "production",
+        "APP_DEBUG": "false",
+        "APP_URL": "https://itfleet.wasmer.app",
+        "DB_CONNECTION": "pgsql",
+        "DB_SSLMODE": "require",
+        "QUEUE_CONNECTION": "sync",
+        "ITFLEET_DEMO_MODE": "true",
+        "LOG_CHANNEL": "stderr",
+        "TRUSTED_PROXIES": "*",
+    },
+)

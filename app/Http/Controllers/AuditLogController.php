@@ -102,10 +102,10 @@ class AuditLogController extends Controller
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
             $query->where(function ($q) use ($search): void {
-                $q->where('summary', 'like', "%{$search}%")
-                    ->orWhere('subject_label', 'like', "%{$search}%")
-                    ->orWhere('actor_name', 'like', "%{$search}%")
-                    ->orWhere('action', 'like', "%{$search}%");
+                $q->whereLike('summary', "%{$search}%")
+                    ->orWhereLike('subject_label', "%{$search}%")
+                    ->orWhereLike('actor_name', "%{$search}%")
+                    ->orWhereLike('action', "%{$search}%");
             });
         }
 

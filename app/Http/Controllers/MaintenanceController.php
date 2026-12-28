@@ -48,13 +48,13 @@ class MaintenanceController extends Controller
         if ($request->filled('search')) {
             $s = (string) $request->input('search');
             $query->where(function ($q) use ($s): void {
-                $q->where('maintenance_logs.title', 'like', "%{$s}%")
-                    ->orWhere('maintenance_logs.description', 'like', "%{$s}%")
-                    ->orWhere('maintenance_logs.performed_by', 'like', "%{$s}%")
+                $q->whereLike('maintenance_logs.title', "%{$s}%")
+                    ->orWhereLike('maintenance_logs.description', "%{$s}%")
+                    ->orWhereLike('maintenance_logs.performed_by', "%{$s}%")
                     ->orWhereHas('device', function ($dq) use ($s): void {
-                        $dq->where('asset_tag', 'like', "%{$s}%")
-                            ->orWhere('model', 'like', "%{$s}%")
-                            ->orWhere('brand', 'like', "%{$s}%");
+                        $dq->whereLike('asset_tag', "%{$s}%")
+                            ->orWhereLike('model', "%{$s}%")
+                            ->orWhereLike('brand', "%{$s}%");
                     });
             });
         }

@@ -33,15 +33,15 @@ class EmployeeController extends Controller
         if ($request->filled('search')) {
             $s = $request->input('search');
             $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")
-                    ->orWhere('department', 'like', "%{$s}%")
+                $q->whereLike('name', "%{$s}%")
+                    ->orWhereLike('department', "%{$s}%")
                     ->orWhereHas('roleProfile', function ($rq) use ($s) {
-                        $rq->where('name', 'like', "%{$s}%");
+                        $rq->whereLike('name', "%{$s}%");
                     })
                     ->orWhereHas('activeAssignment.device', function ($dq) use ($s) {
-                        $dq->where('brand', 'like', "%{$s}%")
-                            ->orWhere('model', 'like', "%{$s}%")
-                            ->orWhere('asset_tag', 'like', "%{$s}%");
+                        $dq->whereLike('brand', "%{$s}%")
+                            ->orWhereLike('model', "%{$s}%")
+                            ->orWhereLike('asset_tag', "%{$s}%");
                     });
             });
         }

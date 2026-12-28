@@ -47,21 +47,21 @@ class EmployeeCustodyTool implements Tool
         }
         if ($search !== '') {
             $baseQuery->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('department', 'like', "%{$search}%")
+                $q->whereLike('name', "%{$search}%")
+                    ->orWhereLike('department', "%{$search}%")
                     ->orWhereHas('roleProfile', function ($rq) use ($search): void {
-                        $rq->where('name', 'like', "%{$search}%");
+                        $rq->whereLike('name', "%{$search}%");
                     })
                     ->orWhereHas('activeAssignments.device', function ($dq) use ($search): void {
-                        $dq->where('asset_tag', 'like', "%{$search}%")
-                            ->orWhere('brand', 'like', "%{$search}%")
-                            ->orWhere('model', 'like', "%{$search}%");
+                        $dq->whereLike('asset_tag', "%{$search}%")
+                            ->orWhereLike('brand', "%{$search}%")
+                            ->orWhereLike('model', "%{$search}%");
                     });
             });
         }
         if (! empty($request['department'])) {
             $dept = trim((string) $request['department']);
-            $baseQuery->where('department', 'like', "%{$dept}%");
+            $baseQuery->whereLike('department', "%{$dept}%");
         }
         if (filter_var($request['unassigned_only'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             $baseQuery->doesntHave('activeAssignment');

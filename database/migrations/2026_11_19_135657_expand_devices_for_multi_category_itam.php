@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -11,6 +12,13 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE devices DROP CONSTRAINT IF EXISTS devices_device_type_check');
+            DB::statement('ALTER TABLE devices DROP CONSTRAINT IF EXISTS devices_cpu_tier_check');
+            DB::statement('ALTER TABLE devices DROP CONSTRAINT IF EXISTS devices_storage_type_check');
+            DB::statement('ALTER TABLE devices DROP CONSTRAINT IF EXISTS devices_gpu_tier_check');
+        }
+
         Schema::table('devices', function (Blueprint $table) {
             $table->string('device_type', 30)->change();
             $table->string('cpu', 150)->nullable()->change();

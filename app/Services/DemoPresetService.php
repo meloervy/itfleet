@@ -257,11 +257,11 @@ class DemoPresetService
             }
 
             if ($table === 'audit_logs') {
-                AuditLog::dropSqliteDeleteTrigger();
+                AuditLog::dropDeleteTrigger();
                 try {
                     DB::table($table)->delete();
                 } finally {
-                    AuditLog::installSqliteImmutabilityTriggers();
+                    AuditLog::installImmutabilityTriggers();
                 }
 
                 continue;

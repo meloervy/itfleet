@@ -44,9 +44,9 @@ class SoftwareLicensesTool implements Tool
         }
         if ($search !== '') {
             $baseQuery->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('vendor', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%");
+                $q->whereLike('name', "%{$search}%")
+                    ->orWhereLike('vendor', "%{$search}%")
+                    ->orWhereLike('category', "%{$search}%");
             });
         }
         if (! empty($request['category'])) {

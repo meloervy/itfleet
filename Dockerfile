@@ -32,6 +32,7 @@ COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr
 RUN install-php-extensions \
     pdo_sqlite \
     sqlite3 \
+    pdo_pgsql \
     gd \
     intl \
     zip \

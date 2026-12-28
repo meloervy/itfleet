@@ -40,10 +40,10 @@ class ProcurementController extends Controller
 
         if ($search !== '' && $tab === 'orders') {
             $ordersQuery->where(function ($q) use ($search): void {
-                $q->where('po_number', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhere('department', 'like', "%{$search}%")
-                    ->orWhereHas('vendor', fn ($vq) => $vq->where('name', 'like', "%{$search}%"));
+                $q->whereLike('po_number', "%{$search}%")
+                    ->orWhereLike('title', "%{$search}%")
+                    ->orWhereLike('department', "%{$search}%")
+                    ->orWhereHas('vendor', fn ($vq) => $vq->whereLike('name', "%{$search}%"));
             });
         }
 
@@ -72,10 +72,10 @@ class ProcurementController extends Controller
 
         if ($search !== '' && $tab === 'vendors') {
             $vendorsQuery->where(function ($q) use ($search): void {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('code', 'like', "%{$search}%")
-                    ->orWhere('contact_name', 'like', "%{$search}%")
-                    ->orWhere('contact_email', 'like', "%{$search}%");
+                $q->whereLike('name', "%{$search}%")
+                    ->orWhereLike('code', "%{$search}%")
+                    ->orWhereLike('contact_name', "%{$search}%")
+                    ->orWhereLike('contact_email', "%{$search}%");
             });
         }
 
