@@ -171,8 +171,9 @@ class FleetAiAssistantService
             ? $this->verifyOwnedConversationId($user, $conversationId)
             : null;
 
+        $isSlashCommand = str_starts_with(trim($prompt), '/');
         $isFaked = FleetAnalyticsAgent::isFaked();
-        $canUseLiveAi = $user !== null && $this->healthGuard->canCallLiveApi($isFaked);
+        $canUseLiveAi = ! $isSlashCommand && $user !== null && $this->healthGuard->canCallLiveApi($isFaked);
 
         $isFirstTurnStateless = $canUseLiveAi
             && $verifiedConversationId === null

@@ -7,6 +7,7 @@ use App\Http\Controllers\ConsumableController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\CustodyController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DatabaseExplorerController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\EmployeeController;
@@ -276,6 +277,15 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::put('/admin/webhooks/{webhook}', [WebhookController::class, 'update'])->whereNumber('webhook')->name('webhooks.update');
         Route::delete('/admin/webhooks/{webhook}', [WebhookController::class, 'destroy'])->whereNumber('webhook')->name('webhooks.destroy');
         Route::post('/admin/webhooks/{webhook}/test', [WebhookController::class, 'test'])->whereNumber('webhook')->name('webhooks.test');
+
+        // Database Studio (Structured Table Explorer, CRUD & Guarded SQL Terminal)
+        Route::get('/admin/database', [DatabaseExplorerController::class, 'index'])->name('database.index');
+        Route::get('/admin/database/tables/{table}', [DatabaseExplorerController::class, 'showTable'])->where('table', '[A-Za-z0-9_]+')->name('database.table');
+        Route::post('/admin/database/tables/{table}/rows', [DatabaseExplorerController::class, 'storeRow'])->where('table', '[A-Za-z0-9_]+')->name('database.rows.store');
+        Route::put('/admin/database/tables/{table}/rows/{rowId}', [DatabaseExplorerController::class, 'updateRow'])->where('table', '[A-Za-z0-9_]+')->name('database.rows.update');
+        Route::delete('/admin/database/tables/{table}/rows/{rowId}', [DatabaseExplorerController::class, 'destroyRow'])->where('table', '[A-Za-z0-9_]+')->name('database.rows.destroy');
+        Route::get('/admin/database/tables/{table}/export', [DatabaseExplorerController::class, 'exportCsv'])->where('table', '[A-Za-z0-9_]+')->name('database.export');
+        Route::post('/admin/database/query', [DatabaseExplorerController::class, 'executeQuery'])->name('database.query');
     });
 
     // ------------------------------------------------------------------------

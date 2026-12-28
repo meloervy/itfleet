@@ -10,6 +10,7 @@ use App\Models\Stockroom;
 use App\Models\StockroomTransfer;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Services\MatchingService;
 
 class DeterministicFleetQueryResolver
 {
@@ -52,6 +53,17 @@ class DeterministicFleetQueryResolver
         }
 
         $historyText = strtolower(implode(' ', array_column($history, 'content')));
+
+        if (str_starts_with(trim($lower), '/')) {
+            $slashResponse = $this->resolveSlashCommand(trim($lower), $snapshot, $catalog, $history, $user, $pageContext, $canViewFinancials);
+            if ($slashResponse !== null) {
+                return $slashResponse;
+            }
+        }
+
+        if ($this->matchesKeywords($lower, ['peer swap', 'peer swaps', 'rebalance', 'rotation cycle', 'swap computers', 'swap hardware', 'who can swap', 'who should swap', 'optimize fleet'])) {
+            return $this->resolvePeerSwapsAndRebalanceQuery($user, $canViewFinancials);
+        }
 
         $pageEntityResolution = $this->resolvePageContextQuery($lower, $pageContext, $canViewFinancials, $user);
         if ($pageEntityResolution !== null) {
@@ -2057,5 +2069,141 @@ class DeterministicFleetQueryResolver
                 'Show software license seat utilization and upcoming renewals',
             ],
         ], 'inspect_procurement_and_contracts', 'Local DB · Contracts', "{$contracts->count()} contracts · {$expiringCount} renewing");
+    }
+
+    /**
+     * Resolve instant slash commands without external LLM latency.
+     *
+     * @param  array<string, mixed>  $snapshot
+     * @param  array<string, mixed>  $catalog
+     * @param  array<int, array<string, mixed>>  $history
+     * @param  array<string, mixed>  $pageContext
+     * @return array<string, mixed>|null
+     */
+    private function resolveSlashCommand(
+        string $command,
+        array $snapshot,
+        array $catalog,
+        array $history,
+        ?User $user,
+        array $pageContext,
+        bool $canViewFinancials
+    ): ?array {
+        $cmd = strtok($command, ' ');
+
+        return match ($cmd) {
+            '/swaps', '/rebalance' => $this->resolvePeerSwapsAndRebalanceQuery($user, $canViewFinancials),
+            '/mismatches' => $this->resolve('Show all hardware role mismatches and over-provisioned assignments', $snapshot, $catalog, $history, $user, $pageContext),
+            '/stock' => $this->resolve('How many idle available devices do we currently have in stockroom?', $snapshot, $catalog, $history, $user, $pageContext),
+            '/maintenance' => $this->resolve('Which devices are currently undergoing repairs and maintenance?', $snapshot, $catalog, $history, $user, $pageContext),
+            '/warranties' => $this->resolve('Which hardware warranties expire in the next 60 days?', $snapshot, $catalog, $history, $user, $pageContext),
+            '/help' => $this->withToolTrace([
+                'success' => true,
+                'answer' => "### Fleet Assistant Quick Commands\n\n"
+                    ."Use slash commands for instant, zero-latency database insights:\n\n"
+                    ."- `/swaps` or `/rebalance` — Recommended 2-way Peer Swaps & Hungarian multi-way fleet rotations\n"
+                    ."- `/mismatches` — Flagged under-provisioned & over-provisioned employees\n"
+                    ."- `/stock` — Idle stockroom units ready for immediate deployment\n"
+                    ."- `/maintenance` — Active repair & servicing tickets\n"
+                    ."- `/warranties` — Hardware warranties expiring within 60 days\n"
+                    .($user?->role?->value === 'admin' ? "\nNeed structured table CRUD or raw SQL? Open **[Database Studio](/admin/database)**." : ''),
+                'category' => 'general_itam',
+                'data_cards' => [],
+                'suggested_followups' => [
+                    '/swaps',
+                    '/mismatches',
+                    '/stock',
+                    '/maintenance',
+                ],
+            ], 'local_db_engine', 'Quick Commands', 'Slash command guide'),
+            default => null,
+        };
+    }
+
+    /**
+     * Resolve direct 2-way peer swap and Hungarian global fleet rebalance recommendations.
+     *
+     * @return array<string, mixed>
+     */
+    private function resolvePeerSwapsAndRebalanceQuery(?User $user, bool $canViewFinancials): array
+    {
+        $matching = app(MatchingService::class);
+        $plan = $matching->optimizeFleet();
+        $peerSwaps = $matching->findPeerSwaps();
+        $chains = $plan['chains'] ?? [];
+
+        if (empty($chains) && empty($peerSwaps)) {
+            return $this->withToolTrace([
+                'success' => true,
+                'answer' => "### Fleet Optimization Status\n\n"
+                    ."No beneficial peer swaps or multi-way rebalance rotations are currently needed. Active workstation assignments are already aligned with employee role baselines.\n\n"
+                    .'Review full audit metrics on **[Mismatch Audit](/mismatches)**.',
+                'category' => 'mismatches_optimization',
+                'data_cards' => [],
+                'suggested_followups' => [
+                    '/mismatches',
+                    '/stock',
+                    'Which employees are using low end specs?',
+                ],
+            ], 'inspect_mismatches_and_capacity', 'Local DB · Hungarian Optimizer', 'Fleet aligned · 0 swaps needed');
+        }
+
+        $avgBefore = (int) round(((float) ($plan['fleet_avg_score_before'] ?? 0)) * 100);
+        $avgAfter = (int) round(((float) ($plan['fleet_avg_score_after'] ?? 0)) * 100);
+        $capexLine = $canViewFinancials
+            ? ' · Avoidable CapEx: **₱'.number_format((float) ($plan['total_capex_saved_php'] ?? 0), 0).'**'
+            : '';
+
+        $answer = "### Recommended Fleet Swaps & Rebalance Plan\n\n"
+            .'Deterministic Hungarian optimization found **'.count($chains).' optimal chain(s)**'
+            .' and **'.count($peerSwaps).' direct 2-way peer swap(s)** '
+            ."(Fleet fit: **{$avgBefore}% → {$avgAfter}%**, Mismatches: **{$plan['mismatches_before']} → {$plan['mismatches_after']}**{$capexLine}).\n\n";
+
+        $rows = [];
+        $cards = [];
+
+        foreach (array_slice($chains, 0, 6) as $chain) {
+            $gainPct = (int) round(((float) ($chain['net_score_gain'] ?? 0)) * 100);
+            $capexCell = $canViewFinancials ? '₱'.number_format((float) ($chain['capex_saved_php'] ?? 0), 0) : 'Restricted';
+            $stockLabel = ((int) ($chain['stockroom_units_used'] ?? 0)) === 0
+                ? '0 stockroom'
+                : "{$chain['stockroom_units_used']} stockroom";
+
+            $rows[] = "| {$chain['type_label']} | {$chain['participants_flow']} | +{$gainPct}% | {$stockLabel} | {$capexCell} |";
+
+            if (count($cards) < 5) {
+                $cards[] = [
+                    'type' => 'mismatch',
+                    'id' => $chain['chain_id'],
+                    'asset_tag' => $chain['type_label'],
+                    'name' => $chain['participants_flow'],
+                    'specs' => "+{$gainPct}% net fit · {$stockLabel}",
+                    'location' => ! empty($chain['same_location']) ? 'Same Site' : 'Cross-Site',
+                    'status' => 'recommended',
+                    'action_url' => '/mismatches',
+                    'meta' => $canViewFinancials ? 'Saves ₱'.number_format((float) ($chain['capex_saved_php'] ?? 0), 0) : "{$chain['moves_count']} moves",
+                ];
+            }
+        }
+
+        if (! empty($rows)) {
+            $answer .= "| Strategy | Swap Flow | Net Fit Gain | Stock Used | CapEx Avoided |\n"
+                ."| --- | --- | --- | --- | --- |\n"
+                .implode("\n", $rows)."\n\n";
+        }
+
+        $answer .= 'Open **[Hardware Mismatch Audit](/mismatches)** to inspect details and execute swaps atomically.';
+
+        return $this->withToolTrace([
+            'success' => true,
+            'answer' => trim($answer),
+            'category' => 'mismatches_optimization',
+            'data_cards' => $cards,
+            'suggested_followups' => [
+                '/mismatches',
+                '/stock',
+                'Which employees are using low end specs?',
+            ],
+        ], 'inspect_mismatches_and_capacity', 'Local DB · Hungarian Optimizer', count($chains).' optimal chain(s)');
     }
 }

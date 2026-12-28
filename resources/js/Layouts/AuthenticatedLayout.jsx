@@ -369,11 +369,11 @@ export default function AuthenticatedLayout({ header, children, maxWidth = 'max-
                 />
             )}
 
-            {!isEmployee && hasOpenedAssistant && (
+            {!isEmployee && (
                 <Suspense fallback={null}>
                     <GeminiFleetAssistant
                         isOpen={isAssistantOpen}
-                        showFloatingTrigger={false}
+                        showFloatingTrigger={true}
                         onClose={() => setIsAssistantOpen(false)}
                         onOpen={openAssistant}
                         pageContext={pageContext}

@@ -1,0 +1,1 @@
+import{n as e}from"./app-CWsKdGGF.js";var t=e();function n({message:e,reserveSpace:n=!1,className:r=``,...i}){return!e&&!n?null:(0,t.jsx)(`p`,{...i,role:e?`alert`:void 0,className:`text-xs leading-4 text-rose-600 dark:text-rose-400 ${n?`min-h-4`:``} ${r}`,children:e||`\xA0`})}export{n as t};

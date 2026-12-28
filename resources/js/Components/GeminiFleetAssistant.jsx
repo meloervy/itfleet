@@ -3,19 +3,21 @@ import AssistantMarkdown from '@/Components/FleetAssistant/AssistantMarkdown';
 import AssistantRecordCards from '@/Components/FleetAssistant/AssistantRecordCards';
 import AssistantThreadsDrawer from '@/Components/FleetAssistant/AssistantThreadsDrawer';
 import AssistantWelcome from '@/Components/FleetAssistant/AssistantWelcome';
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     RiAddLine,
     RiArrowDownLine,
     RiArrowDownSLine,
     RiArrowUpSLine,
     RiBracesLine,
+    RiChatSmile3Fill,
     RiCheckLine,
     RiCloseLine,
     RiDatabase2Line,
     RiDeleteBinLine,
+    RiDownload2Line,
     RiEyeLine,
     RiFileCopyLine,
     RiFullscreenExitLine,
@@ -24,9 +26,28 @@ import {
     RiLockLine,
     RiPencilLine,
     RiRefreshLine,
-    RiSendPlaneFill,
-    RiRobot2Line,
+    RiRobot2Fill,
+    RiSendPlane2Fill,
+    RiSubtractLine,
+    RiSwapLine,
 } from 'react-icons/ri';
+
+const SLASH_COMMANDS = [
+    { cmd: '/swaps', label: 'Peer Swaps & Rebalance', desc: 'Find 2-way peer swaps & Hungarian rotations' },
+    { cmd: '/mismatches', label: 'Mismatch Audit', desc: 'List under- and over-provisioned assignments' },
+    { cmd: '/stock', label: 'Idle Stockroom', desc: 'Count available devices ready to deploy' },
+    { cmd: '/maintenance', label: 'Active Repairs', desc: 'Inspect hardware currently in maintenance' },
+    { cmd: '/warranties', label: 'Expiring Warranties', desc: 'Devices expiring within the next 60 days' },
+    { cmd: '/help', label: 'Help & Commands', desc: 'Show all instant Fleet Assistant shortcuts' },
+];
+
+const QUICK_ACTIONS = [
+    { label: 'Peer Swaps', prompt: '/swaps' },
+    { label: 'Mismatches', prompt: '/mismatches' },
+    { label: 'Idle Stock', prompt: '/stock' },
+    { label: 'Repairs', prompt: '/maintenance' },
+    { label: 'Warranties', prompt: '/warranties' },
+];
 
 export default function GeminiFleetAssistant({
     isOpen = false,
@@ -41,7 +62,7 @@ export default function GeminiFleetAssistant({
     const isTechnician = user?.role === 'technician';
 
     const [isFloatingOpen, setIsFloatingOpen] = useState(isOpen);
-    const [isMaximized, setIsMaximized] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
     const [showThreadsDrawer, setShowThreadsDrawer] = useState(false);
     const [conversations, setConversations] = useState([]);
     const [conversationId, setConversationId] = useState(null);
@@ -56,13 +77,14 @@ export default function GeminiFleetAssistant({
     const [expandedA2uiJson, setExpandedA2uiJson] = useState({});
     const [copiedMessageId, setCopiedMessageId] = useState(null);
     const [showScrollBottom, setShowScrollBottom] = useState(false);
+    const [hasFetchedContext, setHasFetchedContext] = useState(false);
     const [aiStatus, setAiStatus] = useState({
         state: 'offline',
         model: 'gemini-4-hydrogen',
         model_label: 'Gemini 4 Hydrogen',
         thinking_level: 'low',
         label: 'Local DB Engine Active',
-        sublabel: 'Offline Mode',
+        sublabel: 'Instant Mode',
         tooltip: 'Initializing Fleet Assistant status...',
         is_fallback: true,
         needs_api_key: true,
@@ -81,34 +103,32 @@ export default function GeminiFleetAssistant({
             const res = await axios.get(route('fleet-assistant.context'));
             const followups = res.data?.starter_followups || [];
             setStarterFollowups(followups);
-            if (res.data?.metrics) {
-                setFleetMetrics(res.data.metrics);
-            }
-            if (res.data?.index_stats) {
-                setIndexStats(res.data.index_stats);
-            }
-            if (res.data?.ai_status) {
-                setAiStatus(res.data.ai_status);
-            }
-            if (Array.isArray(res.data?.conversations)) {
-                setConversations(res.data.conversations);
-            }
+            if (res.data?.metrics) setFleetMetrics(res.data.metrics);
+            if (res.data?.index_stats) setIndexStats(res.data.index_stats);
+            if (res.data?.ai_status) setAiStatus(res.data.ai_status);
+            if (Array.isArray(res.data?.conversations)) setConversations(res.data.conversations);
+            setHasFetchedContext(true);
             return followups;
         } catch {
             return [];
         }
     };
 
+    // Reset state on user/role/preset switch, and lazy-fetch context when opened.
     useEffect(() => {
         setConversationId(null);
         setShowThreadsDrawer(false);
         setExpandedTraces({});
         setMessages([]);
-        fetchContext();
+        setHasFetchedContext(false);
     }, [user?.id, user?.role, demo?.active_preset]);
 
     useEffect(() => {
         if (!isFloatingOpen) return;
+
+        if (!hasFetchedContext) {
+            fetchContext();
+        }
 
         const focusTimer = setTimeout(() => {
             inputRef.current?.focus();
@@ -125,12 +145,21 @@ export default function GeminiFleetAssistant({
             clearTimeout(focusTimer);
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [isFloatingOpen]);
+    }, [isFloatingOpen, hasFetchedContext]);
 
     useEffect(() => {
         if (!inputRef.current) return;
         inputRef.current.style.height = 'auto';
-        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 112)}px`;
+        inputRef.current.style.height = `${Math.min(inputRef.current.scrollHeight, 96)}px`;
+    }, [inputPrompt]);
+
+    const filteredSlashCommands = useMemo(() => {
+        const trimmed = inputPrompt.trimStart();
+        if (!trimmed.startsWith('/')) return [];
+        const token = trimmed.toLowerCase();
+        return SLASH_COMMANDS.filter(
+            (c) => c.cmd.startsWith(token) || c.label.toLowerCase().includes(token.slice(1))
+        );
     }, [inputPrompt]);
 
     const handleClose = () => {
@@ -176,15 +205,35 @@ export default function GeminiFleetAssistant({
                 setCopiedMessageId((prev) => (prev === msgId ? null : prev));
             }, 2000);
         } catch {
-            // Ignore clipboard errors in restricted contexts
+            // ignore clipboard errors
         }
+    };
+
+    const handleExportTranscript = () => {
+        if (messages.length === 0) return;
+        const lines = [
+            `# ITFleet Assistant Transcript`,
+            `Exported: ${new Date().toLocaleString()}`,
+            '',
+            ...messages.flatMap((m) => [
+                m.sender === 'user' ? `## You (${m.timestamp || ''})` : `## ITFleet Assistant`,
+                m.sender === 'user' ? m.text : m.answer,
+                '',
+            ]),
+        ];
+        const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `itfleet-chat-${Date.now()}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
     };
 
     const handleUnsendMessage = (msgId) => {
         setMessages((prev) => {
             const index = prev.findIndex((m) => m.id === msgId);
             if (index === -1) return prev;
-
             const nextMsg = prev[index + 1];
             if (nextMsg && nextMsg.sender === 'assistant') {
                 return [...prev.slice(0, index), ...prev.slice(index + 2)];
@@ -196,7 +245,6 @@ export default function GeminiFleetAssistant({
     const handleEditMessage = (msgId) => {
         const msg = messages.find((m) => m.id === msgId);
         if (!msg) return;
-
         setInputPrompt(msg.text || '');
         handleUnsendMessage(msgId);
         setTimeout(() => inputRef.current?.focus(), 50);
@@ -225,13 +273,12 @@ export default function GeminiFleetAssistant({
             const res = await axios.get(
                 route('fleet-assistant.conversations.show', { conversationId: targetConvId })
             );
-            const loadedMessages = res.data?.messages || [];
             setConversationId(targetConvId);
-            setMessages(loadedMessages);
+            setMessages(res.data?.messages || []);
             setShowThreadsDrawer(false);
             setExpandedTraces({});
         } catch {
-            // Keep drawer usable if fetch fails
+            // keep drawer usable
         } finally {
             setIsLoadingThread(false);
         }
@@ -248,7 +295,7 @@ export default function GeminiFleetAssistant({
                 handleNewConversation();
             }
         } catch {
-            // Ignore transient delete errors
+            // ignore transient delete errors
         }
     };
 
@@ -264,12 +311,10 @@ export default function GeminiFleetAssistant({
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         };
 
-        const history = messages
-            .slice(-8)
-            .map((m) => ({
-                role: m.sender === 'user' ? 'user' : 'assistant',
-                content: (m.text || m.answer || '').slice(0, 10000),
-            }));
+        const history = messages.slice(-8).map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: (m.text || m.answer || '').slice(0, 10000),
+        }));
 
         setMessages((prev) => [...prev, userMsg]);
         setInputPrompt('');
@@ -277,7 +322,7 @@ export default function GeminiFleetAssistant({
         setIsLoading(true);
 
         setTimeout(() => {
-            document.getElementById(userMsgId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
         }, 40);
 
         try {
@@ -289,9 +334,7 @@ export default function GeminiFleetAssistant({
             });
 
             const data = response.data;
-            if (data.ai_status) {
-                setAiStatus(data.ai_status);
-            }
+            if (data.ai_status) setAiStatus(data.ai_status);
             if (data.conversation_id) {
                 setConversationId(data.conversation_id);
                 axios
@@ -319,9 +362,13 @@ export default function GeminiFleetAssistant({
                 data_cards: data.data_cards || [],
                 suggested_followups: data.suggested_followups || [],
                 retryPrompt: textToSend,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             };
 
             setMessages((prev) => [...prev, assistantMsg]);
+            setTimeout(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, 60);
         } catch (error) {
             const status = error.response?.status;
             const isAuth = status === 401 || status === 419;
@@ -348,108 +395,98 @@ export default function GeminiFleetAssistant({
         }
     };
 
-    const thinkingLabel = aiStatus?.thinking_level
-        ? aiStatus.thinking_level.charAt(0).toUpperCase() + aiStatus.thinking_level.slice(1)
-        : 'Low';
-
-    const statusBadgeText =
+    const statusLabel =
         aiStatus?.state === 'online'
-            ? `${aiStatus.model_label || 'Gemini 4 Hydrogen'} · ${thinkingLabel}`
-            : 'Local DB Mode';
+            ? aiStatus.model_label || 'Gemini 4 Hydrogen'
+            : 'Live Local DB · Instant';
 
     const pageContextSummary = pageContext?.entity_label
-        ? `Asset: ${pageContext.entity_label}`
+        ? `Viewing: ${pageContext.entity_label}`
         : pageContext?.component
         ? `Page: ${pageContext.component.replace('/Index', '')}`
         : null;
 
     let lastAssistantIdx = -1;
     messages.forEach((m, idx) => {
-        if (m.sender === 'assistant') {
-            lastAssistantIdx = idx;
-        }
+        if (m.sender === 'assistant') lastAssistantIdx = idx;
     });
 
     return (
         <>
+            {/* Messenger-Style Bottom-Right Floating Launcher Bubble */}
             {showFloatingTrigger && !isFloatingOpen && (
-                <div className="fixed bottom-5 right-5 z-40">
+                <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5">
                     <button
                         type="button"
                         onClick={handleOpen}
-                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-zinc-800 dark:border-zinc-200 bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white text-white dark:text-zinc-900 transition-colors cursor-pointer"
-                        title="Open Fleet Assistant (⌘K)"
+                        aria-label="Open ITFleet Assistant"
+                        title="Chat with ITFleet Assistant (⌘K)"
+                        className="group relative w-14 h-14 rounded-full bg-gradient-to-br from-[#0b71ac] to-[#0e87cc] hover:from-[#095d8e] hover:to-[#0b71ac] text-white shadow-[0_10px_30px_rgba(11,113,172,0.42)] hover:shadow-[0_14px_36px_rgba(11,113,172,0.55)] hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center cursor-pointer"
                     >
-                        <RiRobot2Line className="w-3.5 h-3.5 text-sky-400 dark:text-[#0b71ac] shrink-0" />
-                        <span className="text-xs font-medium tracking-tight">Fleet Assistant</span>
+                        <RiChatSmile3Fill className="w-6 h-6 transition-transform duration-200 group-hover:scale-110" />
+                        <span
+                            className={`absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-zinc-950 ${
+                                aiStatus?.state === 'online' ? 'bg-emerald-400' : 'bg-sky-300'
+                            }`}
+                        />
+                        {messages.length > 0 && (
+                            <span className="absolute -top-1 -left-1 min-w-5 h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white dark:border-zinc-950 tabular-nums">
+                                {messages.length}
+                            </span>
+                        )}
                     </button>
                 </div>
             )}
 
-            {isFloatingOpen && !isMaximized && (
-                <div
-                    className="fixed inset-0 z-40 bg-zinc-950/30 backdrop-blur-[1px]"
-                    onClick={handleClose}
-                    aria-hidden="true"
-                />
-            )}
-
+            {/* Messenger-Style Docked Bottom-Right Floating Chat Window (Non-Blocking) */}
             {isFloatingOpen && (
-                <aside
+                <section
                     role="dialog"
-                    aria-modal="true"
-                    aria-label="Fleet Assistant"
-                    className={
-                        isMaximized
-                            ? 'fixed inset-0 z-50 w-screen h-screen bg-white dark:bg-zinc-900 flex flex-col overflow-hidden font-sans'
-                            : 'fixed inset-y-0 right-0 z-50 w-full sm:w-[480px] lg:w-[540px] bg-white dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden font-sans'
-                    }
+                    aria-label="ITFleet Assistant Chat"
+                    className={`fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-50 flex flex-col overflow-hidden rounded-2xl border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-[0_20px_60px_rgba(0,0,0,0.22)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.65)] transition-all duration-200 font-sans ${
+                        isExpanded
+                            ? 'w-[calc(100vw-2rem)] sm:w-[660px] h-[min(780px,calc(100vh-3.5rem))]'
+                            : 'w-[calc(100vw-1.5rem)] sm:w-[410px] h-[min(630px,calc(100vh-4.5rem))]'
+                    }`}
                 >
-                    {/* Header */}
-                    <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
-                        <div className={`flex items-center justify-between gap-2 ${isMaximized ? 'max-w-4xl mx-auto w-full' : ''}`}>
+                    {/* Messenger Branded Gradient Header */}
+                    <div className="px-4 py-3 bg-gradient-to-r from-[#0b71ac] via-[#0c7bbd] to-[#0e87cc] text-white shrink-0">
+                        <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-7 h-7 rounded-md border border-[#0e87cc]/20 bg-[#0e87cc]/10 text-[#0b71ac] dark:text-sky-400 flex items-center justify-center shrink-0">
-                                    <RiRobot2Line className="w-3.5 h-3.5" />
+                                <div className="relative w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                                    <RiRobot2Fill className="w-5 h-5 text-white" />
+                                    <span
+                                        className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0b71ac] ${
+                                            aiStatus?.state === 'online' ? 'bg-emerald-400' : 'bg-sky-200'
+                                        }`}
+                                    />
                                 </div>
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="font-semibold text-zinc-900 dark:text-zinc-100 text-sm tracking-tight truncate">
-                                            Fleet Assistant
-                                        </h3>
-                                        <span
-                                            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400"
-                                            title={aiStatus?.tooltip}
-                                        >
-                                            <span
-                                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                                    aiStatus?.state === 'online'
-                                                        ? 'bg-emerald-500'
-                                                        : aiStatus?.state === 'quota_exceeded' ||
-                                                          aiStatus?.state === 'service_unavailable'
-                                                        ? 'bg-amber-500'
-                                                        : 'bg-zinc-400'
-                                                }`}
-                                            />
-                                            <span className="truncate max-w-[180px]">{statusBadgeText}</span>
-                                        </span>
-                                    </div>
+                                    <h3 className="font-semibold text-sm leading-tight tracking-tight truncate">
+                                        ITFleet Assistant
+                                    </h3>
+                                    <p
+                                        className="text-[11px] text-sky-100/90 truncate mt-0.5"
+                                        title={aiStatus?.tooltip}
+                                    >
+                                        {statusLabel}
+                                    </p>
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-1 shrink-0">
+                            <div className="flex items-center gap-0.5 shrink-0">
                                 <button
                                     type="button"
                                     onClick={() => setShowThreadsDrawer((prev) => !prev)}
                                     title="Saved conversations"
-                                    aria-label="Toggle saved conversations"
-                                    className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] transition-colors cursor-pointer ${
+                                    aria-label="Saved conversations"
+                                    className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] transition-colors cursor-pointer ${
                                         showThreadsDrawer
-                                            ? 'bg-zinc-100 dark:bg-zinc-800 text-[#0b71ac] dark:text-sky-400'
-                                            : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                            ? 'bg-white/25 text-white'
+                                            : 'text-white/85 hover:text-white hover:bg-white/15'
                                     }`}
                                 >
-                                    <RiHistoryLine className="w-3.5 h-3.5" />
+                                    <RiHistoryLine className="w-4 h-4" />
                                     {conversations.length > 0 && (
                                         <span className="font-mono text-[10px] tabular-nums">
                                             {conversations.length}
@@ -459,20 +496,31 @@ export default function GeminiFleetAssistant({
                                 <button
                                     type="button"
                                     onClick={handleNewConversation}
-                                    title="New conversation"
-                                    aria-label="New conversation"
-                                    className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                                    title="New chat"
+                                    aria-label="New chat"
+                                    className="p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
                                 >
                                     <RiAddLine className="w-4 h-4" />
                                 </button>
+                                {messages.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={handleExportTranscript}
+                                        title="Export chat (.md)"
+                                        aria-label="Export chat transcript"
+                                        className="p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+                                    >
+                                        <RiDownload2Line className="w-4 h-4" />
+                                    </button>
+                                )}
                                 <button
                                     type="button"
-                                    onClick={() => setIsMaximized((prev) => !prev)}
-                                    title={isMaximized ? 'Restore drawer width' : 'Expand full width'}
-                                    aria-label={isMaximized ? 'Restore drawer width' : 'Expand full width'}
-                                    className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                                    onClick={() => setIsExpanded((prev) => !prev)}
+                                    title={isExpanded ? 'Compact Messenger view' : 'Expand chat window'}
+                                    aria-label={isExpanded ? 'Compact view' : 'Expand window'}
+                                    className="hidden sm:inline-flex p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
                                 >
-                                    {isMaximized ? (
+                                    {isExpanded ? (
                                         <RiFullscreenExitLine className="w-4 h-4" />
                                     ) : (
                                         <RiFullscreenLine className="w-4 h-4" />
@@ -481,149 +529,170 @@ export default function GeminiFleetAssistant({
                                 <button
                                     type="button"
                                     onClick={handleClose}
-                                    title="Close Fleet Assistant (Esc)"
-                                    aria-label="Close Fleet Assistant"
-                                    className="p-1.5 rounded-md text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                                    title="Minimize chat (Esc)"
+                                    aria-label="Minimize chat"
+                                    className="p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
                                 >
-                                    <RiCloseLine className="w-4 h-4" />
+                                    <RiSubtractLine className="w-4 h-4" />
                                 </button>
                             </div>
                         </div>
 
-                        {(pageContextSummary || isTechnician) && (
-                            <div className={`mt-2 flex flex-wrap items-center gap-1.5 text-[10px] ${isMaximized ? 'max-w-4xl mx-auto w-full' : ''}`}>
-                                {pageContextSummary && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-500 dark:text-zinc-400">
-                                        <RiEyeLine className="w-3 h-3 text-[#0b71ac] dark:text-sky-400 shrink-0" />
-                                        <span className="truncate max-w-[260px]">{pageContextSummary}</span>
-                                    </span>
-                                )}
-                                {isTechnician && (
-                                    <span
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-                                        title="Financial metrics are redacted for Hardware Technicians"
-                                    >
-                                        <RiLockLine className="w-3 h-3 shrink-0" />
-                                        <span>Financials Hidden (Technician)</span>
-                                    </span>
-                                )}
-                            </div>
-                        )}
+                        {/* Context & Quick Actions Strip */}
+                        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                            {QUICK_ACTIONS.map((action) => (
+                                <button
+                                    key={action.prompt}
+                                    type="button"
+                                    onClick={() => handleSend(action.prompt)}
+                                    disabled={isLoading}
+                                    className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-[10px] font-medium text-white whitespace-nowrap transition cursor-pointer disabled:opacity-50"
+                                >
+                                    {action.label}
+                                </button>
+                            ))}
+                            {isAdminOrManager && (
+                                <Link
+                                    href={route('database.index')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-950/25 hover:bg-zinc-950/40 border border-white/20 text-[10px] font-medium text-white whitespace-nowrap transition"
+                                >
+                                    <RiDatabase2Line className="w-3 h-3" />
+                                    <span>DB Studio</span>
+                                </Link>
+                            )}
+                        </div>
                     </div>
+
+                    {/* Subtle Context Bar */}
+                    {(pageContextSummary || isTechnician) && (
+                        <div className="px-3.5 py-1.5 border-b border-zinc-200/80 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 flex flex-wrap items-center gap-1.5 text-[10px] shrink-0">
+                            {pageContextSummary && (
+                                <span className="inline-flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
+                                    <RiEyeLine className="w-3 h-3 text-[#0b71ac] dark:text-sky-400 shrink-0" />
+                                    <span className="truncate max-w-[230px]">{pageContextSummary}</span>
+                                </span>
+                            )}
+                            {isTechnician && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300">
+                                    <RiLockLine className="w-2.5 h-2.5 shrink-0" />
+                                    <span>Financials Redacted</span>
+                                </span>
+                            )}
+                        </div>
+                    )}
 
                     {showThreadsDrawer && (
                         <AssistantThreadsDrawer
                             conversations={conversations}
                             activeConversationId={conversationId}
-                            isMaximized={isMaximized}
+                            isMaximized={false}
                             onSelectConversation={handleLoadConversation}
                             onDeleteConversation={handleDeleteConversation}
                             onNewConversation={handleNewConversation}
                         />
                     )}
 
-                    {/* Message Stream / Empty State */}
+                    {/* Messenger Chat Body */}
                     <div
                         ref={scrollContainerRef}
                         onScroll={handleScroll}
-                        className="flex-1 overflow-y-auto px-4 py-4 space-y-4 relative bg-zinc-50/50 dark:bg-zinc-950/40"
+                        className="flex-1 overflow-y-auto px-3.5 py-3.5 space-y-3.5 relative bg-[#f4f6f9] dark:bg-zinc-950"
                     >
-                        <div className={`space-y-4 ${isMaximized ? 'max-w-4xl mx-auto w-full' : ''}`}>
-                            {messages.length === 0 ? (
-                                <AssistantWelcome
-                                    metrics={fleetMetrics}
-                                    indexStats={indexStats}
-                                    starterFollowups={starterFollowups}
-                                    pageContext={pageContext}
-                                    isTechnician={isTechnician}
-                                    onSelectPrompt={(p) => handleSend(p)}
-                                />
-                            ) : (
-                                messages.map((msg, msgIdx) => {
-                                    const usedRemoteModel =
-                                        msg.source &&
-                                        msg.source !== 'local_db_engine' &&
-                                        msg.source !== 'system' &&
-                                        !String(msg.source).includes('local');
+                        {messages.length === 0 ? (
+                            <AssistantWelcome
+                                metrics={fleetMetrics}
+                                indexStats={indexStats}
+                                starterFollowups={starterFollowups}
+                                pageContext={pageContext}
+                                isTechnician={isTechnician}
+                                onSelectPrompt={(p) => handleSend(p)}
+                            />
+                        ) : (
+                            messages.map((msg, msgIdx) => {
+                                const usedRemoteModel =
+                                    msg.source &&
+                                    msg.source !== 'local_db_engine' &&
+                                    msg.source !== 'system' &&
+                                    !String(msg.source).includes('local');
 
-                                    const traceCount = Array.isArray(msg.tool_trace) ? msg.tool_trace.length : 0;
-                                    const isTraceExpanded = Boolean(expandedTraces[msg.id]);
-                                    const isLatestAssistant = msg.sender === 'assistant' && msgIdx === lastAssistantIdx;
+                                const traceCount = Array.isArray(msg.tool_trace) ? msg.tool_trace.length : 0;
+                                const isTraceExpanded = Boolean(expandedTraces[msg.id]);
+                                const isLatestAssistant = msg.sender === 'assistant' && msgIdx === lastAssistantIdx;
 
-                                    return (
-                                        <div key={msg.id} id={msg.id} className="space-y-2">
-                                            {msg.sender === 'user' ? (
-                                                <div className="group flex flex-col items-end gap-1">
-                                                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity text-[10px] text-zinc-400 dark:text-zinc-500">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleEditMessage(msg.id)}
-                                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:text-[#0b71ac] dark:hover:text-sky-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                                                            title="Edit question"
-                                                        >
-                                                            <RiPencilLine className="w-3 h-3" />
-                                                            <span>Edit</span>
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRetryFromUserMessage(msg)}
-                                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:text-[#0b71ac] dark:hover:text-sky-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                                                            title="Re-run question"
-                                                        >
-                                                            <RiRefreshLine className="w-3 h-3" />
-                                                            <span>Retry</span>
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleUnsendMessage(msg.id)}
-                                                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:text-rose-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                                                            title="Remove question"
-                                                        >
-                                                            <RiDeleteBinLine className="w-3 h-3" />
-                                                            <span>Remove</span>
-                                                        </button>
-                                                    </div>
-                                                    <div className="max-w-[85%] rounded-md bg-[#0b71ac] text-white px-3.5 py-2 text-[13px]">
-                                                        <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
-                                                        {msg.timestamp && (
-                                                            <div className="text-[10px] text-blue-100/80 mt-1 text-right tabular-nums">
-                                                                {msg.timestamp}
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                return (
+                                    <div key={msg.id} id={msg.id} className="space-y-1.5">
+                                        {msg.sender === 'user' ? (
+                                            <div className="group flex flex-col items-end gap-1">
+                                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity text-[10px] text-zinc-400">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleEditMessage(msg.id)}
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full hover:text-[#0b71ac] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer"
+                                                    >
+                                                        <RiPencilLine className="w-3 h-3" />
+                                                        <span>Edit</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleRetryFromUserMessage(msg)}
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full hover:text-[#0b71ac] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer"
+                                                    >
+                                                        <RiRefreshLine className="w-3 h-3" />
+                                                        <span>Retry</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleUnsendMessage(msg.id)}
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full hover:text-rose-500 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer"
+                                                    >
+                                                        <RiDeleteBinLine className="w-3 h-3" />
+                                                    </button>
                                                 </div>
-                                            ) : (
-                                                <div className="space-y-2">
-                                                    <div className="rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-2.5">
+                                                <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#0b71ac] to-[#0e87cc] text-white px-3.5 py-2 text-[13px] shadow-xs">
+                                                    <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                                                </div>
+                                                {msg.timestamp && (
+                                                    <span className="text-[9px] text-zinc-400 px-1 tabular-nums">
+                                                        {msg.timestamp}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-start gap-2">
+                                                <div className="w-6 h-6 rounded-full bg-[#0b71ac]/12 dark:bg-sky-500/15 border border-[#0e87cc]/25 text-[#0b71ac] dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                                                    <RiRobot2Fill className="w-3.5 h-3.5" />
+                                                </div>
+                                                <div className="flex-1 min-w-0 space-y-1.5">
+                                                    <div className="rounded-2xl rounded-bl-sm bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 p-3 shadow-xs space-y-2.5">
                                                         {traceCount > 0 && (
-                                                            <div className="pb-2 border-b border-zinc-100 dark:border-zinc-800">
+                                                            <div className="pb-1.5 border-b border-zinc-100 dark:border-zinc-800">
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => toggleTrace(msg.id)}
-                                                                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+                                                                    className="inline-flex items-center gap-1.5 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
                                                                 >
-                                                                    <RiDatabase2Line className="w-3.5 h-3.5 text-[#0b71ac] dark:text-sky-400 shrink-0" />
+                                                                    <RiDatabase2Line className="w-3 h-3 text-[#0b71ac] dark:text-sky-400 shrink-0" />
                                                                     <span>
-                                                                        Grounded in {traceCount} DB{' '}
+                                                                        Grounded in {traceCount} live{' '}
                                                                         {traceCount === 1 ? 'query' : 'queries'}
                                                                     </span>
                                                                     {isTraceExpanded ? (
-                                                                        <RiArrowUpSLine className="w-3.5 h-3.5" />
+                                                                        <RiArrowUpSLine className="w-3 h-3" />
                                                                     ) : (
-                                                                        <RiArrowDownSLine className="w-3.5 h-3.5" />
+                                                                        <RiArrowDownSLine className="w-3 h-3" />
                                                                     )}
                                                                 </button>
 
                                                                 {isTraceExpanded && (
-                                                                    <div className="flex flex-wrap gap-1.5 mt-2">
+                                                                    <div className="flex flex-wrap gap-1 mt-1.5">
                                                                         {msg.tool_trace.map((trace, tIdx) => (
                                                                             <span
                                                                                 key={tIdx}
-                                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-[10px] font-mono text-zinc-600 dark:text-zinc-300"
+                                                                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 text-[10px] font-mono text-zinc-600 dark:text-zinc-300"
                                                                             >
                                                                                 <span>{trace.label || trace.tool}</span>
                                                                                 {trace.summary && (
-                                                                                    <span className="text-zinc-400 dark:text-zinc-500">
+                                                                                    <span className="text-zinc-400">
                                                                                         · {trace.summary}
                                                                                     </span>
                                                                                 )}
@@ -644,7 +713,10 @@ export default function GeminiFleetAssistant({
                                                             />
                                                         ) : (
                                                             <>
-                                                                <AssistantMarkdown content={msg.answer} onNavigate={handleClose} />
+                                                                <AssistantMarkdown
+                                                                    content={msg.answer}
+                                                                    onNavigate={handleClose}
+                                                                />
                                                                 <AssistantRecordCards
                                                                     cards={msg.data_cards}
                                                                     isAdminOrManager={isAdminOrManager}
@@ -658,7 +730,7 @@ export default function GeminiFleetAssistant({
                                                                 {msg.isAuth ? (
                                                                     <a
                                                                         href={msg.loginUrl || '/login'}
-                                                                        className="px-3 py-1.5 rounded-md bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium transition-colors"
+                                                                        className="px-3 py-1.5 rounded-lg bg-[#0b71ac] hover:bg-[#095d8e] text-white text-xs font-medium"
                                                                     >
                                                                         Log In to Resume
                                                                     </a>
@@ -667,10 +739,10 @@ export default function GeminiFleetAssistant({
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => handleSend(msg.retryPrompt)}
-                                                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
+                                                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer"
                                                                         >
                                                                             <RiRefreshLine className="w-3.5 h-3.5" />
-                                                                            <span>Retry Query</span>
+                                                                            <span>Retry</span>
                                                                         </button>
                                                                     )
                                                                 )}
@@ -678,80 +750,47 @@ export default function GeminiFleetAssistant({
                                                         )}
 
                                                         {msg.a2ui && expandedA2uiJson[msg.id] && (
-                                                            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
-                                                                <div className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 mb-1">
-                                                                    A2UI v{msg.a2ui.version || '1.0'} ·{' '}
-                                                                    {msg.a2ui.createSurface?.catalogId || 'itfleet.itam.v1'}
-                                                                </div>
-                                                                <pre className="max-h-56 overflow-auto rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-2.5 text-[10px] font-mono text-zinc-700 dark:text-zinc-300">
-                                                                    {JSON.stringify(msg.a2ui, null, 2)}
-                                                                </pre>
-                                                            </div>
+                                                            <pre className="max-h-48 overflow-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-2 text-[10px] font-mono text-zinc-700 dark:text-zinc-300">
+                                                                {JSON.stringify(msg.a2ui, null, 2)}
+                                                            </pre>
                                                         )}
 
-                                                        <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2 text-[10px] text-zinc-400 dark:text-zinc-500">
-                                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                        <div className="pt-1.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2 text-[10px] text-zinc-400">
+                                                            <span className="inline-flex items-center gap-1 truncate">
                                                                 <span
                                                                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                                                        usedRemoteModel ? 'bg-emerald-500' : 'bg-amber-500'
+                                                                        usedRemoteModel
+                                                                            ? 'bg-emerald-500'
+                                                                            : 'bg-sky-500'
                                                                     }`}
                                                                 />
-                                                                <span
-                                                                    className="truncate"
-                                                                    title={
-                                                                        msg.usage?.total_tokens
-                                                                            ? `${msg.usage.total_tokens} tokens (${msg.usage.thought_tokens || 0} thought)`
-                                                                            : undefined
-                                                                    }
-                                                                >
+                                                                <span className="truncate">
                                                                     {usedRemoteModel
-                                                                        ? msg.failover_used
-                                                                            ? `${msg.model_label || 'Gemini 3.5 Flash Lite'} · Failover`
-                                                                            : `${msg.model_label || 'Gemini 4 Hydrogen'} · ${
-                                                                                  (msg.thinking_level || 'low')
-                                                                                      .charAt(0)
-                                                                                      .toUpperCase() +
-                                                                                  (msg.thinking_level || 'low').slice(1)
-                                                                              }`
+                                                                        ? msg.model_label || 'Gemini'
                                                                         : 'Local DB Engine'}
                                                                 </span>
-                                                            </div>
-
+                                                            </span>
                                                             <div className="flex items-center gap-1 shrink-0">
                                                                 {msg.a2ui && (
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => toggleA2uiJson(msg.id)}
-                                                                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors cursor-pointer ${
-                                                                            expandedA2uiJson[msg.id]
-                                                                                ? 'bg-zinc-100 dark:bg-zinc-800 text-[#0b71ac] dark:text-sky-400'
-                                                                                : 'text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                                                                        }`}
-                                                                        title="Inspect A2UI JSON payload"
+                                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+                                                                        title="Inspect A2UI payload"
                                                                     >
                                                                         <RiBracesLine className="w-3 h-3" />
-                                                                        <span>A2UI</span>
                                                                     </button>
                                                                 )}
-
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => handleCopyAnswer(msg.id, msg.answer)}
-                                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                                                                    title="Copy response"
+                                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+                                                                    title="Copy answer"
                                                                 >
                                                                     {copiedMessageId === msg.id ? (
-                                                                        <>
-                                                                            <RiCheckLine className="w-3 h-3 text-emerald-500" />
-                                                                            <span className="text-emerald-600 dark:text-emerald-400">
-                                                                                Copied
-                                                                            </span>
-                                                                        </>
+                                                                        <RiCheckLine className="w-3 h-3 text-emerald-500" />
                                                                     ) : (
-                                                                        <>
-                                                                            <RiFileCopyLine className="w-3 h-3" />
-                                                                            <span>Copy</span>
-                                                                        </>
+                                                                        <RiFileCopyLine className="w-3 h-3" />
                                                                     )}
                                                                 </button>
                                                             </div>
@@ -762,12 +801,12 @@ export default function GeminiFleetAssistant({
                                                         Array.isArray(msg.suggested_followups) &&
                                                         msg.suggested_followups.length > 0 && (
                                                             <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                                                {msg.suggested_followups.map((chip, chipIdx) => (
+                                                                {msg.suggested_followups.slice(0, 3).map((chip, cIdx) => (
                                                                     <button
-                                                                        key={chipIdx}
+                                                                        key={cIdx}
                                                                         type="button"
                                                                         onClick={() => handleSend(chip)}
-                                                                        className="text-left px-2.5 py-1 rounded-md text-[11px] font-medium bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 hover:border-[#0e87cc] dark:hover:border-sky-400 hover:text-[#0b71ac] dark:hover:text-sky-400 transition-colors cursor-pointer"
+                                                                        className="text-left px-2.5 py-1 rounded-full text-[11px] font-medium bg-white dark:bg-zinc-900 text-[#0b71ac] dark:text-sky-400 border border-[#0e87cc]/30 hover:bg-[#0e87cc]/10 transition cursor-pointer"
                                                                     >
                                                                         {chip}
                                                                     </button>
@@ -775,84 +814,109 @@ export default function GeminiFleetAssistant({
                                                             </div>
                                                         )}
                                                 </div>
-                                            )}
-                                        </div>
-                                    );
-                                })
-                            )}
-
-                            {isLoading && (
-                                <div className="rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3.5 py-3">
-                                    <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-[#0b71ac] animate-ping shrink-0" />
-                                        <span>Querying Fleet Assistant…</span>
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })
+                        )}
 
-                            <div ref={messagesEndRef} />
-                        </div>
+                        {/* Messenger 3-Dot Typing Indicator */}
+                        {isLoading && (
+                            <div className="flex items-start gap-2">
+                                <div className="w-6 h-6 rounded-full bg-[#0b71ac]/12 border border-[#0e87cc]/25 text-[#0b71ac] dark:text-sky-400 flex items-center justify-center shrink-0">
+                                    <RiRobot2Fill className="w-3.5 h-3.5" />
+                                </div>
+                                <div className="rounded-2xl rounded-bl-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 px-3.5 py-2.5 inline-flex items-center gap-1.5 shadow-xs">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#0b71ac] animate-bounce [animation-delay:-0.25s]" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#0b71ac] animate-bounce [animation-delay:-0.12s]" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#0b71ac] animate-bounce" />
+                                </div>
+                            </div>
+                        )}
+
+                        <div ref={messagesEndRef} />
                     </div>
 
+                    {/* Floating Scroll-to-Bottom Pill */}
                     {showScrollBottom && (
                         <div className="relative">
                             <button
                                 type="button"
                                 onClick={scrollToBottom}
-                                className="absolute bottom-3 right-5 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-800 dark:border-zinc-200 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[11px] font-medium shadow-md cursor-pointer"
-                                title="Scroll to bottom"
+                                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-zinc-900/90 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[10px] font-medium shadow-md cursor-pointer"
                             >
-                                <span>Scroll to bottom</span>
-                                <RiArrowDownLine className="w-3.5 h-3.5" />
+                                <RiArrowDownLine className="w-3 h-3" />
+                                <span>New messages</span>
                             </button>
                         </div>
                     )}
 
-                    {/* Composer */}
-                    <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
-                        <div className={`${isMaximized ? 'max-w-4xl mx-auto w-full' : ''}`}>
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    handleSend();
-                                }}
-                                className="flex items-end gap-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 px-3 py-2 focus-within:bg-white dark:focus-within:bg-zinc-900 focus-within:border-[#0e87cc] transition-colors"
-                            >
-                                <textarea
-                                    ref={inputRef}
-                                    rows={1}
-                                    value={inputPrompt}
-                                    onChange={(e) => setInputPrompt(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' && !e.shiftKey) {
-                                            e.preventDefault();
-                                            handleSend();
-                                        }
-                                    }}
-                                    placeholder="Ask about assets, custody, stockrooms, contracts, POs, or licenses..."
-                                    disabled={isLoading}
-                                    className="flex-1 resize-none border-0 bg-transparent p-0 text-[13px] leading-5 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-0 max-h-28"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={!inputPrompt.trim() || isLoading}
-                                    aria-label="Send query"
-                                    className={`p-1.5 rounded-md transition-colors shrink-0 cursor-pointer ${
-                                        inputPrompt.trim() && !isLoading
-                                            ? 'bg-[#0b71ac] text-white hover:bg-[#095d8e]'
-                                            : 'text-zinc-300 dark:text-zinc-600 cursor-not-allowed'
-                                    }`}
-                                >
-                                    <RiSendPlaneFill className="w-3.5 h-3.5" />
-                                </button>
-                            </form>
-                            <div className="mt-1.5 flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500 px-0.5">
-                                <span>Enter to send · Shift+Enter for new line</span>
-                                <span>Read-only · Esc to close</span>
+                    {/* Slash Command Autocomplete Popover */}
+                    {filteredSlashCommands.length > 0 && (
+                        <div className="mx-3 mb-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg overflow-hidden">
+                            <div className="px-3 py-1.5 bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-100 dark:border-zinc-800 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                                Instant Slash Commands
+                            </div>
+                            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                {filteredSlashCommands.map((item) => (
+                                    <button
+                                        key={item.cmd}
+                                        type="button"
+                                        onClick={() => handleSend(item.cmd)}
+                                        className="w-full text-left px-3 py-2 hover:bg-sky-50/70 dark:hover:bg-sky-950/30 flex items-center justify-between gap-2 cursor-pointer"
+                                    >
+                                        <span className="font-mono text-xs font-semibold text-[#0b71ac] dark:text-sky-400">
+                                            {item.cmd}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                                            {item.desc}
+                                        </span>
+                                    </button>
+                                ))}
                             </div>
                         </div>
+                    )}
+
+                    {/* Messenger Composer Footer */}
+                    <div className="p-2.5 border-t border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                handleSend();
+                            }}
+                            className="flex items-end gap-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950 px-3 py-2 focus-within:bg-white dark:focus-within:bg-zinc-900 focus-within:border-[#0e87cc] transition-colors"
+                        >
+                            <textarea
+                                ref={inputRef}
+                                rows={1}
+                                value={inputPrompt}
+                                onChange={(e) => setInputPrompt(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && !e.shiftKey) {
+                                        e.preventDefault();
+                                        handleSend();
+                                    }
+                                }}
+                                placeholder="Ask anything or type / for commands..."
+                                disabled={isLoading}
+                                className="flex-1 resize-none border-0 bg-transparent p-0 text-[13px] leading-5 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-0 max-h-24"
+                            />
+                            <button
+                                type="submit"
+                                disabled={!inputPrompt.trim() || isLoading}
+                                aria-label="Send message"
+                                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all shrink-0 cursor-pointer ${
+                                    inputPrompt.trim() && !isLoading
+                                        ? 'bg-[#0b71ac] hover:bg-[#095d8e] text-white shadow-xs'
+                                        : 'text-zinc-400 dark:text-zinc-600 cursor-not-allowed'
+                                }`}
+                            >
+                                <RiSendPlane2Fill className="w-4 h-4" />
+                            </button>
+                        </form>
                     </div>
-                </aside>
+                </section>
             )}
         </>
     );
